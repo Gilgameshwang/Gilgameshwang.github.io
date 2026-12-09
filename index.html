@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sun Ning · AI-native product & programmatic video builder</title>
+<meta name="description" content="Sun Ning (孙柠) — AI-native product & programmatic video builder. A paid full-stack platform delivered solo, launch videos written as code at 60fps, and a broadcasting-trained ear for timing. Scroll to walk through the work.">
+<meta name="theme-color" content="#DADDDC">
+<meta property="og:title" content="Sun Ning · AI-native product & programmatic video builder">
+<meta property="og:description" content="Products that ship, and launch videos whose text never warps. Scroll to walk through the work.">
+<meta property="og:url" content="https://sunning.dev/">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://sunning.dev/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111315'/%3E%3Crect x='7' y='7' width='18' height='18' fill='none' stroke='%23D4FF3A' stroke-width='2'/%3E%3Crect x='12' y='12' width='8' height='8' fill='%23D4FF3A'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#world" data-i18n="skip">Skip to content</a>
+
+<div class="atmos" aria-hidden="true"><i class="atmos__paper" id="atmos-paper"></i><i class="atmos__ink" id="atmos-ink"></i></div>
+<canvas class="field" id="field" aria-hidden="true"></canvas>
+
+<header class="top" id="top">
+  <a class="mark" href="#room-0" id="mark" aria-label="Sun Ning — top"><span class="mark__sq" aria-hidden="true"><i></i></span><b data-sn="name">Sun Ning</b><span class="mark__alt" data-sn="nameAlt">孙柠</span></a>
+  <p class="top__c"><button type="button" class="avail" data-go="8"><i aria-hidden="true"></i><span data-i18n="avail">Open for projects</span><b aria-hidden="true">→</b></button></p>
+  <div class="top__r">
+    <div class="mseg" id="mseg" role="group">
+      <button type="button" data-mv="pocket" aria-pressed="true"></button>
+      <button type="button" data-mv="flat" aria-pressed="false"></button>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="zh" aria-pressed="false">中文</button>
+    </div>
+  </div>
+</header>
+
+<nav class="gauge" id="gauge" aria-label="Rooms"></nav>
+<p class="hint" id="hint"></p>
+
+<main class="world" id="world" tabindex="-1"></main>
+<div class="spacer" id="spacer" aria-hidden="true"></div>
+
+<!-- Docked room transport (below 1024px and in the reading view) -->
+<nav class="dock" id="dock">
+  <div class="dock__rail" id="dock-rail" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0">
+    <div class="dock__segs" id="dock-segs"></div>
+    <i class="dock__head" id="dock-head" aria-hidden="true"></i>
+  </div>
+  <button type="button" class="dock__now" id="dock-now" aria-expanded="false" aria-controls="dmenu">
+    <b id="dock-no">00/09</b><span id="dock-name"></span><i aria-hidden="true">▴</i>
+  </button>
+  <div class="dock__step">
+    <button type="button" id="dock-prev">↑</button>
+    <button type="button" id="dock-next">↓</button>
+  </div>
+</nav>
+<div class="dmenu" id="dmenu" hidden>
+  <div class="dmenu__scrim" data-dclose></div>
+  <div class="dmenu__panel" role="dialog" aria-modal="true" aria-labelledby="dmenu-h" tabindex="-1">
+    <div class="dmenu__top"><span class="k" id="dmenu-h"></span><button type="button" class="dmenu__x" data-dclose id="dmenu-x"></button></div>
+    <ol class="dmenu__list" id="dmenu-list"></ol>
+    <div class="dmenu__foot" id="dmenu-foot"></div>
+  </div>
+</div>
+
+<!-- Inspection drawer -->
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-h" hidden>
+  <div class="drawer__scrim" data-close></div>
+  <div class="drawer__panel" tabindex="-1">
+    <div class="drawer__top"><span class="k" id="dr-k"></span><button type="button" class="drawer__x" data-close id="dr-x"></button></div>
+    <div class="drawer__body" id="dr-body"></div>
+  </div>
+</aside>
+
+<script src="data/profile.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

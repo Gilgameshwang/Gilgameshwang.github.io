@@ -1,0 +1,546 @@
+/*
+ * data/profile.js — the single source of truth for sunning.dev.
+ *
+ * Every project, figure, capability and bilingual string on the site is read from this file.
+ *
+ * Rules for this file (keep them — they are the point of the site):
+ *   1. Facts only. No invented numbers, stars, testimonials or links.
+ *   2. Every text field is bilingual: { en: "...", zh: "..." }.
+ *   3. Client work stays anonymous: no company legal names, server IPs or personal names.
+ *      (Say it by leaving them out — visitors don't need a sentence about what is withheld.)
+ *   4. Media slots are empty strings until a real file exists. An empty slot never shows a
+ *      debug notice: each concept renders a designed fallback (the voice "direction sheet"
+ *      below), and switches to the real <video>/<audio> as soon as a path is filled in.
+ *      Paths are relative to the site root, e.g. "media/motion-reel.mp4".
+ *
+ * Positioning (how the copy is weighted):
+ *   ~85% — AI-native product & programmatic video builder: finds the real bottleneck, holds a
+ *          demanding bar on rhythm, feel and automated gates, orchestrates frontier AI agents.
+ *   ~15% — the edge: a Broadcasting & Hosting Arts major → a trained ear for timing,
+ *          pacing and Mandarin prosody, pointed at 60fps media and synthetic speech.
+ *
+ * Writing for visitors: every line should answer one of their questions — who is this,
+ * what can they do for me, what have they shipped, why them. A figure may carry `gist`
+ * and `means`: what the number means for a client, in plain words, with no jargon.
+ *
+ * Yearly: `person.age` and `person.study` (the year of study) change every autumn.
+ *
+ * To add a project, copy one object in `projects`, give it a new `id`, and fill the
+ * fields you have. Optional fields can be left out; every concept skips what is missing.
+ */
+(function () {
+  "use strict";
+
+  // Resolve media paths relative to the site root, wherever the page lives.
+  var here = document.currentScript && document.currentScript.src;
+  var ROOT = here ? new URL("../", here).href : "./";
+
+  var SN = {
+    updated: "2026-12",
+
+    person: {
+      name: { en: "Sun Ning", zh: "孙柠" },
+      nameAlt: { en: "孙柠", zh: "Sun Ning" },
+      age: 19,
+      role: {
+        en: "AI-native product & programmatic video builder",
+        zh: "AI 原生产品与代码化视频构建者"
+      },
+      hook: {
+        en: "Products that ship, and launch videos whose text never warps — AI agents build, I hold the bar.",
+        zh: "能上线的产品，文字不变形的发布视频——AI 智能体施工，我来把关。"
+      },
+      study: {
+        en: "Second-year undergraduate · Broadcasting & Hosting Arts",
+        zh: "播音与主持艺术专业 · 本科大二在读"
+      },
+      method: {
+        en: "I find the real bottleneck, hold a demanding bar on visual rhythm, product feel and automated engineering gates, and orchestrate frontier AI agents to ship production full-stack apps and 60fps code-driven video.",
+        zh: "我先找到真正的瓶颈，对视觉节奏、产品手感与自动化工程门禁保持苛刻标准，再调度前沿 AI 智能体，交付可上线的全栈应用与 60fps 代码驱动视频。"
+      },
+      notCS: {
+        en: "Not a CS major, and I don't hand-write low-level code. I scope the problem, direct the agents, hold the bar and own the release gate.",
+        zh: "不是计算机科班，也不手写底层代码。我负责定义问题、调度智能体、守住标准，并对发布门禁负责。"
+      },
+      edge: {
+        title: { en: "Broadcast-trained: I can hear when timing is off", zh: "播音主持科班：听得出节奏哪里不对" },
+        short: { en: "Trained ear for timing & Mandarin prosody", zh: "对节奏与普通话韵律的专业听感" },
+        body: {
+          en: "I study Broadcasting & Hosting Arts, which trains the ear for rhythm, pause and Mandarin prosody. I point that ear at the pacing of 60fps motion and at directing synthetic voiceover.",
+          zh: "我的专业是播音与主持艺术，训练的正是对节奏、停顿与普通话韵律的听感。我把这双耳朵用在 60fps 动效的节奏和 AI 配音的导演上。"
+        },
+        proof: {
+          en: "Multiple competition awards · live stage & broadcast productions",
+          zh: "多项赛事奖项 · 多场舞台与直播制作"
+        }
+      },
+      status: {
+        en: "Open for launch videos, AI-built products & Mandarin localization",
+        zh: "开放合作：发布视频 · AI 产品构建 · 中文本地化"
+      }
+    },
+
+    links: [
+      { id: "github", label: "GitHub", handle: "Gilgameshwang", href: "https://github.com/Gilgameshwang" },
+      { id: "linkedin", label: "LinkedIn", handle: "ning-sun", href: "https://www.linkedin.com/in/ning-sun-b05a90454" }
+    ],
+
+    // How the work gets done. Method statements, not metrics.
+    principles: [
+      {
+        id: "bottleneck",
+        title: { en: "Start at the bottleneck", zh: "从瓶颈出发" },
+        body: {
+          en: "First find the one problem that is really holding things back, then decide what to build — not a feature list.",
+          zh: "先找到真正卡住你的那个问题，再决定做什么——而不是先列一堆功能。"
+        }
+      },
+      {
+        id: "rhythm",
+        title: { en: "Rhythm is a requirement", zh: "节奏也是需求" },
+        body: {
+          en: "Timing, pacing and how a product feels are reviewed frame by frame, like any feature.",
+          zh: "动效节奏和产品手感，和功能一样逐帧验收。"
+        }
+      },
+      {
+        id: "gates",
+        title: { en: "Tests decide what ships", zh: "测试通过才上线" },
+        body: {
+          en: "AI agents write the code; automated tests decide what ships. On the client platform, all 131 checks pass before a release goes out.",
+          zh: "代码由 AI 智能体编写，能不能上线由自动化测试决定。客户平台每次发布前，131 项检查必须全部通过。"
+        }
+      },
+      {
+        id: "async",
+        title: { en: "In writing, on record", zh: "白纸黑字，进度可查" },
+        body: {
+          en: "Requirements are agreed in writing and progress comes as screen recordings — check in any time, no meeting to schedule.",
+          zh: "需求用文字确认，进度用录屏汇报——你随时可以查看，不必专门约会议。"
+        }
+      }
+    ],
+
+    pillars: [
+      {
+        id: "motion",
+        title: { en: "Programmatic video", zh: "代码化视频" },
+        tag: { en: "Remotion · 60fps · 16:9 / 1:1 / 9:16", zh: "Remotion · 60fps · 16:9 / 1:1 / 9:16" },
+        body: {
+          en: "Parametric motion: one edit re-renders every aspect ratio, and type and UI stay crisp — never warped.",
+          zh: "参数化动效：改一处，所有画幅一起重新渲染；字体与界面始终清晰、不变形。"
+        }
+      },
+      {
+        id: "delivery",
+        title: { en: "AI-orchestrated full-stack delivery", zh: "AI 调度的全栈交付" },
+        tag: { en: "Agents build · tests gate · I own the outcome", zh: "智能体施工 · 测试把关 · 我对结果负责" },
+        body: {
+          en: "From a client's bottleneck to a running system — brand site, Mini Program, back office — shipped behind an automated test gate.",
+          zh: "从客户痛点到上线系统——品牌站、小程序、后台——在自动化测试门禁之后交付。"
+        }
+      },
+      {
+        id: "voice",
+        title: { en: "Timing & Mandarin voice", zh: "节奏与普通话人声" },
+        tag: { en: "Trained ear · prosody · synthetic speech", zh: "专业听感 · 韵律 · 合成语音" },
+        body: {
+          en: "A trained ear for pacing, stress and pause — applied to 60fps edits, synthetic speech and Mandarin voiceover.",
+          zh: "对节奏、重音与停顿的专业听感——用在 60fps 剪辑、合成语音与普通话配音上。"
+        }
+      }
+    ],
+
+    projects: [
+      {
+        id: "voice-edu-platform",
+        kind: "client",
+        title: { en: "Voice-Aesthetics Education Platform", zh: "言语美育机构全栈平台" },
+        short: { en: "Paid: brand site + Mini Program + teacher console", zh: "付费项目：官网 + 小程序 + 教师后台" },
+        status: { en: "Contract signed", zh: "已签约" },
+        client: {
+          en: "A speech & voice-aesthetics education studio",
+          zh: "一家言语美育机构"
+        },
+        summary: {
+          en: "Independent delivery of a full-stack platform for a paying client: a brand website, a WeChat Mini Program, and a back office where teachers listen to and assess student work across multiple dimensions.",
+          zh: "为付费客户独立交付的全栈平台：品牌官网、微信小程序，以及供教师多维度听评学员作品的后台。"
+        },
+        surfaces: [
+          { en: "Brand website", zh: "品牌官网" },
+          { en: "WeChat Mini Program", zh: "微信小程序" },
+          { en: "Teacher review console", zh: "教师多维听评后台" }
+        ],
+        facts: [
+          {
+            value: "131/131", label: { en: "automated smoke & contract tests passing at the release gate", zh: "项自动化冒烟与契约测试，门禁全部通过" },
+            gist: { en: "AI-built, test-gated", zh: "AI 写的代码，测试说了算" },
+            means: { en: "Before every release, all 131 automated checks run. It ships only when every one passes.", zh: "每次上线前自动跑完 131 项检查，全部通过才发布。" }
+          },
+          {
+            value: "<50MB", label: { en: "resident memory on a lightweight cloud host", zh: "轻量云主机上的常驻内存" },
+            gist: { en: "Cheap to keep running", zh: "跑得轻，养得起" },
+            means: { en: "The whole back end stays under 50 MB of memory, so a low-cost cloud host is enough.", zh: "整个后端常驻内存不到 50MB，一台低配云主机就够用。" }
+          },
+          {
+            value: "3", label: { en: "surfaces: brand site · Mini Program · teacher console", zh: "个端：品牌站 · 小程序 · 教师后台" },
+            gist: { en: "One person, end to end", zh: "一个人，三个端" },
+            means: { en: "Brand site, WeChat Mini Program and teacher console, delivered by one person.", zh: "品牌官网、微信小程序、教师后台，一个人独立交付。" }
+          }
+        ],
+        stack: ["Node.js (native)", "SQLite · WAL", "WeChat Mini Program", "Static site"],
+        links: [
+          { label: { en: "Visit the brand site", zh: "访问品牌官网" }, href: "https://yueyin-shengmei.netlify.app" }
+        ],
+        evidence: {
+          level: "partial",
+          how: {
+            en: "The brand site is public; the Mini Program and teacher console are built for the studio's own students and teachers.",
+            zh: "品牌官网公开可访问；小程序与教师后台面向机构内部的学员和老师。"
+          }
+        }
+      },
+      {
+        id: "motion-engine",
+        kind: "engine",
+        title: { en: "Programmatic Motion & Voice-Sync Engine", zh: "60fps 代码化音视频引擎" },
+        short: { en: "Video as code: one edit, every format", zh: "代码写视频：改一处，全画幅更新" },
+        status: { en: "In daily use — my most-used tool", zh: "高频自用中" },
+        summary: {
+          en: "A parametric motion component library built on Remotion — motion blur, spring-timed rhythm and a kit of standard camera moves — plus a cloud speech pipeline that aligns voice-over phrasing to the timeline at millisecond resolution. One source re-renders to 16:9, 1:1 and 9:16; it also powers my own AI and tech videos.",
+          zh: "基于 Remotion 的参数化动效组件库——动态模糊、弹簧节奏与多套镜头标准件——外加一条云端语音管线，把配音的断句与停顿以毫秒级精度对齐到时间轴。同一份源文件可重新渲染为 16:9、1:1 与 9:16；我的个人 AI 科技视频也由它驱动。"
+        },
+        facts: [
+          {
+            value: "60fps", label: { en: "render target for every component", zh: "所有组件的渲染帧率" },
+            gist: { en: "Crisp in every frame", zh: "每一帧都清晰" },
+            means: { en: "Rendered frame by frame from code, so type and UI stay sharp, with no AI-video warping.", zh: "由代码逐帧渲染，文字和界面始终清晰，没有 AI 视频的变形。" }
+          },
+          {
+            value: "10+", label: { en: "versions of the motion library, iterated on feel", zh: "版动效库迭代，只为手感" },
+            gist: { en: "Tuned for feel", zh: "为手感反复打磨" },
+            means: { en: "The motion library has been through more than ten versions, each one tuned for how it feels.", zh: "动效库迭代了 10 多版，每一版都只为手感。" }
+          },
+          {
+            value: "9,198", label: { en: "organic plays on one early explainer video about knowledge bases", zh: "次自然播放——早期一条知识库科普视频" },
+            gist: { en: "Made to be watched", zh: "做的视频有人看" },
+            means: { en: "One early explainer about knowledge bases reached 9,198 plays with no paid promotion.", zh: "早期一条知识库科普视频，没有付费推广，自然播放 9,198 次。" }
+          }
+        ],
+        features: [
+          { en: "Motion blur", zh: "动态模糊" },
+          { en: "Spring-timed rhythm", zh: "弹簧时序节奏" },
+          { en: "Standard camera moves", zh: "镜头标准件" },
+          { en: "Voice-over alignment", zh: "配音对齐" },
+          { en: "16:9 · 1:1 · 9:16 from one source", zh: "一份源文件 → 16:9 · 1:1 · 9:16" }
+        ],
+        stack: ["Remotion (React)", "Cloud speech timing"],
+        evidence: {
+          level: "public",
+          how: {
+            en: "The reel on this page is a real 60fps render from the engine.",
+            zh: "本页的样片就是引擎真实渲染的 60fps 成片。"
+          }
+        },
+        media: {
+          video: "media/motion-reel.mp4",
+          poster: "media/motion-reel-poster.jpg",
+          // Measured from the rendered file: 1920×1080, 60fps, 1080 frames (18 s).
+          reel: {
+            fps: 60,
+            frames: 1080,
+            width: 1920,
+            height: 1080,
+            chapters: [
+              { f: 0, title: { en: "Kinetic type", zh: "动态字体" } },
+              { f: 360, title: { en: "Live render telemetry", zh: "实时渲染遥测" } },
+              { f: 720, title: { en: "Parametric system", zh: "参数化系统" } },
+              { f: 1005, title: { en: "End card", zh: "片尾" } }
+            ]
+          }
+        }
+      },
+      {
+        id: "campus-meal",
+        kind: "shipped",
+        title: { en: "Campus Meal Picker", zh: "校园减脂选餐" },
+        short: { en: "Shipped web app + honest retro", zh: "上线网页工具 + 诚实复盘" },
+        status: { en: "Live", zh: "在线" },
+        summary: {
+          en: "A lightweight web app I built for myself to choose canteen meals during a fat-loss phase.",
+          zh: "为减脂期的自己做的轻量网页工具，帮我在食堂快速选餐。"
+        },
+        facts: [
+          {
+            value: "7", label: { en: "deploys in one week", zh: "次部署迭代，一周之内" },
+            gist: { en: "Fast iteration", zh: "改得快" },
+            means: { en: "Used it myself and kept fixing what got in the way: seven deploys in one week.", zh: "自己边用边改，哪里别扭改哪里：一周部署 7 次。" }
+          }
+        ],
+        stack: ["Web app", "Vercel"],
+        links: [
+          { label: { en: "Live app", zh: "在线体验" }, href: "https://my-campus-meal.vercel.app" }
+        ],
+        evidence: {
+          level: "public",
+          how: { en: "Live app — try it yourself.", zh: "在线可用——可以直接试。" }
+        },
+        retro: {
+          shipped: {
+            en: "Shipped and live, iterated through seven deploys in a single week.",
+            zh: "已上线，一周内部署迭代 7 次。"
+          },
+          observed: {
+            en: "In real use, pulling out a browser and tapping filters right before a meal is one step too many. Retention came in below what I expected.",
+            zh: "实测发现：饭前掏出浏览器、再点筛选，交互摩擦偏高；留存不如预期。"
+          },
+          lesson: {
+            en: "A high-frequency tool has to be one step from intent to answer.",
+            zh: "高频工具必须一步直达。"
+          }
+        }
+      },
+      {
+        id: "dual-rag",
+        kind: "experiment",
+        title: { en: "Dual-Index Personal RAG", zh: "双库分离个人 RAG" },
+        short: { en: "AI writing with style and facts kept apart", zh: "文风与事实分库的 AI 写作" },
+        summary: {
+          en: "My own AI writing knowledge base, split into two physically separate indexes: one holds my writing style, built from my revision history; the other holds 531 passages of fact. Style and facts are retrieved separately, so neither contaminates the other.",
+          zh: "我给自己搭的 AI 写作知识库，拆成两个物理隔离的库：一个存写作风格（来自我的改稿记录），一个存 531 段事实资料。写作时文风和事实分开检索，互不污染。"
+        },
+        facts: [
+          {
+            value: "531", label: { en: "passages of fact, in their own index", zh: "段事实资料，单独成库" },
+            gist: { en: "Facts kept apart", zh: "事实单独存放" },
+            means: { en: "531 passages of fact live in their own index, apart from writing style, so neither contaminates the other.", zh: "531 段事实资料单独建库，与文风库物理隔离，两者互不污染。" }
+          },
+          { value: "2", label: { en: "physically separate indexes", zh: "个物理隔离的索引" } }
+        ],
+        indexes: [
+          { id: "style", name: { en: "Style index", zh: "风格库" }, holds: { en: "my revision history — how I write", zh: "改稿记录——我怎么写" } },
+          { id: "fact", name: { en: "Fact index", zh: "事实库" }, holds: { en: "531 passages — what is true", zh: "531 段——什么是真的" } }
+        ],
+        stack: ["Qdrant", "bge-m3"],
+        evidence: {
+          level: "private",
+          how: { en: "Personal system: architecture described, data not shown.", zh: "个人系统：只描述架构，不展示数据。" }
+        }
+      },
+      {
+        id: "voice-lab",
+        kind: "experiment",
+        title: { en: "Mandarin Prosody × Synthetic Voice", zh: "普通话韵律 × 合成语音" },
+        short: { en: "Directing AI voices: pace, stress, pause", zh: "导演 AI 配音：节奏、重音、停顿" },
+        summary: {
+          en: "Directing synthetic speech with a trained ear: local voice cloning with GPT-SoVITS, plus prosody control on cloud TTS — pacing, stress and pause placement, judged line by line.",
+          zh: "用专业听感导演合成语音：本地 GPT-SoVITS 声音克隆，以及云端 TTS 的韵律控制——节奏、重音与停顿位置，逐句把关。"
+        },
+        stack: ["GPT-SoVITS", "Cloud TTS"],
+        evidence: {
+          level: "private",
+          how: { en: "Method shown as a direction sheet; recordings are not published.", zh: "以导演单展示方法；录音暂不公开。" }
+        },
+        media: {
+          a: "", // e.g. "media/voice-a-reference.mp3" — my own read
+          b: "", // e.g. "media/voice-b-synth.mp3" — the synthesized take
+          aLabel: { en: "A · Reference read (human)", zh: "A · 真人参考朗读" },
+          bLabel: { en: "B · Synthesized take", zh: "B · 合成版本" }
+        },
+        // Shown while media.a / media.b are empty: an example of how one line is directed
+        // before synthesis. Illustrative timing for one line, not a measurement.
+        spec: {
+          label: { en: "Direction sheet · example line", zh: "导演单 · 示例台词" },
+          note: {
+            en: "How I direct one Mandarin line before synthesis: stress, pause length and pitch movement, in milliseconds. Play it to hear the timing as tones.",
+            zh: "合成之前，我如何导演一句普通话台词：重音、停顿时长与音高走向，精确到毫秒。点播放，用音调听这句话的节奏。"
+          },
+          gloss: { en: "“One set of code, rendered for every screen.”", zh: "（一套代码，渲染到每一块屏幕。）" },
+          // w: syllable group · d: duration ms · gap: pause after (ms) · s: stressed · p: pitch [start, end] 0–1
+          beats: [
+            { w: "一套", d: 340, gap: 0, s: false, p: [0.55, 0.62] },
+            { w: "代码", d: 430, gap: 240, s: true, p: [0.78, 0.42] },
+            { w: "渲染到", d: 470, gap: 0, s: false, p: [0.5, 0.56] },
+            { w: "每一块", d: 520, gap: 0, s: true, p: [0.66, 0.84] },
+            { w: "屏幕", d: 560, gap: 420, s: false, p: [0.6, 0.18] }
+          ]
+        }
+      },
+      {
+        id: "resilient-ops",
+        kind: "experiment",
+        title: { en: "Roaming AI Workspace & Cost Breaker", zh: "AI 工作区漫游与账单熔断" },
+        short: { en: "Encrypted workspace sync + cloud-bill breaker", zh: "加密同步的 AI 工作区 + 云账单熔断" },
+        summary: {
+          en: "A restic-based kit, AES-256 encrypted, that lets my AI development environment roam between computers — plus an automatic circuit breaker for cloud bills, drilled rather than just configured.",
+          zh: "基于 restic（AES-256 加密）的跨电脑 AI 开发环境漫游套件，以及云账单自动熔断——不止配置好，还实际演练过。"
+        },
+        stack: ["restic", "AES-256"],
+        evidence: {
+          level: "private",
+          how: { en: "Personal infrastructure: described, not shown.", zh: "个人基础设施：只描述，不展示。" }
+        }
+      }
+    ],
+
+    offers: [
+      {
+        id: "video",
+        title: { en: "Programmatic launch & product videos", zh: "代码化产品发布视频" },
+        tag: { en: "60fps · landscape, square and vertical", zh: "60fps · 横屏、方屏、竖屏" },
+        body: {
+          en: "Launch and product videos written as code: crisp UI and typography choreography at 60fps. Change copy, numbers or brand colours and re-render every aspect ratio from one source — no AI-video text distortion.",
+          zh: "用代码写成的发布与产品视频：60fps 的界面与字体编排，清晰锐利。改文案、数字或品牌色，同一份源文件即可重新渲染全部画幅——没有 AI 视频常见的文字变形。"
+        },
+        points: [
+          { en: "One source → 16:9 · 1:1 · 9:16", zh: "一份源文件 → 16:9 · 1:1 · 9:16" },
+          { en: "Pixel-crisp type and UI, never warped", zh: "字体与界面像素级清晰，绝不变形" },
+          { en: "Edits are parameter changes, not rebuilds", zh: "修改只是改参数，不必推倒重来" }
+        ]
+      },
+      {
+        id: "build",
+        title: { en: "AI-orchestrated web apps, Mini Programs & prototypes", zh: "AI 调度的网页应用、小程序与快速原型" },
+        tag: { en: "Agents build · tests gate", zh: "智能体施工 · 测试把关" },
+        body: {
+          en: "Web apps, WeChat Mini Programs and rapid prototypes, scoped from the real bottleneck in your business. AI agents build, and every release must pass the full automated test suite — the way the paid client platform shipped.",
+          zh: "网页应用、微信小程序与快速原型，从你业务里真实的卡点出发定义范围。AI 智能体施工，每次上线前都要通过全部自动化测试——那套付费客户平台就是这样交付的。"
+        },
+        points: [
+          { en: "Scoped from a real bottleneck", zh: "从真实瓶颈出发定义范围" },
+          { en: "Every release passes automated tests", zh: "每次上线都过自动化测试" },
+          { en: "Runs lean on low-cost hosting", zh: "轻量运行，低成本部署" }
+        ]
+      },
+      {
+        id: "localize",
+        addon: true,
+        title: { en: "Mandarin trailer localization & voiceover", zh: "中文预告片本地化与配音" },
+        tag: { en: "Selective add-on · Simplified Chinese", zh: "精选附加 · 简体中文" },
+        body: {
+          en: "For indie games and global dev tools entering the Chinese market: native Simplified Chinese script adaptation, broadcast-grade studio Mandarin voiceover, and code-rendered Chinese kinetic typography.",
+          zh: "面向进入中国市场的独立游戏与海外开发者工具：母语级简体中文脚本改编、广播级录音棚普通话配音，以及代码渲染的中文动态字体。"
+        },
+        points: [
+          { en: "Native script adaptation, not literal translation", zh: "母语级改编，而非直译" },
+          { en: "Broadcast-grade Mandarin voiceover", zh: "广播级普通话配音" },
+          { en: "Code-rendered Chinese kinetic type", zh: "代码渲染的中文动态字体" }
+        ]
+      }
+    ],
+
+    seeking: {
+      en: "Also open to AI builder programs, open-source collaboration and campus ambassador roles.",
+      zh: "同时欢迎 AI Builders 计划、开源协作与校园大使机会。"
+    },
+
+    mode: { en: "Remote · written briefs · recorded progress updates", zh: "远程合作 · 需求白纸黑字 · 进度录屏可查" }
+  };
+
+  // Helpers shared by every page (tiny on purpose).
+  SN.ROOT = ROOT;
+  SN.resolve = function (path) { return path ? new URL(path, ROOT).href : ""; };
+  SN.project = function (id) {
+    for (var i = 0; i < SN.projects.length; i++) if (SN.projects[i].id === id) return SN.projects[i];
+    return null;
+  };
+  SN.link = function (id) {
+    for (var i = 0; i < SN.links.length; i++) if (SN.links[i].id === id) return SN.links[i];
+    return null;
+  };
+  // Pick the right language from a { en, zh } object; plain strings pass through.
+  SN.t = function (v, lang) {
+    if (v == null) return "";
+    if (typeof v === "string" || typeof v === "number") return String(v);
+    return v[lang] != null ? v[lang] : v.en;
+  };
+  // The voice A/B pair is "ready" only when both files are set.
+  SN.voiceReady = function () {
+    var v = SN.project("voice-lab"), m = v && v.media;
+    return !!(m && m.a && m.b);
+  };
+  // Timecode helper for the reel: frame → "SS:FF" at the reel's fps.
+  SN.tc = function (frame, fps) {
+    fps = fps || 60;
+    var f = Math.max(0, Math.floor(frame)), s = Math.floor(f / fps), r = f % fps;
+    return (s < 10 ? "0" : "") + s + ":" + (r < 10 ? "0" : "") + r;
+  };
+
+  // Direction sheet: lay a spec's beats on a millisecond timeline.
+  SN.beatPlan = function (beats) {
+    var t = 0, items = [];
+    for (var i = 0; i < beats.length; i++) {
+      var b = beats[i];
+      items.push({ i: i, b: b, t0: t, t1: t + b.d });
+      t += b.d + (b.gap || 0);
+    }
+    return { items: items, total: t };
+  };
+  // Voice the beats as soft tones (pitch follows each beat's contour, stress is louder).
+  // Starts only from a user gesture. onFrame(ms, plan) runs every animation frame.
+  SN.playBeats = function (beats, onFrame, onEnd) {
+    var plan = SN.beatPlan(beats), AC = window.AudioContext || window.webkitAudioContext;
+    var ctx = null, raf = 0, done = false, t0 = 0, start = performance.now() + 60;
+    try { ctx = AC ? new AC() : null; } catch (e) { ctx = null; }
+    if (ctx) {
+      t0 = ctx.currentTime + 0.06;
+      var hz = function (p) { return 140 * Math.pow(2, p * 1.5); };
+      plan.items.forEach(function (it) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        var s = t0 + it.t0 / 1000, e = t0 + it.t1 / 1000, peak = it.b.s ? 0.2 : 0.1;
+        o.type = "triangle";
+        o.frequency.setValueAtTime(hz(it.b.p[0]), s);
+        o.frequency.linearRampToValueAtTime(hz(it.b.p[1]), e);
+        g.gain.setValueAtTime(0.0001, s);
+        g.gain.exponentialRampToValueAtTime(peak, s + 0.03);
+        g.gain.setValueAtTime(peak, Math.max(s + 0.04, e - 0.07));
+        g.gain.exponentialRampToValueAtTime(0.0001, e);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(s); o.stop(e + 0.03);
+      });
+    }
+    function now() { return ctx ? (ctx.currentTime - t0) * 1000 : performance.now() - start; }
+    function finish() {
+      if (done) return;
+      done = true; cancelAnimationFrame(raf);
+      if (ctx && ctx.close) setTimeout(function () { try { ctx.close(); } catch (e) { /* ignore */ } }, 250);
+      if (onEnd) onEnd();
+    }
+    (function step() {
+      if (done) return;
+      var ms = Math.max(0, now());
+      if (onFrame) onFrame(Math.min(ms, plan.total), plan);
+      if (ms < plan.total) raf = requestAnimationFrame(step); else finish();
+    })();
+    return { stop: finish, plan: plan };
+  };
+
+  // Language preference is shared by the switcher and every concept.
+  SN.LANG_KEY = "sn-lang";
+  SN.getLang = function () {
+    try {
+      var q = new URLSearchParams(location.search).get("lang");
+      if (q === "en" || q === "zh") return q;
+      var s = localStorage.getItem(SN.LANG_KEY);
+      if (s === "en" || s === "zh") return s;
+    } catch (e) { /* storage may be blocked; fall through */ }
+    return "en";
+  };
+  SN.saveLang = function (lang) {
+    try { localStorage.setItem(SN.LANG_KEY, lang); } catch (e) { /* ignore */ }
+  };
+  // Calls fn(lang) whenever another page (switcher, iframe, other tab) changes the language.
+  SN.onExternalLang = function (fn) {
+    window.addEventListener("storage", function (e) {
+      if (e.key === SN.LANG_KEY && (e.newValue === "en" || e.newValue === "zh")) fn(e.newValue);
+    });
+    window.addEventListener("message", function (e) {
+      if (e.origin !== location.origin && e.origin !== "null") return; // same-site frames only
+      var d = e.data;
+      if (d && d.type === "sn:lang" && (d.lang === "en" || d.lang === "zh")) fn(d.lang);
+    });
+  };
+  SN.inFrame = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
+
+  window.SN = SN;
+})();
