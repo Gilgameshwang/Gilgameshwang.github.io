@@ -43,12 +43,16 @@
       nameAlt: { en: "孙柠", zh: "Sun Ning" },
       age: 19,
       role: {
-        en: "AI-native product & programmatic video builder",
-        zh: "AI 原生产品与代码化视频构建者"
+        en: "Product development & motion design",
+        zh: "产品开发与动效设计"
+      },
+      headline: {
+        en: "I build apps with AI and make launch videos with code.",
+        zh: "我用 AI 开发产品，用代码制作发布视频。"
       },
       hook: {
-        en: "Products that ship, and launch videos whose text never warps — AI agents build, I hold the bar.",
-        zh: "能上线的产品，文字不变形的发布视频——AI 智能体施工，我来把关。"
+        en: "I study broadcasting. Whether I’m directing a Mandarin voiceover or cutting a 60 fps reel, I listen for where the next beat should land.",
+        zh: "我学的是播音主持。给一句台词留多少停顿，画面在哪一帧切换，我习惯先听节奏，再定剪辑点。"
       },
       study: {
         en: "Second-year undergraduate · Broadcasting & Hosting Arts",
@@ -85,6 +89,12 @@
       { id: "linkedin", label: "LinkedIn", handle: "ning-sun", href: "https://www.linkedin.com/in/ning-sun-b05a90454" }
     ],
 
+    // Direct contact. Stored in parts and joined at runtime so plain-text scrapers miss them.
+    contact: {
+      email: ["hi", "sunning.dev"],
+      wechat: ["jsc", "wdnm"]
+    },
+
     // How the work gets done. Method statements, not metrics.
     principles: [
       {
@@ -107,8 +117,8 @@
         id: "gates",
         title: { en: "Tests decide what ships", zh: "测试通过才上线" },
         body: {
-          en: "AI agents write the code; automated tests decide what ships. On the client platform, all 131 checks pass before a release goes out.",
-          zh: "代码由 AI 智能体编写，能不能上线由自动化测试决定。客户平台每次发布前，131 项检查必须全部通过。"
+          en: "I test the student and teacher workflows together, from the first submission to feedback on a second attempt.",
+          zh: "从学生第一次提交、老师批改，到复练后再次收到反馈，我把两端连起来测试。"
         }
       },
       {
@@ -127,8 +137,8 @@
         title: { en: "Programmatic video", zh: "代码化视频" },
         tag: { en: "Remotion · 60fps · 16:9 / 1:1 / 9:16", zh: "Remotion · 60fps · 16:9 / 1:1 / 9:16" },
         body: {
-          en: "Parametric motion: one edit re-renders every aspect ratio, and type and UI stay crisp — never warped.",
-          zh: "参数化动效：改一处，所有画幅一起重新渲染；字体与界面始终清晰、不变形。"
+          en: "Type a title and see it adapt to a website, a social feed and a vertical video. All three layouts share the same copy, colours and motion.",
+          zh: "同一句标题，放到官网、信息流和竖屏视频里，怎么排才好看？输入一句话，试试三种画幅里的字形、配色和节奏。"
         }
       },
       {
@@ -136,8 +146,8 @@
         title: { en: "AI-orchestrated full-stack delivery", zh: "AI 调度的全栈交付" },
         tag: { en: "Agents build · tests gate · I own the outcome", zh: "智能体施工 · 测试把关 · 我对结果负责" },
         body: {
-          en: "From a client's bottleneck to a running system — brand site, Mini Program, back office — shipped behind an automated test gate.",
-          zh: "从客户痛点到上线系统——品牌站、小程序、后台——在自动化测试门禁之后交付。"
+          en: "I use AI to build the website, Mini Program and teacher console, then test how data moves between them.",
+          zh: "我用 AI 搭建官网、小程序和教师后台，再用自动化测试检查数据能否在各端正确流转。"
         }
       },
       {
@@ -163,8 +173,8 @@
           zh: "一家言语美育机构"
         },
         summary: {
-          en: "Independent delivery of a full-stack platform for a paying client: a brand website, a WeChat Mini Program, and a back office where teachers listen to and assess student work across multiple dimensions.",
-          zh: "为付费客户独立交付的全栈平台：品牌官网、微信小程序，以及供教师多维度听评学员作品的后台。"
+          en: "A voice coach needed a way to review practice between lessons. I built a WeChat Mini Program for students, a listening and grading console for teachers, and the studio’s website.",
+          zh: "学生课后练习，老师怎么听到、怎么跟进？我为一家言语美育机构做了微信小程序、听评后台和官网。学生提交录音，老师听评，下一次练习还能回看上次的反馈。"
         },
         surfaces: [
           { en: "Brand website", zh: "品牌官网" },
@@ -173,9 +183,9 @@
         ],
         facts: [
           {
-            value: "131/131", label: { en: "automated smoke & contract tests passing at the release gate", zh: "项自动化冒烟与契约测试，门禁全部通过" },
-            gist: { en: "AI-built, test-gated", zh: "AI 写的代码，测试说了算" },
-            means: { en: "Before every release, all 131 automated checks run. It ships only when every one passes.", zh: "每次上线前自动跑完 131 项检查，全部通过才发布。" }
+            value: "149/149", label: { en: "Mini Program workflow checks passed", zh: "项小程序流程测试通过" },
+            gist: { en: "Feedback stays with the right take", zh: "每条评语都对应那一次练习" },
+            means: { en: "All 149 checks passed in the December 2026 local simulation. They cover cases such as a new recording waiting for review while the previous grade stays visible.", zh: "2026 年 12 月，本地模拟的 149 项流程测试全部通过。其中一项检查复练提交后，旧评级仍可查看，新录音单独等待听评。" }
           },
           {
             value: "<50MB", label: { en: "resident memory on a lightweight cloud host", zh: "轻量云主机上的常驻内存" },
@@ -185,7 +195,7 @@
           {
             value: "3", label: { en: "surfaces: brand site · Mini Program · teacher console", zh: "个端：品牌站 · 小程序 · 教师后台" },
             gist: { en: "One person, end to end", zh: "一个人，三个端" },
-            means: { en: "Brand site, WeChat Mini Program and teacher console, delivered by one person.", zh: "品牌官网、微信小程序、教师后台，一个人独立交付。" }
+            means: { en: "I built the brand site, WeChat Mini Program and teacher console.", zh: "品牌官网、微信小程序、教师后台，三个端由我负责开发。" }
           }
         ],
         stack: ["Node.js (native)", "SQLite · WAL", "WeChat Mini Program", "Static site"],
@@ -245,6 +255,8 @@
         media: {
           video: "media/motion-reel.mp4",
           poster: "media/motion-reel-poster.jpg",
+          // Normalised RMS of 152 equal windows from this reel's first audio channel.
+          waveform: [29,9,0,0,1,100,6,1,0,42,21,9,28,37,34,61,30,16,0,0,4,32,0,0,0,32,6,0,0,37,11,0,0,43,45,19,9,4,2,0,0,0,0,2,1,50,100,69,14,9,7,78,51,55,60,51,63,48,65,50,49,15,0,36,25,31,0,1,1,28,54,31,7,4,4,3,2,2,1,1,1,1,1,1,72,68,40,11,27,4,1,0,0,0,0,0,1,2,18,81,98,26,24,8,6,5,4,3,2,2,2,1,1,25,43,49,31,3,0,0,0,0,0,0,0,0,33,39,50,27,1,0,0,0,0,0,1,38,43,53,59,15,6,55,41,13,10,8,6,5,3,2],
           // Measured from the rendered file: 1920×1080, 60fps, 1080 frames (18 s).
           reel: {
             fps: 60,
@@ -386,25 +398,35 @@
     offers: [
       {
         id: "video",
+        service: { en: "Launch video", zh: "发布视频" },
+        message: {
+          en: "Hi Sun Ning, I’d like a launch video for [product].\n\nAudience  [who will watch]\nLength  [e.g. 15 seconds]\nFormats  [16:9 / 1:1 / 9:16]\nDue  [date]     Budget  [range]",
+          zh: "孙柠你好，我想为「产品名」做一支发布视频。\n\n观众  [主要给谁看]\n时长  [例如 15 秒]\n画幅  [横屏 / 方屏 / 竖屏]\n交付  [日期]    预算  [范围]"
+        },
         title: { en: "Programmatic launch & product videos", zh: "代码化产品发布视频" },
         tag: { en: "60fps · landscape, square and vertical", zh: "60fps · 横屏、方屏、竖屏" },
         body: {
-          en: "Launch and product videos written as code: crisp UI and typography choreography at 60fps. Change copy, numbers or brand colours and re-render every aspect ratio from one source — no AI-video text distortion.",
-          zh: "用代码写成的发布与产品视频：60fps 的界面与字体编排，清晰锐利。改文案、数字或品牌色，同一份源文件即可重新渲染全部画幅——没有 AI 视频常见的文字变形。"
+          en: "Send me your interface and the one thing you want people to remember. I’ll time the typography and screen transitions to tell that story in each format.",
+          zh: "给我产品界面和一句最想让人记住的话。我会把这句话拆成几个镜头，让文字、操作和转场在每种画幅里都踩准节奏。"
         },
         points: [
           { en: "One source → 16:9 · 1:1 · 9:16", zh: "一份源文件 → 16:9 · 1:1 · 9:16" },
-          { en: "Pixel-crisp type and UI, never warped", zh: "字体与界面像素级清晰，绝不变形" },
-          { en: "Edits are parameter changes, not rebuilds", zh: "修改只是改参数，不必推倒重来" }
+          { en: "Crisp UI and typography", zh: "保留界面和文字的清晰细节" },
+          { en: "Update copy and colours across formats", zh: "文案和配色可跨画幅同步更新" }
         ]
       },
       {
         id: "build",
-        title: { en: "AI-orchestrated web apps, Mini Programs & prototypes", zh: "AI 调度的网页应用、小程序与快速原型" },
-        tag: { en: "Agents build · tests gate", zh: "智能体施工 · 测试把关" },
+        service: { en: "Product", zh: "产品开发" },
+        message: {
+          en: "Hi Sun Ning, I’d like to build [product].\n\nUsers  [who it’s for]\nProblem  [what slows them down]\nPlatform  [web / WeChat]\nDue  [date]     Budget  [range]",
+          zh: "孙柠你好，我想做一个「产品名」。\n\n用户  [主要给谁用]\n问题  [现在最费劲的一步]\n平台  [网页 / 微信小程序]\n交付  [日期]    预算  [范围]"
+        },
+        title: { en: "Web apps & WeChat Mini Programs", zh: "网页应用与微信小程序" },
+        tag: { en: "Prototype · build · test", zh: "原型设计 · 开发 · 测试" },
         body: {
-          en: "Web apps, WeChat Mini Programs and rapid prototypes, scoped from the real bottleneck in your business. AI agents build, and every release must pass the full automated test suite — the way the paid client platform shipped.",
-          zh: "网页应用、微信小程序与快速原型，从你业务里真实的卡点出发定义范围。AI 智能体施工，每次上线前都要通过全部自动化测试——那套付费客户平台就是这样交付的。"
+          en: "Tell me which step costs your team the most time. I’ll turn it into a working prototype, then build and test the paths people use every day.",
+          zh: "告诉我，团队每天在哪一步上最费时间。我会先把这一步做成能试用的原型，再把每天都要走的流程做完整、测一遍。"
         },
         points: [
           { en: "Scoped from a real bottleneck", zh: "从真实瓶颈出发定义范围" },
@@ -414,15 +436,20 @@
       },
       {
         id: "localize",
+        service: { en: "Mandarin", zh: "中文配音" },
+        message: {
+          en: "Hi Sun Ning, I’d like a Mandarin version of [video].\n\nSource  [link or description]\nLength  [running time]\nScope  [script / voice / titles]\nDue  [date]     Budget  [range]",
+          zh: "孙柠你好，我想为「片名」做中文版。\n\n原片  [链接或简介]\n时长  [原片长度]\n内容  [改编脚本 / 配音 / 字幕]\n交付  [日期]    预算  [范围]"
+        },
         addon: true,
         title: { en: "Mandarin trailer localization & voiceover", zh: "中文预告片本地化与配音" },
         tag: { en: "Selective add-on · Simplified Chinese", zh: "精选附加 · 简体中文" },
         body: {
-          en: "For indie games and global dev tools entering the Chinese market: native Simplified Chinese script adaptation, broadcast-grade studio Mandarin voiceover, and code-rendered Chinese kinetic typography.",
-          zh: "面向进入中国市场的独立游戏与海外开发者工具：母语级简体中文脚本改编、广播级录音棚普通话配音，以及代码渲染的中文动态字体。"
+          en: "I adapt scripts for indie games and developer tools. I read the Mandarin lines against the footage, matching emphasis and pauses to the original edits.",
+          zh: "我为独立游戏和开发者工具改编中文预告。先对着画面读一遍，调整中文的句长、重音和停顿，让台词和原片剪辑合拍。"
         },
         points: [
-          { en: "Native script adaptation, not literal translation", zh: "母语级改编，而非直译" },
+          { en: "Mandarin scripts timed to the cut", zh: "按剪辑节奏改写中文脚本" },
           { en: "Broadcast-grade Mandarin voiceover", zh: "广播级普通话配音" },
           { en: "Code-rendered Chinese kinetic type", zh: "代码渲染的中文动态字体" }
         ]
@@ -434,7 +461,7 @@
       zh: "同时欢迎 AI Builders 计划、开源协作与校园大使机会。"
     },
 
-    mode: { en: "Remote · written briefs · recorded progress updates", zh: "远程合作 · 需求白纸黑字 · 进度录屏可查" }
+    mode: { en: "Remote · written briefs · recorded progress updates", zh: "远程合作 · 文字确认需求 · 录屏同步进度" }
   };
 
   // Helpers shared by every page (tiny on purpose).

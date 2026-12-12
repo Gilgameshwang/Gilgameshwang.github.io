@@ -14,6 +14,15 @@ Live: **[https://sunning.dev](https://sunning.dev)**
 ## Local Preview
 
 ```sh
-python3 -m http.server 8000
+python3 -m http.server 8000 --bind 127.0.0.1
 # open http://localhost:8000/
 ```
+
+## Portfolio links and controls
+
+- `?lang=zh#room-2` opens the motion studio. Type up to 32 characters and press Enter to replay all three formats.
+- `?lang=en#work/motion-engine` opens a case study. Keep the six project IDs stable. The drawer copies public URLs using the canonical domain in `index.html`.
+- Focus the reel waveform and use ← or → to step one frame, Shift + arrow to step one second, or Space to play or pause. Reduced-motion and data-saving preferences disable autoplay.
+- Contact drafts live in memory for the current page only. The visitor copies a message and sends it through LinkedIn.
+- The example project’s 149 checks refer to a December 2026 local workflow simulation. The counter replays that snapshot.
+- Keep the waveform samples and chapter frame numbers in `data/profile.js` in sync with the reel. Refresh `media/social-preview.png` (1200 × 630) when changing the front page.
