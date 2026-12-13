@@ -1,7 +1,6 @@
 /*
- * data/profile.js — the single source of truth for sunning.dev.
- *
- * Every project, figure, capability and bilingual string on the site is read from this file.
+ * Shared identity, contact information, evidence and the original spatial gallery.
+ * The AI portfolio’s editorial order and case studies live in data/portfolio.js.
  *
  * Rules for this file (keep them — they are the point of the site):
  *   1. Facts only. No invented numbers, stars, testimonials or links.
@@ -51,8 +50,8 @@
         zh: "我用 AI 开发产品，用代码制作发布视频。"
       },
       hook: {
-        en: "I study broadcasting. Whether I’m directing a Mandarin voiceover or cutting a 60 fps reel, I listen for where the next beat should land.",
-        zh: "我学的是播音主持。给一句台词留多少停顿，画面在哪一帧切换，我习惯先听节奏，再定剪辑点。"
+        en: "Explore six projects, from a dual-index writing assistant to a client platform for practice and feedback.",
+        zh: "从双库检索的写作助手，到为客户开发的课后听评平台，沿着展厅看看我的六个项目。"
       },
       study: {
         en: "Second-year undergraduate · Broadcasting & Hosting Arts",
@@ -165,16 +164,16 @@
       {
         id: "voice-edu-platform",
         kind: "client",
-        title: { en: "Voice-Aesthetics Education Platform", zh: "言语美育机构全栈平台" },
+        title: { en: "Practice & Feedback Platform", zh: "课后听评平台" },
         short: { en: "Paid: brand site + Mini Program + teacher console", zh: "付费项目：官网 + 小程序 + 教师后台" },
         status: { en: "Contract signed", zh: "已签约" },
         client: {
-          en: "A speech & voice-aesthetics education studio",
-          zh: "一家言语美育机构"
+          en: "An education studio",
+          zh: "一家教育机构"
         },
         summary: {
-          en: "A voice coach needed a way to review practice between lessons. I built a WeChat Mini Program for students, a listening and grading console for teachers, and the studio’s website.",
-          zh: "学生课后练习，老师怎么听到、怎么跟进？我为一家言语美育机构做了微信小程序、听评后台和官网。学生提交录音，老师听评，下一次练习还能回看上次的反馈。"
+          en: "A teaching studio needed a way to review practice between lessons. I built a WeChat Mini Program for students, a listening and grading console for teachers, and the studio’s website.",
+          zh: "学生课后练习，老师怎么听到、怎么跟进？我为一家教育机构做了微信小程序、听评后台和官网。学生提交录音，老师听评，下一次练习还能回看上次的反馈。"
         },
         surfaces: [
           { en: "Brand website", zh: "品牌官网" },

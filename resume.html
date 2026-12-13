@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Sun Ning · AI Builder</title>
+<meta name="description" content="Sun Ning’s work in AI-assisted product development, programmatic motion design and retrieval for writing. Selected projects and evidence.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23214bff'/%3E%3Cpath d='M7 16h18M16 7v18' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Instrument;src:url("assets/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2") format("woff2");font-style:normal;font-weight:400 700;font-display:swap}
+@font-face{font-family:Plex;src:url("assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2") format("woff2");font-style:normal;font-weight:500;font-display:swap}
+:root{--blue:#214bff;--ink:#101115;--muted:#535761;--rule:#ced1d8;--step:clamp(20px,3vw,38px)}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:450 16px/1.5 Instrument,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ol,address{margin:0;padding:0}
+a,button{font:inherit;color:inherit;text-decoration:none}
+a:hover,button:hover{color:var(--blue)}
+button{cursor:pointer;border:0;border-radius:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+.shell{width:min(1080px,90vw);margin:auto}
+.tools,.tools div,.tools a,.tools button,footer,footer div{display:flex;align-items:center}
+.tools{min-height:82px;justify-content:space-between;gap:16px;padding-block:16px;border-bottom:1px solid var(--ink);font-size:14px;font-weight:570}
+.tools a,.tools button{gap:8px;min-height:42px}
+.tools svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.tools .actions{gap:24px}
+.tools .langs{gap:4px}
+.langs button{padding:0 8px;color:var(--muted)}
+.langs button[aria-pressed=true]{color:var(--blue);font-weight:700;box-shadow:inset 0 -2px currentColor}
+.tools .primary{padding:0 16px;background:var(--blue);color:white}
+.tools .primary:hover{background:#1637cd}
+.tools .primary:active{transform:translateY(1px)}
+.mono,.kicker,.scope,.stack{font:500 12px/1.5 Plex,"PingFang SC","Microsoft YaHei",monospace}
+.kicker{display:flex;align-items:center;gap:10px;color:var(--blue);letter-spacing:.07em;text-transform:uppercase}
+.kicker::before{content:"";display:inline-block;width:21px;height:21px;background:linear-gradient(var(--blue),var(--blue)) center/100% 4px no-repeat,linear-gradient(var(--blue),var(--blue)) center/4px 100% no-repeat}
+.mast{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--step);align-items:end;padding-block:clamp(36px,5.5vw,76px) var(--step)}
+h1{font-weight:680;font-size:clamp(70px,10.5vw,146px);letter-spacing:-.074em;line-height:1;margin:18px 0 0 -.055em;word-spacing:.02em}
+html:lang(zh) h1{letter-spacing:-.055em;font-weight:700;line-height:1.13}
+address{display:grid;justify-items:start;gap:4px;font-style:normal;font-weight:550;padding-bottom:5px}
+address a{display:block}
+address .mail{color:var(--blue);font-size:clamp(20px,2.2vw,28px);letter-spacing:-.035em}
+.lead{max-width:36em;font-size:clamp(21px,2.35vw,29px);line-height:1.32;font-weight:505;letter-spacing:-.023em;text-wrap:pretty}
+html:lang(zh) .lead{line-height:1.55;letter-spacing:0}
+#copy-status{font-size:14px;color:var(--blue);font-weight:560}
+#copy-status:not(:empty){margin-top:12px}
+#manual{width:100%;margin-top:12px;padding:12px;border:1px solid var(--blue);resize:vertical;background:#fff;color:var(--ink);font:inherit}
+h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:clamp(40px,6vw,76px);padding-bottom:12px;border-bottom:2px solid var(--ink);font-size:21px;letter-spacing:-.025em;font-weight:650}
+h2 .mono{color:var(--muted);letter-spacing:0}
+ol{list-style:none}
+li{border-bottom:1px solid var(--rule)}
+article{display:grid;grid-template-columns:1fr 3fr;gap:var(--step);padding-block:clamp(23px,3vw,34px);break-inside:avoid}
+.scope{display:flex;align-items:baseline;gap:16px;padding-top:4px;letter-spacing:.01em}
+.scope b{color:var(--blue);font-weight:500}
+h3{font-size:clamp(22px,2.5vw,31px);line-height:1.15;font-weight:640;letter-spacing:-.038em;text-wrap:balance}
+html:lang(zh) h3{letter-spacing:-.02em;line-height:1.35}
+h3 a::after,.evidence::after,footer .profile::after{content:"↗";display:inline-block;color:var(--blue);font-size:.72em;margin-left:.35em;vertical-align:.11em}
+article p{margin-top:10px;max-width:68ch;line-height:1.52;text-wrap:pretty}
+html:lang(zh) article p{line-height:1.72}
+.meta{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-top:14px}
+.stack{color:var(--muted)}
+.evidence{font-weight:600;font-size:14px;color:var(--blue);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+footer{border-top:1px solid var(--ink);justify-content:space-between;padding:22px 0 48px;gap:12px;flex-wrap:wrap;font-size:14px;font-weight:540}
+footer div{gap:20px}
+footer .home{color:var(--blue)}
+@media(max-width:760px){
+  .tools .actions{gap:14px}
+  .mast{grid-template-columns:1fr;gap:16px}
+  address{display:flex;align-items:baseline;gap:2px 20px;flex-wrap:wrap}
+  article{grid-template-columns:1fr;gap:10px}
+  .scope{padding:0;gap:10px}
+  .meta{align-items:start;flex-direction:column}
+  h3{line-height:1.22}
+}
+@media(max-width:560px){
+  .tools{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding-block:8px 14px}
+  .tools .actions{display:contents}
+  .tools .primary{justify-content:center;padding:0 10px}
+  .tools .langs{justify-self:end}
+  h2{font-size:18px}
+  h2 .mono,.stack{font-size:11px}
+  footer div{gap:14px}
+}
+@page{size:A4 portrait;margin:15mm 16mm}
+@media print{
+  :root{--step:7mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-size:10.5pt;line-height:1.36}
+  .tools,#copy-status,#manual{display:none!important}
+  .shell{width:100%;max-width:none}
+  .mast{padding:0 0 7mm;gap:5mm;grid-template-columns:1fr auto;border-top:1.5pt solid var(--ink);padding-top:6mm}
+  .mono,.kicker,.scope,.stack{font-size:8.3pt}
+  .kicker::before{width:14px;height:14px;background-size:100% 3px,3px 100%}
+  h1{font-size:57pt;margin-top:2.5mm}
+  address{display:grid;gap:1mm;font-size:10pt;padding-bottom:0}
+  address .mail{font-size:14pt}
+  .lead{font-size:14pt;max-width:100%;line-height:1.34}
+  h2{font-size:13pt;margin-top:9mm;padding-bottom:2.5mm}
+  article{grid-template-columns:38mm 1fr;gap:5mm;padding-block:5mm}
+  h3{font-size:15pt;line-height:1.2}
+  .scope{padding:0;gap:2.5mm}
+  article p,html:lang(zh) article p{max-width:none;line-height:1.42;margin-top:2mm}
+  .meta{margin-top:2.5mm;gap:1.5mm 3mm;flex-direction:row}
+  .evidence{font-size:9pt}
+  footer{font-size:9.5pt;padding:4mm 0;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="tools" aria-label="Résumé controls" id="tools">
+    <a class="home" href="index.html?lang=en"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg><span data-zh="返回作品集">Portfolio</span></a>
+    <div class="actions">
+      <div class="langs" role="group" aria-label="Language">
+        <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="zh" lang="zh-Hans" aria-pressed="false">中文</button>
+      </div>
+      <button type="button" id="copy"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M12 4V2H2v10h2"/></svg><span data-zh="复制简介">Copy bio</span></button>
+      <button type="button" id="print" class="primary"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M3 14v3h14v-3"/></svg><span data-zh="打印 / 保存 PDF">Print / Save PDF</span></button>
+    </div>
+  </nav>
+  <main>
+    <header>
+      <div class="mast">
+        <div>
+          <p class="kicker" data-zh="AI Builder · 产品与工具开发">AI Builder · Products &amp; tools</p>
+          <h1 id="name">Sun Ning</h1>
+        </div>
+        <address>
+          <a class="mail" id="mail" hidden></a>
+          <a class="home" href="index.html?lang=en">sunning.dev</a>
+        </address>
+      </div>
+      <p class="lead" id="bio" data-zh="我用 AI 智能体开发网页应用和微信小程序。我负责梳理用户流程、拆分任务，并用实际场景验收功能。我也为自己的视频制作和写作开发工具。">I build web apps and WeChat Mini Programs with AI coding agents. I map user workflows, break the work into tasks and test the results against real scenarios. I also build tools for my own videos and writing.</p>
+      <p id="copy-status" role="status"></p>
+      <textarea id="manual" rows="5" readonly hidden aria-label="Bio"></textarea>
+    </header>
+    <section aria-labelledby="work">
+      <h2 id="work"><span data-zh="项目经历">Selected projects</span><span class="mono" data-zh="客户委托 / 个人项目">Client / Personal</span></h2>
+      <ol>
+        <li><article>
+          <div class="scope"><b>01</b><span data-zh="商业委托">Paid client</span></div>
+          <div>
+            <h3><a data-project="voice-edu-platform" href="index.html?lang=en#work/voice-edu-platform" data-zh="课后录音听评平台">Voice practice &amp; feedback</a></h3>
+            <p data-zh="为一家教育机构开发官网、微信小程序和教师听评后台。我把评语与每次录音关联，学生复练待评时仍能查看上次反馈。2026 年 12 月，本地流程模拟通过全部 149 项检查。">I built a studio website, a student Mini Program and a teacher console. I tied feedback to each recording so students can see their previous grade while a new take awaits review. All 149 local workflow checks passed in December 2026.</p>
+            <div class="meta"><span class="stack">Node.js · SQLite · WeChat</span><a class="evidence" data-project="voice-edu-platform" href="index.html?lang=en#work/voice-edu-platform" data-zh="查看流程与测试范围">Workflow &amp; test scope</a></div>
+          </div>
+        </article></li>
+        <li><article>
+          <div class="scope"><b>02</b><span data-zh="个人制作工具">Personal tool</span></div>
+          <div>
+            <h3><a data-project="motion-engine" href="index.html?lang=en#work/motion-engine" data-zh="产品视频渲染与配音对齐">Motion design &amp; voice timing</a></h3>
+            <p data-zh="我把字幕、转场和镜头运动做成可复用组件，把云端配音的断句和停顿对齐到视频时间轴。同一份代码可以渲染横屏、方屏和竖屏。">I built reusable components for titles, transitions and camera moves. I use speech timing data to align cuts with pauses in the voiceover. One source renders landscape, square and vertical video.</p>
+            <div class="meta"><span class="stack">Remotion · React · 60 fps</span><a class="evidence" id="reel" href="media/motion-reel.mp4" data-zh="观看 18 秒样片">Watch the 18-second reel</a></div>
+          </div>
+        </article></li>
+        <li><article>
+          <div class="scope"><b>03</b><span data-zh="个人实验">Personal study</span></div>
+          <div>
+            <h3><a data-project="dual-rag" href="index.html?lang=en#work/dual-rag" data-zh="个人 AI 写作检索系统">Retrieval for AI writing</a></h3>
+            <p data-zh="我把改稿记录和 531 段参考资料存入两个独立索引。写作时分别检索措辞范例和事实依据，让模型区分个人文风与可引用的资料。">I indexed my revisions separately from 531 reference passages. The writing assistant retrieves examples of my phrasing and factual sources independently, giving the model a distinct role for each input.</p>
+            <div class="meta"><span class="stack">Qdrant · bge-m3 · RAG</span><a class="evidence" data-project="dual-rag" href="index.html?lang=en#work/dual-rag" data-zh="查看双库结构">How the indexes work</a></div>
+          </div>
+        </article></li>
+        <li><article>
+          <div class="scope"><b>04</b><span data-zh="个人网页应用">Personal app</span></div>
+          <div>
+            <h3><a data-project="campus-meal" href="index.html?lang=en#work/campus-meal" data-zh="校园食堂选餐工具">Campus meal picker</a></h3>
+            <p data-zh="我做了一个在食堂选餐的网页工具，一周内迭代部署了七次。我在食堂试用时发现，临到窗口再打开浏览器、点筛选，操作还是太慢。">I built a meal picker for my campus canteen and deployed it seven times in a week. When I tried it in the lunch queue, opening a browser and setting filters took too long.</p>
+            <div class="meta"><span class="stack">Web · Vercel</span><a class="evidence" id="meal" data-zh="打开选餐工具" href="https://my-campus-meal.vercel.app">Try the app</a></div>
+          </div>
+        </article></li>
+      </ol>
+    </section>
+  </main>
+  <footer>
+    <a class="home" href="index.html?lang=en">sunning.dev</a>
+    <div>
+      <a class="profile" id="github" href="https://github.com/Gilgameshwang">GitHub</a>
+      <a class="profile" id="linkedin" href="https://www.linkedin.com/in/ning-sun-b05a90454">LinkedIn</a>
+    </div>
+  </footer>
+</div>
+<script src="data/profile.js"></script>
+<script>
+(function () {
+  "use strict";
+  const byId = id => document.getElementById(id);
+  const copy = byId("copy"), manual = byId("manual"), status = byId("copy-status");
+  const langButtons = document.querySelectorAll("[data-lang]");
+  const labels = Array.from(document.querySelectorAll("[data-zh]"), el => [el, el.textContent]);
+  const mail = SN.contact.email.join("@");
+  byId("mail").textContent = mail;
+  byId("mail").href = "mailto:" + mail;
+  byId("mail").hidden = false;
+  ["linkedin", "github"].forEach(id => { byId(id).href = SN.link(id).href; });
+  byId("meal").href = SN.project("campus-meal").links[0].href;
+  const video = SN.project("motion-engine").media.video;
+  let lang, messageTimer;
+  function linkEntries(printing) {
+    const home = printing ? "https://sunning.dev/" : "index.html";
+    const base = home + "?lang=" + lang;
+    document.querySelectorAll(".home").forEach(el => { el.href = base; });
+    document.querySelectorAll("[data-project]").forEach(el => { el.href = base + "#work/" + el.dataset.project; });
+    byId("reel").href = (printing ? "https://sunning.dev/" : "") + video;
+  }
+  function setLanguage(next) {
+    lang = next;
+    const zh = lang === "zh";
+    document.documentElement.lang = zh ? "zh-Hans" : "en";
+    byId("tools").setAttribute("aria-label", zh ? "履历工具" : "Résumé controls");
+    byId("name").textContent = SN.t(SN.person.name, lang);
+    document.title = byId("name").textContent + (zh ? " · AI Builder 履历" : " · AI Builder");
+    labels.forEach(([el, source]) => { el.textContent = zh ? el.dataset.zh : source; });
+    langButtons.forEach(btn => btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang)));
+    linkEntries(false);
+    manual.setAttribute("aria-label", zh ? "个人简介" : "Bio");
+    status.textContent = "";
+    manual.hidden = true;
+  }
+  langButtons.forEach(btn => btn.addEventListener("click", () => {
+    const next = btn.dataset.lang;
+    setLanguage(next);
+    SN.saveLang(next);
+    const url = new URL(location.href);
+    url.searchParams.set("lang", next);
+    try { history.replaceState(null, "", url.href); } catch (_) { /* Local files may restrict history changes. */ }
+  }));
+  copy.addEventListener("click", async () => {
+    const source = lang;
+    const text = byId("name").textContent + " · AI Builder\n" + byId("bio").textContent + "\nsunning.dev";
+    clearTimeout(messageTimer);
+    manual.hidden = true;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (lang !== source) return;
+      status.textContent = lang === "zh" ? "简介已复制" : "Bio copied";
+      messageTimer = setTimeout(() => { status.textContent = ""; }, 2500);
+    } catch (_) {
+      if (lang !== source) return;
+      manual.value = text;
+      manual.hidden = false;
+      manual.focus();
+      manual.select();
+      status.textContent = lang === "zh" ? "已选中简介，请手动复制。" : "Your bio is selected. Copy the text manually.";
+    }
+  });
+  window.addEventListener("beforeprint", () => linkEntries(true));
+  window.addEventListener("afterprint", () => linkEntries(false));
+  byId("print").addEventListener("click", () => window.print());
+  setLanguage(SN.getLang());
+})();
+</script>
+</body>
+</html>

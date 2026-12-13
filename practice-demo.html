@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice and review · Interactive demo</title>
+<style>
+@font-face{font-family:Instrument;src:url(assets/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:Plex;src:url(assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+:root{--ink:#201f1b;--muted:#6c675e;--red:#fa4b23;--green:#17725a;--line:#ddd8cf;--mono:Plex,monospace;--paper:#faf8f2}
+*{box-sizing:border-box}body,h1,p{margin:0}body{background:var(--paper);color:var(--ink);font:500 15px/1.35 Instrument,"PingFang SC","Microsoft YaHei",sans-serif}
+button,textarea,input{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px}
+button:active{transform:translateY(1px)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+button svg{width:16px;height:16px}main{max-width:720px;min-height:100svh;margin:auto;display:flex;flex-direction:column;padding:8px clamp(16px,4vw,28px) 18px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{border-bottom:1px solid var(--line);padding-bottom:6px}
+.tag{font:500 11px/1.25 var(--mono);letter-spacing:.05em;text-transform:uppercase}
+.tag{display:inline-flex;align-items:center;gap:9px}
+.tag svg{color:var(--red);width:22px;height:22px}
+#reset{color:var(--muted);font-size:13px}#reset:hover{color:var(--ink)}
+#status{color:var(--green);font-size:12px;font-weight:600;display:flex;gap:7px;align-items:center}
+#status:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+#steps{display:flex;gap:4px}#steps i{display:block;height:3px;width:22px;border-radius:3px;background:var(--line)}
+#steps .done{background:var(--ink)}#steps .on{background:var(--red)}
+section{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:10px;padding:11px 0 14px}
+h1{font-size:clamp(22px,5.45vw,35px);font-weight:650;line-height:1.18;letter-spacing:-.04em}
+:lang(zh) h1{letter-spacing:-.025em;font-weight:600}
+#trace{position:relative;isolation:isolate;padding-block:4px}
+#trace svg{display:block;height:clamp(66px,17vh,88px);width:100%;overflow:visible}
+#seek{margin:0;width:100%;height:100%;position:absolute;inset:0;opacity:0;cursor:ew-resize}
+#trace:focus-within{outline:2px solid var(--green);outline-offset:3px;border-radius:4px}
+#needle{pointer-events:none;position:absolute;left:var(--pos,37%);top:0;bottom:0;width:1px;background:var(--ink)}
+#needle:before{content:"";position:absolute;top:0;left:-3px;width:7px;height:7px;background:var(--ink);border-radius:1px}
+#needle:after{content:"";position:absolute;bottom:0;left:-3px;width:7px;height:1px;background:var(--ink)}
+.transport{margin-top:5px;gap:7px;color:var(--muted);font-size:12px}
+#animate{font-size:13px;font-weight:600;color:var(--ink)}
+#animate svg{width:12px;height:12px;fill:currentColor}
+#animate:hover{color:#b13716}#silent{margin-right:auto}
+#time{font-size:11px;letter-spacing:-.04em;font-family:var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+#time b{color:var(--ink);font-weight:500}
+#task{display:flex;flex-direction:column;justify-content:center;min-height:91px;gap:8px}
+#task p,#task label{color:var(--muted);font-size:14px}
+#task .script{font-size:clamp(18px,3.5vw,24px);letter-spacing:-.015em;color:var(--ink);line-height:1.2}
+.script strong{color:#b53b19;font-weight:600}
+.ratings{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.ratings label{position:relative}
+.ratings input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;margin:0}
+.ratings span{height:35px;border-radius:7px;border:1px solid var(--line);display:grid;place-content:center;font:500 13px var(--mono);color:var(--ink)}
+.ratings input:hover+span{border-color:#837e74}
+.ratings input:checked+span{background:var(--ink);border-color:var(--ink);color:white}
+.ratings input:focus-visible+span{outline:2px solid var(--green);outline-offset:2px}
+#review{display:block;width:100%;background:#fffefa;resize:none;border:1px solid var(--line);border-radius:7px;line-height:1.3;font-size:16px;padding:7px 10px;height:58px}
+#feedback{padding-left:12px;border-left:3px solid var(--green);overflow-wrap:anywhere}
+#feedback b{font-weight:600;color:var(--green);font-size:13px}
+#feedback p{font-size:16px;margin-top:4px;color:var(--ink)}
+#feedback.long p{font-size:14px}
+section:has(.long){gap:7px;padding:9px 0}
+section:has(.long) #trace svg{height:58px}
+#next{min-height:48px;background:var(--ink);border-radius:9px;justify-content:space-between;padding:0 12px 0 17px;color:white;font-size:15px;font-weight:600;transition:background .16s}
+#next svg{background:var(--red);height:26px;width:26px;border-radius:50%;padding:5px}
+#next:hover{background:#37342f}
+#next:disabled{opacity:.5;cursor:default}
+@media(max-width:380px){#silent{font-size:11px}#task p{font-size:13px}#steps i{width:16px}#feedback p{font-size:14px}.transport{gap:5px}#time{font-size:10px}#animate{font-size:12px}}
+@media(max-width:335px),(max-height:440px){section{gap:7px;padding:9px 0}#trace svg{height:59px}#task{min-height:82px}#next{min-height:44px}main{padding-bottom:12px}}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}#next{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="tag">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M2 10v4m5-9v14m5-17v20m5-16v12m5-8v4"/></svg>
+      <span id="name"></span>
+    </div>
+    <button id="reset"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v5h5M3.2 7.6a7 7 0 1 1 .5 6"/></svg><span></span></button>
+  </header>
+  <section>
+    <div class="row"><div id="status"></div><div id="steps" aria-hidden="true"><i></i><i></i><i></i></div></div>
+    <h1 id="title" aria-live="polite"></h1>
+    <div>
+      <div id="trace">
+        <svg aria-hidden="true" style="color:#ccc4b8" viewBox="0 0 600 100" preserveAspectRatio="none">
+          <defs><clipPath id="played"><rect id="mask" height="100" width="0"/></clipPath></defs>
+          <path id="wave" stroke="currentColor" stroke-linecap="round" stroke-width="3.6"/>
+          <use href="#wave" clip-path="url(#played)" style="color:var(--red)" />
+        </svg>
+        <div id="needle"></div>
+        <input type="range" id="seek" min="0" max="4500" step="10">
+      </div>
+      <div class="row transport">
+        <button id="animate"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 0L11 6 1 12Z"/></svg><span></span></button>
+        <span id="silent"></span>
+        <div id="time"><b></b> / <span></span></div>
+      </div>
+    </div>
+    <div id="task"></div>
+  </section>
+  <button id="next"><span></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 8h13M8 2l6 6-6 6"/></svg></button>
+</main>
+<script>
+(function(){
+  "use strict";
+  const zh = new URLSearchParams(location.search).get('lang') === 'zh';
+  const t = (en, cn) => zh ? cn : en;
+  const $ = s => document.querySelector(s);
+  const task = $('#task'), next = $('#next'), seek = $('#seek'), animate = $('#animate');
+  const defaults = t('Pause a beat longer after “wind”.', '“风停了”后多停半拍。');
+  const titles = t(
+    ['A pause in the wind', 'Review the first take', 'Try a second take', 'Take 02 awaits review'],
+    ['练习一句话里的停顿', '听评第一次练习', '带着评语再练一次', '第二次练习等待听评']
+  );
+  const roles = t(
+    ['Student · Take 01', 'Teacher · Take 01', 'Student · Take 02', 'Student · Take 02'],
+    ['学生 · 第一次练习', '讲师 · 第一次练习', '学生 · 第二次练习', '学生 · 第二次练习']
+  );
+  const actions = t(
+    ['Submit take 01', 'Send feedback', 'Submit take 02', 'Try another grade'],
+    ['提交第一次练习', '发回评语', '提交第二次练习', '换个评级再试']
+  );
+  const seconds = ms => (ms / 1000).toFixed(2) + 's';
+  let step = 0, grade = 'S3', note = defaults, raf = 0;
+  document.documentElement.lang = t('en','zh-Hans');
+  document.title = t('Practice and review · Interactive demo','练习与听评 · 交互演示');
+  $('#name').textContent = t('Workflow demo','流程演示');
+  $('#reset span').textContent = t('Restart','重来');
+  $('#silent').textContent = t('Silent demo','无声示意');
+  seek.setAttribute('aria-label', t('Scrub the example waveform','拖动示意波形'));
+  function paint(ms){
+    seek.value = ms;
+    const progress = seek.valueAsNumber / Number(seek.max);
+    $('#mask').setAttribute('width', 600 * progress);
+    $('#trace').style.setProperty('--pos', 100 * progress + '%');
+    $('#time b').textContent = seconds(seek.valueAsNumber);
+    seek.setAttribute('aria-valuetext', seconds(seek.valueAsNumber));
+  }
+  function pause(){
+    cancelAnimationFrame(raf);
+    raf = 0;
+    $('#animate span').textContent = t('Trace rhythm','看节奏');
+    $('#animate path').setAttribute('d','M1 0L11 6 1 12Z');
+  }
+  animate.onclick = () => {
+    if (raf) return pause();
+    const max = Number(seek.max), start = performance.now() - (seek.valueAsNumber === max ? 0 : seek.valueAsNumber);
+    $('#animate span').textContent = t('Pause','暂停');
+    $('#animate path').setAttribute('d','M1 0h4v12H1zM7 0h4v12H7z');
+    function frame(now){
+      paint(Math.min(max, now - start));
+      if (now - start >= max) return pause();
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+  };
+  seek.oninput = () => { pause(); paint(seek.valueAsNumber); };
+  seek.onpointerdown = pause;
+  document.addEventListener('visibilitychange', () => { if(document.hidden) pause(); });
+
+  // This silent sketch keeps the same two phrases and adds 400 ms between them on the retry.
+  function trace(){
+    pause();
+    const gap = step < 2 ? 0 : 400;
+    const max = 4500 + gap;
+    const syllables = [[250,83,20],[480,96,33],[800,85,17],[1030,111,40],[1380,76,28],[1570,103,22],[1760,82,12],
+      [2210,100,38],[2420,87,32],[2710,94,25],[3010,140,46],[3340,114,22],[3650,130,24],[4020,152,14]];
+    let path = '';
+    for (let i=0;i<120;i++){
+      const time = max*(i+.5)/120;
+      let amp = 0;
+      for (const [at,spread,level] of syllables){
+        const pos = (time-at-(at>2000?gap:0))/spread;
+        amp += level*Math.exp(-.5*pos*pos);
+      }
+      const h = .4 + amp*(.48+.52*Math.abs(Math.cos(i*1.91)));
+      path += 'M'+(i*5+2.5)+' '+(50-h).toFixed(2)+'v'+(2*h).toFixed(2);
+    }
+    $('#wave').setAttribute('d',path);
+    seek.max = max;
+    $('#time span').textContent = seconds(max);
+    paint(step < 2 ? 1960 : 2360);
+  }
+  function render(){
+    $('#status').textContent = roles[step];
+    $('#title').textContent = titles[step];
+    $('#next span').textContent = actions[step];
+    $('#steps').querySelectorAll('i').forEach((el,i) => {el.className = i < step ? 'done' : i === step ? 'on' : '';});
+    next.disabled = false;
+    trace();
+    if (step === 0){
+      task.innerHTML = t(
+        '<p class="script">“After the wind, <strong>the leaves go still.</strong>”</p><p>Drag through the pause, then submit the sample.</p>',
+        '<p class="script">“风停了，<strong>树影也静了。</strong>”</p><p>拖动波形看停顿，再提交这段示意练习。</p>'
+      );
+    }else if (step === 1){
+      const scores = ['S6','S5','S4','S3','S2','S1'].map(val =>
+        '<label><input type="radio" name="grade" value="'+val+'"'+(grade===val?' checked':'')+'><span>'+val+'</span></label>'
+      ).join('');
+      task.innerHTML = '<div class="ratings" role="radiogroup" aria-label="'+t('Teacher grade','讲师评级')+'">'+scores+'</div>'+
+        '<textarea id="review" maxlength="64" aria-label="'+t('Teacher feedback','讲师评语')+'" placeholder="'+t('Write a short note','写一句评语')+'"></textarea>';
+      const field = $('#review');
+      field.value = note;
+      field.oninput = () => {next.disabled = !field.value.trim();};
+    }else{
+      task.innerHTML = '<div id="feedback"><b></b><p></p></div><p id="summary"></p>';
+      $('#feedback b').textContent = t('Take 01 · Teacher feedback · ','第一次练习 · 讲师评语 · ') + grade;
+      $('#feedback p').textContent = note;
+      $('#feedback').classList.toggle('long',note.length > 38);
+      $('#summary').textContent = step === 2
+        ? t('Take 02 adds 0.4 seconds to the pause.', '第二次练习把停顿延长了 0.4 秒。')
+        : t('The first grade stays visible while the new take is pending.', '新练习待评，第一次的评级和评语仍可查看。');
+    }
+  }
+  $('#reset').onclick = () => { grade = 'S3'; note = defaults; step = 0; render(); };
+  next.onclick = () => {
+    if(step === 1){
+      grade = $('input[name="grade"]:checked').value;
+      note = $('#review').value.trim();
+      if(!note) return;
+    }
+    step = step === 3 ? 1 : step + 1;
+    render();
+    if (step === 1) $('input[name="grade"]:checked').focus({preventScroll:true});
+  };
+  render();
+})();
+</script>
+</body>
+</html>

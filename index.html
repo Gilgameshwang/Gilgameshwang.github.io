@@ -1,95 +1,133 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sun Ning 孙柠 · Product development &amp; motion design</title>
-<meta name="description" content="Sun Ning 孙柠 builds web apps and WeChat Mini Programs with AI and makes launch videos with code. Watch the 60 fps reel and try your title in three formats.">
-<meta name="theme-color" content="#e9ece8">
-<meta property="og:title" content="Sun Ning 孙柠 · Product development &amp; motion design">
-<meta property="og:description" content="Explore six projects, watch an 18-second motion reel and try your own title in three formats.">
-<meta property="og:image" content="https://sunning.dev/media/social-preview.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sun Ning 孙柠 — AI Builder</title>
+<meta name="description" content="Sun Ning’s AI portfolio. Try a dual-index retrieval demo, explore a client product and watch a programmatic video engine in action.">
+<meta name="theme-color" content="#fafaf9">
+<meta property="og:title" content="Sun Ning 孙柠 — AI Builder">
+<meta property="og:description" content="From retrieval pipelines to products. Explore selected AI work, interactive demos and a one-page résumé.">
+<meta property="og:image" content="https://sunning.dev/media/builder.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Sun Ning’s product and motion portfolio with a frame from the 60 fps reel.">
+<meta property="og:image:alt" content="Sun Ning — AI Builder. Broadcasting student building AI tools and programmatic video.">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://sunning.dev/">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://sunning.dev/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111315'/%3E%3Crect x='7' y='7' width='18' height='18' fill='none' stroke='%23D4FF3A' stroke-width='2'/%3E%3Crect x='12' y='12' width='8' height='8' fill='%23D4FF3A'/%3E%3C/svg%3E">
-<link rel="preload" href="assets/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="portfolio.css">
+<script>
+if (/^#room-[0-8]$/.test(location.hash)) location.replace('gallery.html'+location.search+location.hash);
+</script>
+<!-- profile:start -->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfilePage","url":"https://sunning.dev/","mainEntity":{"@type":"Person","@id":"https://sunning.dev/#author","name":"Sun Ning","alternateName":"孙柠","url":"https://sunning.dev/","sameAs":["https://github.com/Gilgameshwang","https://www.linkedin.com/in/ning-sun-b05a90454"]},"hasPart":[{"@type":"CreativeWork","name":"Dual-Index RAG","alternateName":"双库检索系统","url":"https://sunning.dev/#work/dual-rag","creator":{"@id":"https://sunning.dev/#author"},"description":"I split my writing archive into two Qdrant indexes. One retrieves phrasing from edits I’ve made. The other searches 531 reference passages with BGE-M3. That lets me change the voice of a draft while keeping its sources in view.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Motion Engine","alternateName":"代码化视频引擎","url":"https://sunning.dev/#work/motion-engine","creator":{"@id":"https://sunning.dev/#author"},"description":"I wrote reusable titles, transitions and camera moves in React and Remotion. My speech pipeline supplies phrase and pause timings for the edit. The same composition can render for three screens.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Practice Studio","alternateName":"课后听评平台","url":"https://sunning.dev/#work/voice-edu-platform","creator":{"@id":"https://sunning.dev/#author"},"description":"I worked with a teaching studio to map the handoff between students and teachers. I directed AI coding agents across a Mini Program, a teacher console and a website. I tied each review to a specific take so a new upload can’t hide the previous grade.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Roaming Workspace","alternateName":"AI 工作区漫游","url":"https://sunning.dev/#work/resilient-ops","creator":{"@id":"https://sunning.dev/#author"},"description":"I used restic to encrypt and move the state of my development workspace. For cloud spending I built a separate automatic cutoff and ran a drill to check that it triggered.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Campus Meal Picker","alternateName":"校园选餐工具","url":"https://sunning.dev/#work/campus-meal","creator":{"@id":"https://sunning.dev/#author"},"description":"I built a lightweight web app and deployed seven iterations in a week. Using it at the counter revealed the bigger problem. By the time I opened a browser and chose the filters I could have picked lunch myself.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Speech Timing Lab","alternateName":"合成语音节奏实验","url":"https://sunning.dev/#work/voice-lab","creator":{"@id":"https://sunning.dev/#author"},"description":"I tested local synthesis with GPT-SoVITS and timing controls on cloud TTS. For each phrase I marked duration, pause, pitch and emphasis so I could vary one choice at a time.","inLanguage":["en","zh-Hans"]}]}</script>
+<!-- profile:end -->
+<noscript><style>
+.actions,#filters,#search,.stage,.symbols,#about,footer,.top nav{display:none}
+.hero{display:block;min-height:0;padding-block:40px}
+#cards article p{margin-block:16px;font-weight:450} #cards article h3{font-size:22px}
+noscript p{margin:44px auto;width:88%} noscript a{text-decoration:underline}
+</style></noscript>
 </head>
 <body>
-<a class="skip" href="#world" data-i18n="skip">Skip to content</a>
-
-<div class="atmos" aria-hidden="true"><i class="atmos__paper" id="atmos-paper"></i><i class="atmos__ink" id="atmos-ink"></i></div>
-<canvas class="field" id="field" aria-hidden="true"></canvas>
-
-<header class="top" id="top">
-  <a class="mark" href="#room-0" id="mark" aria-label="Sun Ning — top"><span class="mark__sq" aria-hidden="true"><i></i></span><b data-sn="name">Sun Ning</b><span class="mark__alt" data-sn="nameAlt">孙柠</span></a>
-  <p class="top__c"><button type="button" class="avail" data-go="8"><i aria-hidden="true"></i><span data-i18n="avail">Open for projects</span><b aria-hidden="true">→</b></button></p>
-  <div class="top__r">
-    <div class="mseg" id="mseg" role="group">
-      <button type="button" data-mv="pocket" aria-pressed="true"></button>
-      <button type="button" data-mv="flat" aria-pressed="false"></button>
-    </div>
-    <div class="lang" role="group" aria-label="Language">
-      <button type="button" data-lang="en" aria-pressed="true">EN</button>
-      <button type="button" data-lang="zh" aria-pressed="false">中文</button>
-    </div>
+<a class="skip" href="#projects">Skip to projects</a>
+<svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="logo" viewBox="0 0 36 34"><path d="M1 9 18 1 35 9 18 17Z M1 17 6.8 14.3 18 19.6 29.2 14.3 35 17 18 25Z M1 25 6.8 22.3 18 27.6 29.2 22.3 35 25 18 33Z"/></symbol>
+ <symbol id="up" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v18M4 13l8 8 8-8"/></symbol>
+ <symbol id="arr" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+ <symbol id="sheet" viewBox="0 0 24 24"><path d="M14 2H5v20h14V7l-5-5ZM9 12h6m-6 4h6m-1-14v5h5"/></symbol>
+ <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+ <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+ <symbol id="rot" viewBox="0 0 24 24"><path d="M6 9C0 10 0 16 12 16s12-6 6-7M9 13l3 3-3 3M12 4v7"/></symbol>
+ <symbol id="merge" viewBox="0 0 24 24"><path d="M3 12h18M8 3l4 5 4-5m0 18-4-5-4 5"/></symbol>
+ <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
+ <symbol id="menu" viewBox="0 0 24 24"><path d="M3 7h18M3 17h18"/></symbol>
+ <symbol id="cubes" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12L3 7m9 5 9-5"/></symbol>
+</svg>
+<header class="top wrap" id="top">
+  <a href="#top" class="wordmark"><svg class="mark" aria-hidden="true"><use href="#logo"/></svg>Sun Ning</a>
+  <nav id="nav">
+    <a href="#projects" data-en="Projects" data-zh="项目">Projects</a>
+    <a href="#about" data-en="About" data-zh="关于我">About</a>
+    <a data-page="gallery.html" href="gallery.html"><svg class="i"><use href="#cubes"/></svg><span data-en="3D gallery" data-zh="空间展厅">3D gallery</span></a>
+    <a class="nav-resume" data-page="resume.html" href="resume.html"><span data-en="Résumé" data-zh="个人履历">Résumé</span> ↗</a>
+  </nav>
+  <div class="actions">
+    <button id="lang"><span lang="zh">中</span><i></i><span lang="en">EN</span></button>
+    <a href="#contact" class="talk"><span data-en="Get in touch" data-zh="联系我">Get in touch</span><svg class="i"><use href="#up"/></svg></a>
+    <button id="menu-btn" aria-controls="nav" aria-expanded="false" aria-label="Menu"><svg class="i"><use href="#menu"/></svg></button>
   </div>
 </header>
-
-<nav class="gauge" id="gauge" aria-label="Rooms"></nav>
-<p class="hint" id="hint"></p>
-
-<main class="world" id="world" tabindex="-1">
-  <section class="fallback">
-    <h1>Sun Ning <span lang="zh-Hans">孙柠</span></h1>
-    <p>I build apps with AI and make launch videos with code.</p>
-    <p lang="zh-Hans">我用 AI 开发产品，用代码制作发布视频。</p>
-    <a href="media/motion-reel.mp4">Watch the reel · 观看样片</a>
-    <a href="https://www.linkedin.com/in/ning-sun-b05a90454">LinkedIn</a>
-    <a href="https://github.com/Gilgameshwang">GitHub</a>
-  </section>
+<main>
+ <section class="hero wrap">
+  <div class="lead">
+    <div class="status"><i></i><span data-en="Open to collaboration" data-zh="开放项目与技术合作">Open to collaboration</span></div>
+    <h1>Sun Ning<span class="zhname" lang="zh">孙柠</span><em>AI Builder.</em></h1>
+    <p data-en="A broadcasting student who builds with AI. I make writing tools and video engines, and develop web apps for clients." data-zh="播音主持专业在读，用 AI 做产品。&#10;我做写作工具和视频引擎，也为客户开发小程序与管理后台。">A broadcasting student who builds with AI. I make writing tools and video engines, and develop web apps for clients.</p>
+    <div class="cta">
+       <a class="pill primary" href="#projects"><span data-en="Explore projects" data-zh="探索项目">Explore projects</span><svg class="i"><use href="#down"/></svg></a>
+       <a class="pill" data-page="resume.html" href="resume.html"><svg class="i"><use href="#sheet"/></svg><span data-en="View résumé" data-zh="查看履历">View résumé</span></a>
+    </div>
+  </div>
+  <figure class="reel-hero">
+    <div class="reel-frame">
+      <video id="hero-reel" src="media/motion-reel.mp4" poster="media/motion-reel-poster.jpg" muted loop playsinline preload="metadata" aria-label="18-second motion reel rendered with Remotion"></video>
+      <span class="reel-tag" aria-hidden="true"><i></i>REC · 1920×1080 · 60 FPS</span>
+      <button id="hero-sound" class="reel-btn" aria-pressed="false" aria-label="Toggle sound"><span data-en="Sound off" data-zh="声音关">Sound off</span><span data-en="Sound on" data-zh="声音开">Sound on</span></button>
+    </div>
+    <figcaption>
+      <span data-en="Real render, not a mock-up · made with my Motion Engine" data-zh="真实渲染成片，非效果图 · 出自我的代码化视频引擎">Real render, not a mock-up · made with my Motion Engine</span>
+      <a href="#work/motion-engine" data-en="How it works →" data-zh="看它怎么做的 →">How it works →</a>
+    </figcaption>
+  </figure>
+ </section>
+ <section id="projects" class="wrap">
+  <div class="section-head">
+   <h2><span id="work-heading" data-en="Selected work" data-zh="精选项目">Selected work</span> <sup id="count"></sup></h2>
+   <div class="tools"><div id="filters"></div><button id="search" aria-label="Search projects"><svg class="i"><use href="#find"/></svg><kbd>Ctrl K</kbd></button></div>
+  </div>
+  <div id="focus-note" hidden></div>
+  <div class="workgrid" id="cards">
+    <!-- static:start -->
+    <article><h3>Dual-Index RAG · 双库检索系统</h3><p>I split my writing archive into two Qdrant indexes. One retrieves phrasing from edits I’ve made. The other searches 531 reference passages with BGE-M3. That lets me change the voice of a draft while keeping its sources in view.</p><p lang="zh-Hans">我用 Qdrant 建了两个独立索引。一个从改稿记录里找措辞和句式，另一个用 BGE-M3 检索 531 段参考资料。改语气时，我可以单独核对内容依据。</p><p>The interactive example uses public project notes and local keyword matching. My private indexes and source texts stay offline.</p></article>
+    <article><h3>Motion Engine · 代码化视频引擎</h3><p>I wrote reusable titles, transitions and camera moves in React and Remotion. My speech pipeline supplies phrase and pause timings for the edit. The same composition can render for three screens.</p><p lang="zh-Hans">我把标题、转场、运镜写成可复用的 React 和 Remotion 组件，再把语音合成给出的分句与停顿时长对到时间轴上。三种画幅共用同一份内容。</p><p>This 18-second video is an actual 1920 × 1080 render at 60 fps. The three-format title editor is a browser preview.</p></article>
+    <article><h3>Practice Studio · 课后听评平台</h3><p>I worked with a teaching studio to map the handoff between students and teachers. I directed AI coding agents across a Mini Program, a teacher console and a website. I tied each review to a specific take so a new upload can’t hide the previous grade.</p><p lang="zh-Hans">我为一家教育机构梳理学生与老师之间的听评流程，借助 AI 编程工具开发了微信小程序、教师后台和官网。我把每条评语绑定到当次录音，让学生在等待复评时依然能查看上次的评级。</p><p>149 of 149 checks passed in the December 2026 local workflow simulation. The example below uses sample data. A teacher chooses the grade.</p></article>
+    <article><h3>Roaming Workspace · AI 工作区漫游</h3><p>I used restic to encrypt and move the state of my development workspace. For cloud spending I built a separate automatic cutoff and ran a drill to check that it triggered.</p><p lang="zh-Hans">我用 restic 加密、迁移开发环境，另做了云支出自动熔断，并通过演练验证触发流程。</p><p>Personal infrastructure. The drill checked the cutoff mechanism. I have no measured cost savings to report.</p></article>
+    <article><h3>Campus Meal Picker · 校园选餐工具</h3><p>I built a lightweight web app and deployed seven iterations in a week. Using it at the counter revealed the bigger problem. By the time I opened a browser and chose the filters I could have picked lunch myself.</p><p lang="zh-Hans">我给自己做了个轻量选餐工具，一周里部署了七次。到窗口前一试才发现，等打开网页、选完筛选条件，我自己都能想好吃什么了。</p><p>Retention fell short of my expectations. If I build the next version, the first screen will open with a recommendation.</p></article>
+    <article><h3>Speech Timing Lab · 合成语音节奏实验</h3><p>I tested local synthesis with GPT-SoVITS and timing controls on cloud TTS. For each phrase I marked duration, pause, pitch and emphasis so I could vary one choice at a time.</p><p lang="zh-Hans">我试过本地 GPT-SoVITS 和云端 TTS，给每组词标注时长、停顿、音高与重音，再逐项调整听感。</p><p>Adjust the pause after 代码 and play the five tones. This timing sketch uses synthesized notes. The voice recordings are private.</p></article>
+<!-- static:end -->
+  </div>
+ </section>
+ <section id="about" class="wrap bio">
+   <h2 data-en="About me" data-zh="关于我">About me</h2>
+   <div><p data-en="I’m Sun Ning, an independent AI builder and university student in China. I work on problems I run into myself, from finding sources for a script to timing a title against a voice‑over." data-zh="我是孙柠，一名在校大学生和独立 AI 开发者。我从自己做内容时遇到的问题开始做工具，像是给稿子找依据、让画面和配音对上节奏。"></p>
+   <p data-en="I define the workflow, direct AI coding agents and test the result. For a teaching studio, that meant following a student’s recording all the way to the teacher’s review and back." data-zh="我负责梳理需求、设计流程、调度 AI 编程工具，再自己验收。给一家教育机构做平台时，我从学生交录音开始，一直跟到老师批改、学生复练后回看评语。"></p>
+   <a class="text-link" data-page="resume.html" href="resume.html"><span data-en="One-page résumé" data-zh="一页履历"></span><svg class="i"><use href="#up"/></svg></a></div>
+ </section>
 </main>
-<div class="spacer" id="spacer" aria-hidden="true"></div>
-
-<!-- Docked room transport (below 1024px and in the reading view) -->
-<nav class="dock" id="dock">
-  <div class="dock__rail" id="dock-rail" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0">
-    <div class="dock__segs" id="dock-segs"></div>
-    <i class="dock__head" id="dock-head" aria-hidden="true"></i>
-  </div>
-  <button type="button" class="dock__now" id="dock-now" aria-expanded="false" aria-controls="dmenu">
-    <b id="dock-no">00/09</b><span id="dock-name"></span><i aria-hidden="true">▴</i>
-  </button>
-  <div class="dock__step">
-    <button type="button" id="dock-prev">↑</button>
-    <button type="button" id="dock-next">↓</button>
-  </div>
-</nav>
-<div class="dmenu" id="dmenu" hidden>
-  <div class="dmenu__scrim" data-dclose></div>
-  <div class="dmenu__panel" role="dialog" aria-modal="true" aria-labelledby="dmenu-h" tabindex="-1">
-    <div class="dmenu__top"><span class="k" id="dmenu-h"></span><button type="button" class="dmenu__x" data-dclose id="dmenu-x"></button></div>
-    <ol class="dmenu__list" id="dmenu-list"></ol>
-    <div class="dmenu__foot" id="dmenu-foot"></div>
-  </div>
-</div>
-
-<!-- Inspection drawer -->
-<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-h" hidden>
-  <div class="drawer__scrim" data-close></div>
-  <div class="drawer__panel" tabindex="-1">
-    <div class="drawer__top"><span class="k" id="dr-k"></span><button type="button" class="drawer__x" data-close id="dr-x"></button></div>
-    <div class="drawer__body" id="dr-body"></div>
-  </div>
-</aside>
-
+<footer id="contact">
+ <div class="wrap">
+  <div class="contact-row"><div><div class="k" data-en="Contact" data-zh="联系我"></div><a id="mail" class="mail"></a></div><button id="mail-copy" class="circle" aria-label="Copy email"><svg class="i"><use href="#copy"/></svg></button></div>
+  <div class="foot-row"><div id="channels"></div><a class="text-link" href="#top"><span data-en="Back to top" data-zh="回到顶部"></span> ↑</a></div>
+ </div>
+</footer>
+<dialog id="detail" aria-labelledby="case-title"></dialog>
+<dialog id="finder" aria-label="Search"><div class="finder-row"><svg class="i"><use href="#find"/></svg><input id="searchbox" autocomplete="off" maxlength="100"><button class="close" aria-label="Close"><svg class="i"><use href="#cross"/></svg></button></div><div id="results"></div></dialog>
+<output id="toast" role="status"></output>
+<noscript><p>孙柠的 AI 作品集 · <a href="resume.html?lang=zh">中文履历</a> · <a href="https://github.com/Gilgameshwang">GitHub</a></p></noscript>
 <script src="data/profile.js"></script>
-<script src="app.js"></script>
+<script src="data/portfolio.js"></script>
+<script>
+(()=>{const v=document.getElementById('hero-reel'),b=document.getElementById('hero-sound');if(!v)return;
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!calm){v.play().catch(()=>{});}else{v.controls=true;}
+new IntersectionObserver(([e])=>{if(calm&&v.paused)return;e.isIntersecting?v.play().catch(()=>{}):v.pause();},{threshold:.2}).observe(v);
+b.onclick=()=>{v.muted=!v.muted;b.setAttribute('aria-pressed',String(!v.muted));if(!v.muted){v.currentTime=0;v.play().catch(()=>{});}};})();
+</script>
+<script src="covers.js"></script>
+<script src="portfolio.js"></script>
 </body>
 </html>

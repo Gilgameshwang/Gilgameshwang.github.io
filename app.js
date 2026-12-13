@@ -39,7 +39,7 @@
       sound: "Mute", muted: "Unmute", full: "Full screen", reelK: "Motion reel",
       playReel: "Play reel", pauseReel: "Pause reel", seekReel: "Reel position", scenes: ["Type", "Telemetry", "System", "End card"],
       share: "Copy project link", shared: "Link copied", manual: "Select and copy", start: "Discuss this project", choose: "Project type",
-      draft: "Edit the message", tryTitle: "Try your title", titleHint: "Type your own headline", replay: "Replay", privacy: "Copy your draft and send it by email, WeChat or LinkedIn. Nothing is submitted here.", wechat: "WeChat", wechatCopied: "WeChat ID copied", email: "Email",
+      draft: "Edit the message", tryTitle: "Try your title", titleHint: "Type your own headline", replay: "Replay", privacy: "Copy your draft and send it by email, WeChat or LinkedIn. Nothing is submitted here.", wechat: "WeChat", wechatCopied: "ID copied",
       compose: "Write a brief",
       age: "Age {n}", ctaWork: "See the work", ctaTalk: "Get in touch",
       inspect: "Details", illus: "illustration",
@@ -76,7 +76,7 @@
       sound: "静音", muted: "取消静音", full: "全屏", reelK: "视频样片",
       playReel: "播放样片", pauseReel: "暂停样片", seekReel: "样片进度", scenes: ["动态字体", "渲染数据", "参数系统", "片尾"],
       share: "复制项目链接", shared: "链接已复制", manual: "请选中并复制", start: "聊聊类似项目", choose: "项目类型",
-      draft: "编辑消息", tryTitle: "试试你的标题", titleHint: "输入你的产品标题", replay: "重播", privacy: "复制后发到微信或邮箱即可。内容只留在当前页面。", wechat: "微信", wechatCopied: "微信号已复制", email: "邮件",
+      draft: "编辑消息", tryTitle: "试试你的标题", titleHint: "输入你的产品标题", replay: "重播", privacy: "复制后发到微信或邮箱即可。内容只留在当前页面。", wechat: "微信", wechatCopied: "微信号已复制",
       compose: "写一份需求",
       age: "{n} 岁", ctaWork: "看作品", ctaTalk: "联系我",
       inspect: "详情", illus: "示意",
@@ -291,7 +291,7 @@
     R[8] = roomHead(8) +
       obj("o-contact card", [-250, -10, 0, 620], eyebrow(8, "r8.k") + "<h2>" + nb(esc(tr("r8.h"))) + "</h2>" + briefHTML() + '<div class="links">' +
         (mail ? '<a class="btn btn--ink" href="mailto:' + esc(mail) + '">' + ICON.mail + "<span>" + esc(mail) + "</span></a>" : "") +
-        (wx ? '<button type="button" class="btn" id="wechat-copy" aria-label="' + esc(tr("wechat") + " " + wx) + '">' + ICON.wechat + "<span>" + esc(tr("wechat") + " · " + wx) + "</span></button>" : "") +
+        (wx ? '<div class="wx-action"><button type="button" class="btn" id="wechat-copy" aria-label="' + esc(tr("wechat") + " " + wx) + '">' + ICON.wechat + '<span aria-live="polite">' + esc(tr("wechat") + " · " + wx) + "</span></button></div>" : "") +
         L.map(function (l) { return '<a class="btn" href="' + l.href + '" target="_blank" rel="noopener">' + (ICON[l.id] || "") + esc(l.label) + " ↗</a>"; }).join("") +
         '</div><p class="mode">' + esc(T(SN.mode)) + '</p><p class="seek">' + esc(T(SN.seeking)) + '</p><p class="colo">' + esc(tr("colo")) + "</p>") +
       obj("o-index card", [370, 0, -40, 400], '<span class="k">' + esc(tr("idx")) + " · " + SN.projects.length + '</span><p class="sub">' + esc(tr("idxSub")) + "</p><ol>" +
@@ -366,13 +366,20 @@
       await navigator.clipboard.writeText(text);
       copied = true;
     } catch (_) {
+      if (!button.isConnected || (field && field.value !== text)) return;
       if (!field) {
-        field = document.createElement("input");
+        // Reuse a single selectable value when clipboard permissions are denied.
+        field = $(".share-url", button.parentNode) || document.createElement("input");
         field.value = text;
         field.readOnly = true;
         field.className = "share-url";
         field.setAttribute("aria-label", label);
-        button.parentNode.appendChild(field);
+        if (!field.isConnected) button.parentNode.appendChild(field);
+        if (button.id === "wechat-copy") {
+          field.title = tr("manual");
+          field.onfocus = field.onclick = function () { this.select(); };
+          field.onblur = function () { this.remove(); };
+        }
       }
       field.focus({ preventScroll: true }); field.select();
       try { copied = document.execCommand("copy"); } catch (_) { /* Leave the text selected. */ }
@@ -924,7 +931,7 @@
     var body = $("#dr-body"); body.innerHTML = workHTML(curWork); body.scrollTop = 0;
     $("#share-work").addEventListener("click", function () {
       // Share the public permalink even when previewing a file from disk.
-      var url = new URL($('link[rel="canonical"]').href);
+      var url = new URL("./", $('link[rel="canonical"]').href);
       url.searchParams.set("lang", lang);
       url.hash = "work/" + SN.projects[curWork].id;
       var fallback = $(".share-url", body);
@@ -1530,10 +1537,8 @@
     goRoom(room, true);
     openWork(i, $("#room-" + room + " [data-inspect]") || $("#mark"));
   }
-  $("#mark").addEventListener("click", function (e) {
-    e.preventDefault();
-    if (location.hash) replaceURL("");
-    goRoom(RM.entry);
+  $("#mark").addEventListener("click", function () {
+    this.href = "index.html?lang=" + lang;
   });
   window.addEventListener("hashchange", visitLink);
 
