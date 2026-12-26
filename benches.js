@@ -183,10 +183,17 @@
       s.addEventListener("pointerup", up); s.addEventListener("pointercancel", up);
       sim.x = sim.v = 0; render();
     }
-    var seen = false;
+    var seen = false, enterT = 0;
     return { objs: objs, bind: bind, fit: render,
-      enter: function () { on = true; load().then(function () { setTimeout(filmstrip, 500); }); if (!seen) { seen = true; land(); replay(); } },
-      leave: function () { on = false; stop(); } };
+      enter: function () {
+        on = true; clearTimeout(enterT);
+        enterT = setTimeout(function () {
+          if (!on) return;
+          load().then(function () { setTimeout(filmstrip, 500); });
+          if (!seen) { seen = true; land(); replay(); }
+        }, 280);
+      },
+      leave: function () { on = false; clearTimeout(enterT); stop(); } };
   };
 
   /* ------------------------------------------------------------------ practice & feedback */

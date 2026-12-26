@@ -204,8 +204,16 @@
     sync(); sound(); paint(0); reelVis = false;
     loupeReel = SN.loupe.reel(ctx, $(".o-reel"), host, v, SN.resolve(MEDIA.poster));
   }
+  var reelTimer = 0;
   function playReel() { if (!mv || document.hidden) return; var q = mv.play(); if (q && q.catch) q.catch(function () { /* the play button stays available */ }); }
-  function reelVisible(on) { if (!mv || on === reelVis) return; reelVis = on; if (on && !reelPaused) playReel(); else mv.pause(); }
+  function reelVisible(on) {
+    if (!mv || on === reelVis) return; reelVis = on; clearTimeout(reelTimer);
+    if (on && !reelPaused) {
+      reelTimer = setTimeout(function () { if (reelVis && !reelPaused && !MOVING) playReel(); else if (reelVis && !reelPaused) { reelVis = false; } }, MOVING ? 220 : 0);
+    } else {
+      reelTimer = setTimeout(function () { if (!reelVis && mv && !mv.paused) mv.pause(); }, MOVING ? 180 : 0);
+    }
+  }
   document.addEventListener("visibilitychange", function () { if (!mv) return; if (document.hidden) mv.pause(); else if (reelVis && !reelPaused) playReel(); });
 
   /* ---------------------------------------------------------------- numbers under the loupe */
@@ -531,7 +539,7 @@
   function initField() {
     if (FIELD || F2) return; if (!window.SNField) { NOGL = true; kick(); return; }
     try { FIELD = window.SNField.create($("#field"), { F: F, S: S, roomZ: roomZ, waveform: MEDIA.waveform, kick: kick }); } catch (e) { FIELD = null; }
-    if (!FIELD) { NOGL = true; kick(); return; } labels(); var r = roomOfProject("dual-rag"); if (r > 0) FIELD.constellation(r, 531, 72); FIELD.resize(W, H); plates(); if (r > 0 && ROOMS[r].bench.relink) ROOMS[r].bench.relink(); SN.stage = { field: FIELD, nav: nav, cam: cam }; kick();
+    if (!FIELD) { NOGL = true; kick(); return; } labels(); var r = roomOfProject("dual-rag"); if (r > 0) FIELD.constellation(r, 531, 72); FIELD.resize(W, H); plates(); if (FIELD.warmCompile) FIELD.warmCompile(); if (r > 0 && ROOMS[r].bench.relink) ROOMS[r].bench.relink(); SN.stage = { field: FIELD, nav: nav, cam: cam }; kick();
   }
 
   /* ---------------------------------------------------------------- boot */

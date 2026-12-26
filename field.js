@@ -384,8 +384,14 @@ function create(canvas, cfg) {
   let lost = false;
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; });
   canvas.addEventListener("webglcontextrestored", () => { lost = false; map.needsUpdate = true; if (cfg.kick) cfg.kick(); });
+  function warmCompile() {
+    const prev = [rag.visible, edges.visible, live.visible, labels.visible];
+    rag.visible = edges.visible = live.visible = labels.visible = true;
+    renderer.compile(scene, eye);
+    [rag.visible, edges.visible, live.visible, labels.visible] = prev;
+  }
   return {
-    gl, build, resize, pace, setPlates, setClearings, drawLabels, constellation, findPoint, setHits,
+    gl, build, resize, pace, setPlates, setClearings, drawLabels, constellation, findPoint, setHits, warmCompile,
     setMix(v) { R.mixTo = v; }, draw(st, dt) { return lost ? false : draw(st, dt); }, clear() { renderer.clear(); },
     get scale() { return scale; }, get info() { return renderer.info.render; }
   };
