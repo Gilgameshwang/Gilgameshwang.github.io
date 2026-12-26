@@ -30,7 +30,8 @@ export function tabs(root, onChange) {
   const btns = $$('[role=tab]', root), panels = $$('[data-panel]', root);
   const pick = (i, focus) => {
     btns.forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
-    panels.forEach((p, k) => { p.hidden = k !== i; }); if (focus) btns[i].focus(); onChange && onChange(i);
+    panels.forEach((p, k) => { p.inert = k !== i; p.classList.toggle('off', k !== i); }); // stacked in one grid cell, so switching never changes the page height
+    if (focus) btns[i].focus(); onChange && onChange(i);
   };
   btns.forEach((b, i) => {
     b.addEventListener('click', () => { sfx('switch'); pick(i); });

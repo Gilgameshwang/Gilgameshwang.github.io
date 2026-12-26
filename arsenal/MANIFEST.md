@@ -44,6 +44,7 @@ Load offline scripts as needed:
 - `arsenal/video/motion-reel-scrub.mp4` (`1280×720`, **All-Intra `-g 1` every-frame keyframe** stream specifically encoded for zero-latency scroll-linked `<video>.currentTime` frame scrubbing)
 - `arsenal/plates/cycles-85mm-color.jpg` (`1600×900` Blender Cycles `85mm f/1.4` path-traced brass clockwork & creamy bokeh optical plate)
 - `arsenal/plates/cycles-85mm-depth.jpg` (`800×450` normalized Z-depth map: `1.0` white = near focal plane, `0.0` black = far bokeh background — ready for custom GLSL 2.5D depth parallax & lens focus-pull shaders)
+- `arsenal/plates/reel-strip.jpg` (still frames from `motion-reel.mp4`, used for the film strip in the `motion-engine` drawing)
 
 ## 5. Genuine Recorded Physical Micro-Foley SFX (`arsenal/sfx/`)
 *(Keep muted by default with an optional subtle sound toggle in the header; NEVER synthesize cheap WebAudio oscillator bleeps for UI clicks)*

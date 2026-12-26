@@ -1,5 +1,5 @@
-/* voice-edu-platform: a two-sided sandbox. The point is the race: a new take arrives while the old one is being graded. */
-import { t, ta, tt, say, $, $$, S, sfx, esc } from '../util.js';
+/* voice-edu-platform: a two-sided sandbox over the register on the plate. The point is the race: a new take arrives while the old one is being graded. */
+import { t, ta, tt, say, $, $$, sfx, esc } from '../util.js';
 const NOTES = [['Hold the pause after the first phrase.', '第一句之后，停顿再稳一点。'], ['Pace is better. Watch the last word.', '节奏好多了，注意最后一个字。'], ['Clean. Ready for the next text.', '很干净，可以练下一篇了。']];
 
 export default function (root, ctx) {
@@ -10,8 +10,9 @@ export default function (root, ctx) {
   <label class="switch"><input type="checkbox" role="switch" checked><i></i><span>${t(['Bind every grade to the take it was given for', '把每次评级绑定到对应的那次练习'])}</span></label>
   <p class="verdict" aria-live="polite"></p>`;
   const list = $('.takes', root), sub = $('.submit', root), send = $('.send', root);
-  const A = { a: .5, k: 0, b: 0, kb: 0 }, push = () => ctx.set([A.a, A.k, A.b, A.kb], null, true);
-  const fly = (dir) => { if (S.reduced) return; const g = window.gsap; g.killTweensOf(A); if (dir > 0) { A.kb = 0; g.fromTo(A, { a: .5, k: 1 }, { a: 0, duration: 1.15, ease: 'power2.inOut', onUpdate: push }); g.to(A, { k: 0, delay: 1.1, duration: .6, onUpdate: push }); } else { A.k = 0; g.fromTo(A, { b: 1, kb: 1 }, { b: .5, duration: 1.15, ease: 'power2.inOut', onUpdate: push }); g.to(A, { kb: 0, delay: 1.1, duration: .6, onUpdate: push }); } };
+  // The plate shows the same rows. A take runs student → register → console, a grade runs back.
+  const show = (row) => { ctx.plate({ takes: takes.map(({ n, g, wrong }) => ({ n, g, wrong })), open, bound }); if (row == null) { ctx.plate({ glow: [1, 0, 0, 0, 0, 0] }); return; } const glow = Array(6).fill(0); glow[row] = 1; ctx.plate({ glow }, 500); };
+  const fly = (dir) => { if (dir > 0) { ctx.brush(['phone', 'door', 'register'], { ms: 760, r: .085 }); ctx.brush(['register', 'step', 'console'], { ms: 700, r: .085, delay: 640 }); } else { ctx.brush(['console', 'step', 'register'], { ms: 720, r: .095 }); ctx.brush(['register', 'door', 'phone'], { ms: 700, r: .075, delay: 600 }); } };
   function draw() {
     const n = takes.length;
     list.innerHTML = takes.length ? takes.slice(-3).map((k) => `<li class="${k.wrong ? 'bad' : k.g ? 'ok' : ''}"><b>${esc(tt([`Take ${k.n}`, `第 ${k.n} 次`]))}</b><span>${k.g ? `<em>${k.g}</em>${esc(tt(k.note))}` : esc(tt(['Waiting for review', '等待听评']))}</span></li>`).join('') : `<li class="none"><span>${esc(tt(['No takes yet', '还没有提交']))}</span></li>`;
@@ -20,16 +21,16 @@ export default function (root, ctx) {
     send.disabled = !k || (bound && !!k.g); say(send, k ? [`Send ${grade} for take ${open}`, `给第 ${open} 次打 ${grade}`] : ['Send grade', '发送评级']); say($('.verdict', root), log);
     $$('input[name=grade]', root).forEach((i) => { i.checked = i.value === grade; });
   }
-  function reset() { takes = [{ n: 1 }]; open = 1; log = ['Take 1 is open on the teacher’s side. Submit take 2 before the grade is sent and see where it lands.', '老师正在听第 1 次。趁评级还没发出，先提交第 2 次，看看评级会落在哪里。']; draw(); }
-  sub.addEventListener('click', () => { takes.push({ n: takes.length + 1 }); const o = takes[open - 1]; if (o.g && bound) open = takes.length; sfx('paper'); fly(1); log = open === takes.length ? [`Take ${open} reached the teacher. Earlier grades are still readable.`, `第 ${open} 次已送到老师那边，之前的评级仍然可以查看。`] : [`Take ${takes.length} arrived while take ${open} is still being graded.`, `第 ${open} 次还在批改，第 ${takes.length} 次就到了。`]; draw(); });
+  function reset() { takes = [{ n: 1 }]; open = 1; log = ['Take 1 is open on the teacher’s side. Submit take 2 before the grade is sent and see where it lands.', '老师正在听第 1 次。趁评级还没发出，先提交第 2 次，看看评级会落在哪里。']; draw(); show(); }
+  sub.addEventListener('click', () => { takes.push({ n: takes.length + 1 }); const o = takes[open - 1]; if (o.g && bound) open = takes.length; sfx('paper'); fly(1); log = open === takes.length ? [`Take ${open} reached the teacher. Earlier grades are still readable.`, `第 ${open} 次已送到老师那边，之前的评级仍然可以查看。`] : [`Take ${takes.length} arrived while take ${open} is still being graded.`, `第 ${open} 次还在批改，第 ${takes.length} 次就到了。`]; draw(); show(takes.length - 1); });
   send.addEventListener('click', () => {
-    const to = bound ? takes[open - 1] : takes[takes.length - 1], from = takes[open - 1]; const wrong = to !== from; const note = NOTES[(from.n - 1) % 3]; sfx('lock'); fly(-1); ctx.wave(.86, .42, .7);
+    const to = bound ? takes[open - 1] : takes[takes.length - 1], from = takes[open - 1]; const wrong = to !== from; const note = NOTES[(from.n - 1) % 3]; sfx('lock'); fly(-1); const row = takes.indexOf(to);
     if (bound) { from.g = grade; from.note = note; from.wrong = false; const next = takes.find((x) => !x.g); log = next ? [`Grade ${grade} landed on take ${from.n}. Take ${next.n} is still waiting, and nothing was overwritten.`, `评级 ${grade} 落在第 ${from.n} 次。第 ${next.n} 次继续等待听评，没有任何记录被覆盖。`] : [`Grade ${grade} landed on take ${from.n}, the one the teacher heard.`, `评级 ${grade} 落在第 ${from.n} 次，正是老师听的那一次。`]; if (next) open = next.n; }
     else { to.g = grade; to.note = note; to.wrong = wrong; log = wrong ? [`Without binding, the grade for take ${from.n} landed on take ${to.n}, which nobody has heard yet.`, `没有绑定时，给第 ${from.n} 次的评级落到了还没人听过的第 ${to.n} 次上。`] : ['It landed correctly this time, because only one take was in play. Submit another first and try again.', '这次没出错，因为只有一次练习。先再提交一次，然后重试。']; }
-    draw();
+    draw(); show(row); if (wrong) ctx.wave('register', .8);
   });
   $$('input[name=grade]', root).forEach((i) => i.addEventListener('change', () => { grade = i.value; sfx('detent'); draw(); }));
-  $('.switch input', root).addEventListener('change', (e) => { bound = e.target.checked; sfx('switch'); log = bound ? ['Grades carry the take number they were given for.', '评级会带上它所对应的练习编号。'] : ['Now the server just updates “the latest take”. Submit a new one, then send a grade.', '现在服务器只会更新“最新一次”。先提交新的练习，再发送评级试试。']; draw(); });
+  $('.switch input', root).addEventListener('change', (e) => { bound = e.target.checked; sfx('switch'); log = bound ? ['Grades carry the take number they were given for.', '评级会带上它所对应的练习编号。'] : ['Now the server just updates “the latest take”. Submit a new one, then send a grade.', '现在服务器只会更新“最新一次”。先提交新的练习，再发送评级试试。']; draw(); ctx.plate({ bound }); });
   $('.reset', root).addEventListener('click', () => { sfx('switch'); reset(); }); reset();
-  return { live: { A: [.5, 0, .5, 0], B: [0, 0, 0, 0] }, lang: draw };
+  return { lang: draw };
 }

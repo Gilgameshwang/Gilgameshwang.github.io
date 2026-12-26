@@ -21,7 +21,7 @@ const score = (q, d) => { const a = words(q), b = words(d.k + ' ' + d.x.join(' '
 const top = (q, list, n) => list.map((d) => ({ d, s: score(q, d) })).filter((r) => r.s > .3).sort((a, b) => b.s - a.s).slice(0, n);
 
 export default function (root, ctx) {
-  let q = QS[0], split = true, typed = false;
+  let q = QS[0], split = true, typed = false, key = '';
   root.innerHTML = `<form class="row"><input type="text" maxlength="70" autocomplete="off" ${ta('aria-label', ['Ask the archive', '向资料库提问'])}><button class="btn">${t(['Search', '检索'])}</button></form>
   <div class="picks">${QS.map((x, i) => `<button type="button" data-q="${i}">${t(x)}</button>`).join('')}</div>
   <div class="seg" role="radiogroup" ${ta('aria-label', ['Index layout', '索引方式'])}><label><input type="radio" name="ix" value="1" checked><span>${t(['Two isolated indexes', '两个隔离的索引'])}</span></label><label><input type="radio" name="ix" value="0"><span>${t(['One shared index', '一个共用索引'])}</span></label></div>
@@ -31,20 +31,22 @@ export default function (root, ctx) {
   const inp = $('input[type=text]', root), hits = $('.hits', root), cv = $('canvas', root);
   const row = (r, k) => `<li class="${k}"><span>${esc(tt(r.d.x))}</span><em>${r.s.toFixed(2)}</em></li>`;
   function field(lit) { // 531 dots for facts, a loose cluster for style; mixed when the indexes are merged
-    const w = cv.clientWidth, h = 72, d = Math.min(devicePixelRatio || 1, 2); if (!w) return; cv.width = w * d; cv.height = h * d; const g = cv.getContext('2d'); g.scale(d, d); const pg = ctx.project.stage.pigments, sty = pg.ribbon, fac = '#2b7fb0', rows = 9, cols = 59, x0 = split ? w * .30 : 0, pw = (w - x0) / cols, ph = h / rows;
-    for (let i = 0; i < 531; i++) { const c = Math.floor(i / rows), r = i % rows, on = lit.fact.some((f) => (f * 97 + 41) % 531 === i); g.globalAlpha = on ? 1 : .55; g.fillStyle = fac; g.beginPath(); g.arc(x0 + (c + .5) * pw, (r + .5) * ph, on ? 5 : Math.min(1.7, pw * .24), 0, 7); g.fill(); }
-    for (let i = 0; i < 64; i++) { const a = i * 2.399, rr = Math.sqrt(i / 64), sx = split ? w * .12 + Math.cos(a) * rr * w * .095 : (i * 37 % 64 + .5) / 64 * w, sy = split ? h / 2 + Math.sin(a) * rr * 31 : ((i * 23) % 9 + .5) * ph, on = lit.style.some((f) => f * 13 + 5 === i); g.globalAlpha = on ? 1 : .8; g.fillStyle = sty; g.beginPath(); g.arc(sx, sy, on ? 5 : 2.3, 0, 7); g.fill(); } g.globalAlpha = 1; }
+    const w = cv.clientWidth, h = 72, d = Math.min(devicePixelRatio || 1, 2); if (!w) return; cv.width = w * d; cv.height = h * d; const g = cv.getContext('2d'); g.scale(d, d); const sty = (ctx.project.stage.pigments || {}).ribbon || '#e2361a', fac = '#2b7fb0', rows = 9, cols = 59, x0 = split ? w * .30 : 0, pw = (w - x0) / cols, ph = h / rows;
+    for (let i = 0; i < 531; i++) { const c = Math.floor(i / rows), r = i % rows, on = lit.fact.includes(i); g.globalAlpha = on ? 1 : .55; g.fillStyle = fac; g.beginPath(); g.arc(x0 + (c + .5) * pw, (r + .5) * ph, on ? 5 : Math.min(1.7, pw * .24), 0, 7); g.fill(); }
+    for (let i = 0; i < 64; i++) { const a = i * 2.399, rr = Math.sqrt(i / 64), sx = split ? w * .12 + Math.cos(a) * rr * w * .095 : (i * 37 % 64 + .5) / 64 * w, sy = split ? h / 2 + Math.sin(a) * rr * 31 : ((i * 23) % 9 + .5) * ph, on = lit.style.includes(i); g.globalAlpha = on ? 1 : .8; g.fillStyle = sty; g.beginPath(); g.arc(sx, sy, on ? 5 : 2.3, 0, 7); g.fill(); } g.globalAlpha = 1; }
   function run(loud) {
     const s = inp.value.trim(); $$('.picks button', root).forEach((b) => b.setAttribute('aria-pressed', String(QS[+b.dataset.q].includes(s))));
     const f = top(s, FACTS, split ? 1 : 4), y = top(s, STYLE, split ? 1 : 4), id = (l, a) => l.map((r) => a.indexOf(r.d)); const none = !f.length && !y.length;
     hits.className = 'hits' + (split ? ' two' : '');
     if (split) { const st = y[0] || { d: STYLE[3], s: 0 }; hits.innerHTML = `<section class="pane sty"><h5>${esc(tt(['Style index', '风格库']))}</h5><ol>${row(st, '')}</ol><p>${esc(tt(['Used for: ', '只用来学：']) + tt(st.d.a))}</p></section><section class="pane fac"><h5>${esc(tt(['Fact index', '事实库']))}</h5><ol>${f.length ? row(f[0], '') : `<li><span>${esc(tt(['No matching passage.', '没有匹配的资料。']))}</span></li>`}</ol><p>${esc(tt(['Used for: what the draft may claim', '只用来核对：稿子能写什么']))}</p></section>`; say($('.verdict', root), f.length ? ['The draft borrows a voice from the left and its number from the right.', '语气从左边借，数字只从右边取。'] : ['No fact, no claim. The draft would leave a gap instead of guessing.', '没有事实依据就不写，宁可留空也不猜。']); }
     else { const all = [...f.map((r) => ({ ...r, k: 'fac' })), ...y.map((r) => ({ ...r, k: 'sty' }))].sort((a, b) => b.s - a.s).slice(0, 3); hits.innerHTML = `<section class="pane mix"><h5>${esc(tt(['Shared index, ranked together', '共用索引，混在一起排序']))}</h5><ol>${all.length ? all.map((r) => row(r, r.k)).join('') : `<li><span>${esc(tt(['No match.', '没有匹配。']))}</span></li>`}</ol></section>`; const lead = all.find((r) => r.d.stale), first = all[0]; say($('.verdict', root), none ? ['Nothing matched.', '没有匹配结果。'] : lead ? (first === lead ? [`An old draft ranks first, so the answer would cite “${lead.d.stale[0]}”. It was only ever a turn of phrase.`, `旧稿排在第一，答案就会引用“${lead.d.stale[1]}”，而它原本只是一句修辞。`] : [`An old draft with “${lead.d.stale[0]}” sits beside the real figure, and the model cannot tell them apart.`, `写着“${lead.d.stale[1]}”的旧稿和真实数字排在一起，模型分不清哪个是事实。`]) : ['Style lines and facts share one list. Nothing marks which is which.', '文风和事实混在同一个列表里，没有任何标记。']); }
-    field({ fact: id(f, FACTS), style: id(y, STYLE) }); ctx.set(split ? [y.length ? .85 : .5, f.length ? 1 : .35, 0, 0] : [.6, .6, 0, 1]); if (loud) { sfx(split ? 'lock' : 'paper'); ctx.wave(split ? .86 : .735, .45, .8); }
+    const fi = id(f, FACTS).map((i) => (i * 97 + 41) % 531), si = id(y, STYLE).map((i) => i * 13 + 5); field({ fact: fi, style: si }); if (key === (key = [fi, si, split].join())) return;
+    ctx.plate({ fact: fi, style: si }); ctx.plate({ mix: split ? 0 : 1 }, 720); if (!loud) return; sfx(split ? 'lock' : 'paper');
+    if (fi.length) ctx.brush(['query', 'hitFact'], { ms: 620, r: .085 }); if (si.length) ctx.brush(['query', 'hitStyle'], { ms: 620, r: .085, delay: 160 }); if (!split) ctx.brush(['style', 'wall', 'fact'], { ms: 900, r: .12, delay: 200 });
   }
   inp.value = tt(q); inp.addEventListener('input', () => { typed = true; run(); }); $('form', root).addEventListener('submit', (e) => { e.preventDefault(); run(true); });
   $$('.picks button', root).forEach((b) => b.addEventListener('click', () => { q = QS[+b.dataset.q]; typed = false; inp.value = tt(q); run(true); }));
   $$('.seg input', root).forEach((r) => r.addEventListener('change', () => { split = r.value === '1'; run(true); }));
   new ResizeObserver(() => run()).observe(cv);
-  return { live: { A: [.85, 1, 0, 0], B: [0, 0, 0, 0] }, lang() { if (!typed) inp.value = tt(q); run(); } };
+  return { lang() { if (!typed) inp.value = tt(q); run(); } };
 }

@@ -1,54 +1,41 @@
 /*
- * The stage: one WebGL2 canvas, one EffectComposer chain, seven raymarched monuments and one relit photograph.
+ * The stage: one WebGL2 canvas and a cache of baked scenes.
  *
- *   world → paint → [ composer: sheet → bokeh → bloom → varnish → output ]
+ *   baked once per scene     HERO (in tiles) or BAKE  →  PAINT
+ *   per frame, if dirty      INK  →  [ composer: sheet → bokeh, at rest only → varnish ]
  *
- * It knows nothing about projects. main.js hands it a state (monument name, pigments, optics) and the
- * widgets push live numbers into `stage.live`. Resolution adapts to whatever the visitor's GPU can hold.
+ * Every pass sits behind a dirty flag. A brush stroke costs TRAIL + SHEET + VARNISH. A scroll adds INK.
+ * Nothing raymarches after the opening is baked, no program is compiled after boot, and when the brush,
+ * the waves, the scene change and the scroll have all come to rest, the frame loop stops.
+ *
+ * It knows nothing about projects. main.js hands it states; a state either has a `plate` (see plates/index.js)
+ * or it is the opening. `stage.stats` counts passes, which is how the tests check the gating.
  */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { VERT, NOISE, PAINT, TRAIL, SHEET, VARNISH, worldShader } from './shaders.js';
+import { VERT, NOISE, HERO, BAKE, PAINT, TRAIL, INK, SHEET, VARNISH, COPY } from './shaders.js';
 
 const V2 = (x = 0, y = 0) => new THREE.Vector2(x, y), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V4 = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w);
 
-// Camera and light for each monument. Forward is kept level and framing is done with lens shift,
-// the way an architectural view camera does it, so verticals stay vertical.
-// at: where the camera target lands on screen (0..1, y up). focal: centre of the first painted patch. seed: its torn edge. m: overrides for tall screens.
-const VIEWS = {
-  plaza:     { ro: [-1.7, 1.75, 10.4], ta: [1.35, 1.75, -10], fov: 50, at: [.655, .30], dolly: [.5, .1, -2.2], sun: [-.62, .50, .42], course: .52, focal: [.80, .52], cover: .40, far: 70,
-               m: { fov: 60, at: [.40, .60], focal: [.72, .80] } },
-  portals:   { seed: [.31, .12], exp: 1.1, ro: [-2.1, 1.9, 10.6], ta: [.25, 1.9, -1], fov: 41, at: [.755, .38], dolly: [1.1, .15, -.8], sun: [-.40, .27, .80], course: .62, focal: [.78, .60], cover: .50, far: 40,
-               m: { fov: 47, at: [.5, .69], focal: [.5, .80] } },
-  loop:      { seed: [.55, .43], ro: [-1.9, 5.6, 15.4], ta: [.1, 5.6, 0], fov: 36, at: [.735, .86], dolly: [1.4, .3, -1.2], sun: [-.52, .60, .60], course: .46, focal: [.80, .44], cover: .42, far: 40,
-               m: { fov: 44, at: [.5, .95], focal: [.62, .77] } },
-  columns:   { seed: [.17, .71], ro: [-3.2, 1.75, 9.2], ta: [.1, 1.75, 0], fov: 37, at: [.735, .40], dolly: [1.6, .1, -.6], sun: [-.60, .50, .62], course: .56, focal: [.64, .60], cover: .40, far: 40,
-               m: { fov: 47, at: [.5, .70], focal: [.35, .80] } },
-  gate:      { seed: [0, 0], exp: .5, ro: [-1.7, 2.3, 10.6], ta: [0, 2.3, 0], fov: 38, at: [.735, .47], dolly: [1.2, .1, -1.2], sun: [-.55, .62, .56], course: .64, focal: [.735, .50], cover: .42, far: 40,
-               m: { fov: 48, at: [.5, .73], focal: [.5, .76] } },
-  library:   { seed: [.78, .36], ro: [-.25, 1.95, 6.6], ta: [0, 1.95, -4], fov: 48, at: [.735, .40], dolly: [.35, .1, -2.0], sun: [-.42, .55, .72], course: .5, focal: [.735, .46], cover: .42, far: 40,
-               m: { fov: 56, at: [.5, .70], focal: [.5, .77] } },
-  tempietto: { seed: [.42, .83], ro: [-3.1, 3.2, 13.2], ta: [0, 3.2, 0], fov: 37, at: [.735, .48], dolly: [1.8, .3, -1.6], sun: [-.62, .56, .55], course: .5, focal: [.74, .56], cover: .42, far: 40,
-               m: { fov: 45, at: [.5, .73], focal: [.52, .82] } },
-  plate:     { seed: [.63, .05], ro: [0, 0, 0], ta: [0, 0, -1], fov: 45, flat: 1, zoom: 1.0, at: [.735, .50], dolly: [6, 1.5, 0], sun: [-.5, .6, .6], course: 1, focal: [.74, .50], cover: .66, far: 20,
-               m: { zoom: 1.35, at: [.86, .73], focal: [.5, .78] } }
-};
+// The opening's view camera. Forward is kept level and framing is done with lens shift, so verticals stay vertical.
+// at: where the target lands on screen (0..1, y up). focal: centre of the first painted patch. m: overrides for tall screens.
+const HERO_VIEW = { ro: [-1.05, 1.74, 9.9], ta: [1.75, 1.74, -10], fov: 56, at: [.685, .335], dolly: [.35, .10, -2.4], sun: [-.56, .64, .40], focal: [.80, .56], cover: .37, far: 72, m: { fov: 72, at: [.36, .685], focal: [.60, .80] } };
 
-const LEVELS = [ // sheet pixel ratio, world scale, run the world every n frames
-  { pr: 2.0, w: .8, n: 1 }, { pr: 1.5, w: .7, n: 1 }, { pr: 1.25, w: .6, n: 1 }, { pr: 1, w: .6, n: 2 }, { pr: 1, w: .46, n: 2 }, { pr: .8, w: .36, n: 3 }
+const LEVELS = [ // sheet pixel ratio, megapixel ceiling, scale of the baked opening
+  { pr: 2, mp: 5.2, hero: .95 }, { pr: 1.5, mp: 3.4, hero: .85 }, { pr: 1.25, mp: 2.3, hero: .75 }, { pr: 1, mp: 1.6, hero: .65 }, { pr: .85, mp: 1.1, hero: .55 }, { pr: .7, mp: .75, hero: .45 }
 ];
+const PIG = ['sky', 'haze', 'light', 'shade', 'ground', 'groundShade', 'ribbon', 'ribbonShade', 'second', 'secondShade'];
+const REST = .9; // seconds the paint keeps creeping after the brush lifts
 
-// BokehPass renders a scene for depth. Our depth already sits in the G-buffer, so feed it that instead.
+// BokehPass renders a scene for depth. Ours already sits in the alpha of the sheet, so read it from there.
 class SheetBokehPass extends BokehPass {
-  constructor(depth) {
+  constructor() {
     super(new THREE.Scene(), new THREE.PerspectiveCamera(), { focus: .3, aperture: 0, maxblur: .008 });
-    this.materialBokeh.defines.DEPTH_PACKING = 0; this.materialBokeh.defines.PERSPECTIVE_CAMERA = 0;
-    this.uniforms.nearClip.value = 0; this.uniforms.farClip.value = 1; this.uniforms.tDepth.value = depth;
+    const m = this.materialBokeh; m.defines.DEPTH_PACKING = 0; m.defines.PERSPECTIVE_CAMERA = 0; m.fragmentShader = m.fragmentShader.replace('texture2D( tDepth, screenPosition ).x', 'texture2D( tColor, screenPosition ).a');
+    this.uniforms.nearClip.value = 0; this.uniforms.farClip.value = 1;
   }
   render(renderer, writeBuffer, readBuffer) {
     this.uniforms.tColor.value = readBuffer.texture;
@@ -59,158 +46,277 @@ class SheetBokehPass extends BokehPass {
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const ease = (t) => 1 - Math.pow(1 - t, 2.4);
-const srgb = (hex) => new THREE.Color(hex); // hex → linear working space
+const frame = () => new Promise((ok) => { let done = false; const f = () => { if (!done) { done = true; ok(); } }; requestAnimationFrame(f); setTimeout(f, 90); });
 
 export class Stage {
   constructor(canvas, opts = {}) {
     this.canvas = canvas; this.reduced = !!opts.reduced; this.onfps = opts.onfps || (() => {});
-    const q = opts.quality; this.locked = q != null; this.level = q != null ? q : (matchMedia('(pointer: coarse)').matches ? 3 : 2);
-    this.best = 0; this.live = { A: [1, 1, 1, 0], B: [0, 0, 0, 0], snap: false }; this.a = [1, 1, 1, 0]; this.b = [0, 0, 0, 0];
-    this.pointer = { x: .75, y: .5, px: .75, py: .5, vx: 0, vy: 0, on: 0, sx: 0, sy: 0 };
-    this.waves = [V4(), V4(), V4()]; this.mix = 1; this.reveal = 0; this.progress = 0; this.prog = 0; this.time = 0; this.frame = 0; this.running = false; this.dirty = true;
-    this.clear = V4(0, 0, 0, 0); this.clearT = V4(0, 0, 0, 0); this.samples = []; this.ready = {}; this.disperse = 0;
+    const q = opts.quality; this.locked = q != null; this.level = this.locked ? Math.max(0, Math.min(LEVELS.length - 1, q)) : innerWidth * innerHeight < 7e5 ? 0 : 1;
+    this.best = 0; this.clips = new Map(); this.scenes = new Map(); this.stats = { frames: 0, hero: 0, bake: 0, paint: 0, ink: 0, trail: 0, sheet: 0, video: 0, bokeh: 0, sleeps: 0, wakes: 0 };
+    this.pointer = { x: .75, y: .5, px: .75, py: .5, vx: 0, vy: 0, t: -1e9 }; this.segs = []; this.brushes = []; this.bloom = 0; this.lens = 0;
+    this.waves = [V4(), V4(), V4()]; this.mix = 1; this.mixT = 0; this.reveal = 0; this.progress = 0; this.prog = 0; this.ap = 0; this.scrollT = -1e9;
+    this.clear = V4(); this.clearT = V4(); this.edge = [200, 60]; this.samples = []; this.on = false; this.awake = false; this.idle = 0; this.ink = true; this.comp = true;
   }
 
+  /* ---------------------------------------------------------------- set-up */
   async init(first) {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, alpha: false, stencil: false, depth: false, powerPreference: 'high-performance' });
-    r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.debug.checkShaderErrors = true;
-    const half = { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter };
-    this.gbuf = new THREE.WebGLRenderTarget(8, 8, { ...half, count: 3 });
-    this.paintRT = new THREE.WebGLRenderTarget(8, 8, half);
-    this.trailRT = [0, 1].map(() => new THREE.WebGLRenderTarget(256, 160, half));
-    this.prevRT = [0, 1].map(() => new THREE.WebGLRenderTarget(8, 8, { ...half }));
-    this.noiseRT = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.setClearColor(0, 0);
+    this.half = { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter };
+    const rt = (o) => new THREE.WebGLRenderTarget(8, 8, { ...this.half, ...o });
+    this.inkRT = rt({ count: 2 }); this.prevRT = [rt(), rt()]; this.trailRT = [0, 1].map(() => new THREE.WebGLRenderTarget(384, 240, this.half));
+    const mips = { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter };
+    this.noiseRT = new THREE.WebGLRenderTarget(512, 512, { ...mips, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
+    this.videoRT = new THREE.WebGLRenderTarget(1280, 720, mips);
+    const none = this.none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true;
 
-    const load = (src) => new Promise((ok) => new THREE.TextureLoader().load(src, (t) => { t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; ok(t); }, undefined, () => ok(null)));
-    const blank = new THREE.DataTexture(new Uint8Array([210, 214, 212, 255]), 1, 1); blank.needsUpdate = true;
+    const v = (value) => ({ value }), pal = () => v(Array.from({ length: 10 }, () => new THREE.Color()));
     const u = this.u = {
-      uRo: { value: V3() }, uCam: { value: new THREE.Matrix3() }, uFov: { value: 1 }, uAspect: { value: 1 }, uShift: { value: V2() }, uTime: { value: 0 }, uSun: { value: V3(0, 1, 0) }, uFar: { value: 40 }, uExp: { value: 1 },
-      uPal: { value: Array.from({ length: 10 }, () => new THREE.Color()) }, uA: { value: V4() }, uB: { value: V4() }, uCols: { value: Array.from({ length: 12 }, () => V4()) },
-      uVideo: { value: blank }, uPlate: { value: blank }, uPlateZ: { value: blank },
-      tG0: { value: this.gbuf.textures[0] }, tG1: { value: this.gbuf.textures[1] }, tG2: { value: this.gbuf.textures[2] }, tPaint: { value: this.paintRT.texture }, tTrail: { value: this.trailRT[0].texture }, tNoise: { value: this.noiseRT.texture }, tPrev: { value: this.prevRT[0].texture },
-      uGRes: { value: V2() }, uDpr: { value: 1 }, uBoil: { value: 0 }, uFlat: { value: 0 }, uPaper: { value: new THREE.Color() }, uInkC: { value: new THREE.Color() }, uChalk: { value: new THREE.Color(1, 1, 1) }, uNight: { value: 0 }, uReveal: { value: 0 }, uCover: { value: .3 }, uCourse: { value: .5 }, uSpacing: { value: 5.4 }, uWet: { value: 1 },
-      uClear: { value: V4() }, uFeather: { value: 200 }, uHead: { value: 60 }, uFocal: { value: V2(.7, .5) }, uVP: { value: V2(.5, .5) }, uSeed: { value: V2() }, uWave: { value: this.waves }, uMix: { value: 1 }, uMixO: { value: V3(.2, .5, 0) },
-      uSeg: { value: V4() }, uInk: { value: 0 }, uDecay: { value: .985 }, uRad: { value: .07 }
+      tG0: v(none), tG1: v(none), tG2: v(none), tPaint: v(none), tPlate: v(none), tVideo: v(this.videoRT.texture), tNoise: v(this.noiseRT.texture), tInk: v(this.inkRT.textures[0]), tAux: v(this.inkRT.textures[1]), tTrail: v(this.trailRT[0].texture), tPrev: v(this.prevRT[0].texture),
+      uRect: v(V4(0, 0, 1, 1)), uView: v(V2(1, 1)), uDpr: v(1), uRes: v(V2()), uGRes: v(V2()), uAspect: v(1), uFlat: v(0), uNight: v(0), uPal: pal(), uPaper: v(new THREE.Color()), uInkC: v(new THREE.Color()), uChalk: v(new THREE.Color(1, 1, 1)), uGround: v(new THREE.Color()), uLevels: v(V2(0, 1)),
+      uRo: v(V3()), uMove: v(V3()), uCam: v(new THREE.Matrix3()), uFov: v(1), uShift: v(V2()), uFar: v(40), uVP: v(V2(-3, -3)), uPar: v(V2()), uDrift: v(V2()),
+      uScr: v([V4(), V4(), V4(), V4()]), uCrop: v([V4(), V4(), V4(), V4()]), uScrN: v(0), uMark: v(V4()),
+      uReveal: v(0), uSpacing: v(5.4), uClear: v(V4()), uFeather: v(200), uHead: v(60), uSeed: v(V2()), uFocal: v(V2(.7, .5)), uCover: v(.3), uWet: v(1), uWave: v(this.waves), uMix: v(1), uMixO: v(V3(.2, .5, 0))
     };
-    this.uPR = { value: V2() }; this.uSR = { value: V2() }; this.uPS = { value: 1 };
-    const raw = (frag, extra) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: frag, uniforms: { ...u, ...extra }, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
-    this.raw = raw; this.quad = new FullScreenQuad(); this.worlds = {};
-    this.paintM = raw(PAINT, { uRes: this.uPR, uScale: this.uPS }); this.trailM = raw(TRAIL); this.sheetM = raw(SHEET, { uRes: this.uSR });
+    this.bu = { tPlate: v(none), tAux: v(none), tNoise: u.tNoise, uTexel: v(V2()), uLevels: v(V2(0, 1)), uRect: v(V4()), uPal: pal(), uNight: v(0), uSnap: v(0) };
+    this.pu = { tG1: v(none), tG2: v(none), tNoise: u.tNoise, uRes: v(V2()), uScale: v(1), uBroken: v(1), uPal: pal() };
+    this.hu = { uRo: u.uRo, uCam: u.uCam, uFov: u.uFov, uAspect: u.uAspect, uFar: u.uFar, uShift: u.uShift, uView: u.uView, uRect: v(V4()), uSun: v(V3(0, 1, 0)), uPal: pal(), uZero: v(0) };
+    this.tu = { tTrail: v(none), uSegs: v(Array.from({ length: 8 }, () => V4())), uSegK: v(Array.from({ length: 8 }, () => V2())), uSegN: v(0), uAspect: u.uAspect, uDecay: v(1), uBloomK: v(.15), uTrailPx: v(V2(1 / 384, 1 / 240)) };
+    this.vu = { tDiffuse: v(none), uAspect: u.uAspect, uPointer: v(V4()), uRing: v(V4(0, 0, 9, 0)), uDisperse: v(0), uLens: v(0) };
+    const raw = (fragmentShader, uniforms) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+    this.quad = new FullScreenQuad();
+    const M = this.M = { noise: raw(NOISE, {}), hero: raw(HERO, this.hu), bake: raw(BAKE, this.bu), paint: raw(PAINT, this.pu), trail: raw(TRAIL, this.tu), ink: raw(INK, u), sheet: raw(SHEET, u), varnish: raw(VARNISH, this.vu), copy: raw(COPY, { tDiffuse: v(none) }) };
 
-    this.composer = new EffectComposer(r, new THREE.WebGLRenderTarget(8, 8, half));
-    this.sheetPass = new ShaderPass(this.sheetM); this.sheetPass.uniforms = this.sheetM.uniforms;
-    this.bokeh = new SheetBokehPass(this.gbuf.textures[2]);
-    this.bloom = new UnrealBloomPass(V2(256, 256), .16, .55, 1.02);
-    this.varnish = new ShaderPass(VARNISH); this.vu = this.varnish.uniforms;
-    [this.sheetPass, this.bokeh, this.bloom, this.varnish, new OutputPass()].forEach((p) => this.composer.addPass(p));
+    this.composer = new EffectComposer(r, rt());
+    this.bokeh = new SheetBokehPass(); this.bokeh.enabled = false;
+    [new ShaderPass(M.sheet), this.bokeh, new ShaderPass(M.varnish)].forEach((p) => this.composer.addPass(p));
 
-    this.draw(raw(NOISE), this.noiseRT);
-    this.resize();
-    this.state = first; this.apply(first, true);
-    this.images = Promise.all([load('arsenal/plates/cycles-85mm-color.jpg'), load('arsenal/plates/cycles-85mm-depth.jpg'), load('media/motion-reel-poster.jpg')]).then(([c, z, p]) => { if (c) u.uPlate.value = c; if (z) u.uPlateZ.value = z; if (p && u.uVideo.value === blank) u.uVideo.value = p; this.dirty = true; if (!this.running) this.still(); });
-    await this.compile(first.scene);
+    // Every program the page will ever use is compiled here, off the main thread where the driver allows it.
+    const s = new THREE.Scene(), g = new THREE.PlaneGeometry(2, 2); [...Object.values(M), this.bokeh.materialBokeh].forEach((m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; s.add(o); });
+    r.setRenderTarget(this.prevRT[0]); const linked = r.compileAsync(s, new THREE.OrthographicCamera()); r.setRenderTarget(null); await linked; g.dispose();
+    this.programs = r.info.programs.length;
+
     this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.stop(); this.lost = true; document.documentElement.classList.add('no-gl'); });
+    this.pass(M.noise, this.noiseRT);
+    this.resize(); this.bokeh.uniforms.tColor.value = none; this.bokeh.render(r, this.prevRT[1], this.prevRT[0]); // touch the lens program once, so its pipeline exists before it is needed
+    await this.ensure(first); this.apply(first); this.clear.copy(this.clearT);
     return this;
   }
 
-  draw(mat, target) { this.quad.material = mat; this.renderer.setRenderTarget(target); this.quad.render(this.renderer); }
+  pass(mat, target) { this.quad.material = mat; this.renderer.setRenderTarget(target); this.quad.render(this.renderer); }
+  pigments(list, P) { PIG.forEach((k, i) => list[i].set(P[k])); }
 
-  // Compile a monument without blocking the main thread where the driver supports it.
-  compile(name) {
-    if (this.ready[name]) return this.ready[name];
-    const m = this.worlds[name] = this.raw(worldShader(name)), s = new THREE.Scene(); const g = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); g.frustumCulled = false; s.add(g);
-    return this.ready[name] = this.renderer.compileAsync(s, new THREE.OrthographicCamera(), s).then(() => { m.ok = true; g.geometry.dispose(); }, () => { m.ok = true; });
-  }
-  async warm(names) { for (const n of names) { await this.compile(n); await new Promise((r) => setTimeout(r, 60)); } }
-
+  /* ---------------------------------------------------------------- layout */
   resize() {
-    const w = this.w = innerWidth, h = this.h = innerHeight, L = LEVELS[this.level], pr = this.pr = Math.min(devicePixelRatio || 1, L.pr) * (L.pr < 1 ? 1 : 1), r = this.renderer;
+    const w = this.w = innerWidth, h = this.h = this.canvas.clientHeight || innerHeight, L = LEVELS[this.level], pr = this.pr = Math.min(devicePixelRatio || 1, L.pr, Math.sqrt(L.mp * 1e6 / (w * h))), r = this.renderer, u = this.u;
     r.setPixelRatio(pr); r.setSize(w, h, false); this.composer.setPixelRatio(pr); this.composer.setSize(w, h);
-    const sw = Math.round(w * pr), sh = Math.round(h * pr), ws = L.w * (w < 700 ? 1.35 : 1), gw = Math.round(w * ws), gh = Math.round(h * ws), ps = Math.min(pr, 1.25) * (this.level > 3 ? .7 : .85), pw = Math.round(w * ps), ph = Math.round(h * ps);
-    this.gbuf.setSize(gw, gh); this.paintRT.setSize(pw, ph); this.prevRT.forEach((t) => t.setSize(sw, sh));
-    this.u.uGRes.value.set(gw, gh); this.uPR.value.set(pw, ph); this.uPS.value = ps * (w < 700 ? .72 : 1); this.uSR.value.set(sw, sh);
-    this.u.uDpr.value = pr; this.u.uAspect.value = this.vu.uAspect.value = w / h; this.tall = w / h < .82; this.dirty = true; this.camera(0);
+    const sw = Math.floor(w * pr), sh = Math.floor(h * pr); this.inkRT.setSize(sw, sh); this.prevRT.forEach((t) => t.setSize(sw, sh));
+    u.uRes.value.set(sw, sh); u.uView.value.set(w, h); u.uDpr.value = pr; u.uAspect.value = w / h; this.tall = w / h < .82; this.ink = true;
   }
 
-  // Where the sheet must stay bare (CSS px, y down) so type never sits on a drawing.
-  setClear(x0, y0, x1, y1, feather, head) { this.clearT.set(x0, y0, x1, y1); this.u.uFeather.value = feather; this.u.uHead.value = head; if (this.clear.z === 0 && this.clear.w === 0 || this.reduced) this.clear.copy(this.clearT); this.kick(); }
+  /** Where the sheet must stay bare (CSS px, y down), so type never sits on a drawing. */
+  setClear(x0, y0, x1, y1, feather, head) { this.clearT.set(x0, y0, x1, y1); this.edge = [feather, head]; if (!this.awake) this.clear.copy(this.clearT); this.ink = true; this.wake(); }
 
-  apply(s, force) {
-    const v = this.view = { ...VIEWS[s.scene] || VIEWS.plaza }, u = this.u; this.state = s;
-    const P = s.pigments; ['sky', 'haze', 'light', 'shade', 'ground', 'groundShade', 'ribbon', 'ribbonShade', 'second', 'secondShade'].forEach((k, i) => u.uPal.value[i].copy(srgb(P[k])));
-    u.uPaper.value.copy(srgb(s.paper)); u.uInkC.value.copy(srgb(s.ink)); u.uNight.value = s.night ? 1 : 0; u.uFlat.value = v.flat ? 1 : 0; u.uSeed.value.set(...(v.seed || [0, 0])); u.uCourse.value = v.course; u.uFar.value = v.far; u.uExp.value = v.exp || 1; u.uSun.value.set(...v.sun).normalize(); u.uWet.value = (s.optics && s.optics.wet) || 1;
-    const o = s.optics || {}; this.opt = { focus: o.focus ?? .3, aperture: o.aperture ?? 0, bloom: o.bloom ?? .14, disperse: o.disperse ?? .5 };
-    if (s.live) { this.live.A = s.live.A ? s.live.A.slice() : [0, 0, 0, 0]; this.live.B = s.live.B ? s.live.B.slice() : [0, 0, 0, 0]; this.a = this.live.A.slice(); this.b = this.live.B.slice(); }
-    this.prog = this.progress; this.dirty = true; this.camera(0);
+  /** Where project plates go: `rect` is baked, `box` is where the composition itself must fit (CSS px, y down). */
+  setFrame(rect, box) { this.rect = rect; this.box = box; }
+
+  /** After a resize (or, words only, a language change): rebuild what is on screen now, and the rest while nobody is looking. */
+  async relayout(words) { this.scenes.forEach((e) => { if (e.plate || !words) e.stale = true; }); if (this.state) { await this.ensure(this.state); this.bind(this.scenes.get(this.state)); this.camera(0); this.ink = true; this.wake(); } this.warm(); }
+
+  /* ---------------------------------------------------------------- scenes */
+  scene(state) { let e = this.scenes.get(state); if (!e) this.scenes.set(state, e = { state, plate: state.plate || null, stale: true, ready: false }); return e; }
+
+  async ensure(state) {
+    const e = this.scene(state); if (e.ready && !e.stale) return e;
+    if (e.job) return e.job;
+    e.job = (async () => { try { if (e.plate) { await e.plate.ready; state.pigments = e.plate.pigments; this.build(e); } else await this.bakeHero(e); } finally { e.job = null; } return e; })();
+    return e.job;
   }
 
-  // Swap monuments behind a paint front that starts at origin (0..1, y up).
+  /** Bake everything else, one scene at a time, and never while the page is moving. */
+  async warm(list) {
+    if (list) this.queue = list; const run = this.warming = {}; const idle = () => new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 1500 }) : setTimeout(ok, 60)));
+    const list0 = this.queue || [], at = Math.max(0, list0.indexOf(this.state)); // nearest sections first
+    for (const s of list0.slice().sort((a, b) => Math.abs(list0.indexOf(a) - at) - Math.abs(list0.indexOf(b) - at))) { do { await idle(); if (this.warming !== run || this.lost) return; } while (this.moving() || this.mix < 1); if (s !== this.state) await this.ensure(s); }
+    this.warmed = true;
+  }
+
+  target(e, key, w, h, opt) { let t = e[key]; if (!t) t = e[key] = new THREE.WebGLRenderTarget(w, h, { ...this.half, ...opt }); else if (t.width !== w || t.height !== h) t.setSize(w, h); return t; }
+
+  build(e) { // canvas → texture → G-buffer → paint
+    const p = e.plate, R = this.rect, k = Math.min(Math.max(this.pr, 1), 2, Math.sqrt(2.7e6 / (R.w * R.h)));
+    const small = this.tall || this.w < 1000, B = this.box, in0 = e.state.blueprint && !small ? 34 : 0; // the emulsion has a ragged edge to stay clear of
+    p.finish(); p.layout(R, { ...B, x: B.x + in0, w: B.w - in0 }, k, small); this.sketch(e);
+    const size = p.canvas.width + 'x' + p.canvas.height; if (e.size !== size) { if (e.tex) { e.tex.dispose(); e.hint.dispose(); } e.size = size;
+      const T = (c, m) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; t.generateMipmaps = m; t.minFilter = m ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = 1; return t; }; e.tex = T(p.canvas, true); e.hint = T(p.aux, false); }
+    e.rect = { ...R }; this.bakePlate(e); e.stale = false; e.ready = true;
+  }
+  bakePlate(e) {
+    const s = e.state, p = e.plate, R = e.rect, b = this.bu, gs = Math.min(.62 * p.k, .8), G = this.target(e, 'G', Math.round(R.w * gs), Math.round(R.h * gs), { count: 3, type: THREE.UnsignedByteType });
+    e.tex.needsUpdate = true; e.hint.needsUpdate = true; b.tPlate.value = e.tex; b.tAux.value = e.hint; b.uTexel.value.set(1 / p.canvas.width, 1 / p.canvas.height); b.uLevels.value.set(...p.levels); b.uRect.value.set(R.x, R.y, R.w, R.h); this.pigments(b.uPal.value, s.pigments); b.uNight.value = s.blueprint ? 1 : 0; b.uSnap.value = p.snap;
+    this.pass(this.M.bake, G); this.stats.bake++; this.oil(e, R, p.broken * (s.blueprint ? .3 : 1));
+  }
+  oil(e, R, broken = 1) {
+    const ps = Math.min(e.plate ? .92 * Math.min(this.pr, 1.15) : .82, Math.sqrt(2.4e6 / (R.w * R.h))), pw = Math.round(R.w * ps), ph = Math.round(R.h * ps), T = this.target(e, 'P', pw, ph), q = this.pu;
+    q.tG1.value = e.G.textures[1]; q.tG2.value = e.G.textures[2]; q.uRes.value.set(pw, ph); q.uScale.value = ps * (this.w < 700 ? .62 : e.plate ? .82 : 1.05); q.uBroken.value = broken; this.pigments(q.uPal.value, e.state.pigments);
+    this.pass(this.M.paint, T); this.stats.paint++;
+  }
+
+  /** The only raymarch on the page. Tiled, so no single frame carries it, and swapped in when complete. */
+  async bakeHero(e) {
+    const run = e.run = {}, w = this.w, h = this.h, R = { x: -.05 * w, y: -.05 * h, w: 1.1 * w, h: 1.1 * h }, k = Math.min(LEVELS[this.level].hero * Math.min(Math.max(this.pr, 1), 1.2), Math.sqrt(2.6e6 / (R.w * R.h))), gw = Math.round(R.w * k), gh = Math.round(R.h * k);
+    const H = this.hu; e.stale = false; this.cam(this.lensOf(e)); H.uRect.value.set(R.x, R.y, R.w, R.h); H.uSun.value.set(...HERO_VIEW.sun).normalize(); this.pigments(H.uPal.value, e.state.pigments); const G = new THREE.WebGLRenderTarget(gw, gh, { ...this.half, count: 3 }); G.scissorTest = true;
+    const nx = gw > 900 ? 5 : 3, ny = 4; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const x = Math.floor(gw * i / nx), y = Math.floor(gh * j / ny); G.scissor.set(x, y, Math.ceil(gw * (i + 1) / nx) - x, Math.ceil(gh * (j + 1) / ny) - y);
+      this.pass(this.M.hero, G); this.stats.hero++; await frame(); if (e.run !== run || this.lost) { G.dispose(); return e; }
+    }
+    G.scissorTest = false; if (e.G) e.G.dispose(); e.G = G; e.rect = R; this.oil(e, R); e.ready = true; return e;
+  }
+
+  lensOf(e) { // view camera for the opening; plates only need a dummy
+    if (e.plate) return null; const v = HERO_VIEW, m = this.tall ? v.m : v, low = this.h < 500 && !this.tall, at = low ? [.56, .60] : m.at || v.at, F = V3(...v.ta).sub(V3(...v.ro)).normalize(), R = V3(0, 1, 0).cross(F).negate().normalize(), U = R.clone().cross(F), a = this.w / this.h, fov = Math.tan((m.fov || v.fov) * Math.PI / 360), sx = -(at[0] * 2 - 1) * a, sy = -(at[1] * 2 - 1);
+    return { R, U, F, fov, sx, sy, a, vp: [(((-R.z / -F.z / fov - sx) / a) + 1) / 2, (-U.z / -F.z / fov - sy + 1) / 2], focal: low ? [.56, .74] : m.focal || v.focal };
+  }
+  cam(c) { if (!c) return; const u = this.u, { R, U, F } = c; u.uRo.value.set(...HERO_VIEW.ro); u.uCam.value.set(R.x, U.x, F.x, R.y, U.y, F.y, R.z, U.z, F.z); u.uFov.value = c.fov; u.uShift.value.set(c.sx, c.sy); u.uFar.value = HERO_VIEW.far; }
+
+  bind(e) { // point the live passes at one baked scene
+    const u = this.u, R = e.rect, p = e.plate; u.tG0.value = e.G.textures[0]; u.tG1.value = e.G.textures[1]; u.tG2.value = e.G.textures[2]; u.tPaint.value = e.P.texture; u.tPlate.value = p ? e.tex : this.none; u.uRect.value.set(R.x, R.y, R.w, R.h); u.uGRes.value.set(e.G.width, e.G.height); this.soft(e);
+  }
+  soft(e) { // values a plate can move without redrawing itself
+    const u = this.u, p = e.plate, S = p ? p.screens() : [], m = p && p.mark(); u.uScrN.value = S.length; S.forEach((s, i) => { u.uScr.value[i].set(...s.at); u.uCrop.value[i].set(...s.crop); }); u.uMark.value.set(...(m || [0, 0, 0, 0]));
+  }
+
+  apply(s) {
+    const e = this.scene(s), u = this.u, p = e.plate, o = s.optics || {}, was = this.state && this.state.plate; if (was && was.element) was.element.pause(); this.state = s; this.bind(e);
+    this.pigments(u.uPal.value, s.pigments); u.uPaper.value.set(s.paper); u.uInkC.value.set(s.blueprint ? s.chalk || '#e6edf0' : s.ink); u.uGround.value.set(s.blueprint || '#000'); u.uNight.value = s.blueprint ? 1 : 0; u.uFlat.value = p ? 1 : 0; u.uWet.value = o.wet || 1;
+    const id = this.queue ? this.queue.indexOf(s) + 1 : 0; u.uSeed.value.set((id * .317) % 1, (id * .719) % 1); u.uLevels.value.set(...(p ? p.levels : [0, 1])); u.uCover.value = p ? p.cover : HERO_VIEW.cover; if (!p) u.uVP.value.set(-3, -3);
+    this.opt = { focus: o.focus ?? .3, aperture: o.aperture ?? 0, disperse: o.disperse ?? .5 }; this.ap = 0; this.bokeh.enabled = false;
+    this.trailRT.forEach((t) => { this.renderer.setRenderTarget(t); this.renderer.clear(); }); this.segs.length = 0; this.brushes.length = 0; this.bloom = 0;
+    if (p && (p.element || p.feed || p.poster)) this.useVideo(p); this.prog = this.progress; this.camera(0); this.ink = true;
+  }
+
+  /** Swap scenes behind a paint front that starts at origin (0..1, y up). */
   async setScene(s, origin = [.22, .5]) {
-    this.want = s; if (s === this.state && this.want === this.state) return;
-    await this.compile(s.scene); if (this.want !== s) return;          // the visitor scrolled on while this compiled
-    if (this.reduced || !this.running) { this.apply(s); this.reveal = 1; this.mix = 1; this.still(); return; }
-    const [a, b] = this.prevRT; this.draw(this.sheetM, b); this.prevRT = [b, a]; this.u.tPrev.value = b.texture;
-    this.apply(s); this.mix = 0; this.u.uMixO.value.set(origin[0], origin[1], 0); this.reveal = Math.max(this.reveal, 1);
-    this.waves.forEach((w) => w.set(0, 0, 0, 0)); this.waves[0].set(origin[0], origin[1], .01, 1.15); this.rack = 1;
+    this.want = s; if (s === this.state) return; const e = this.scene(s);
+    if (!e.ready || e.stale) { await this.ensure(s); if (this.want !== s) return; } // the visitor scrolled on while this was baking
+    if (this.reduced || !this.on) { this.apply(s); this.reveal = 1; this.mix = 1; this.wake(); return; }
+    const [a, b] = this.prevRT; this.flush(); this.pass(this.M.sheet, b); this.prevRT = [b, a]; this.u.tPrev.value = b.texture;
+    this.apply(s); this.mix = 1e-4; this.mixT = 0; this.u.uMixO.value.set(origin[0], origin[1], 0); this.reveal = Math.max(this.reveal, 1);
+    this.waves.forEach((w) => w.set(0, 0, 0, 0)); this.waves[0].set(origin[0], origin[1], .01, 1.1); this.wake();
   }
-  wave(x, y, k = 1) { if (this.reduced) return; const w = this.waves.reduce((a, b) => (a.w <= 0 ? a : b.w <= 0 ? b : a.z > b.z ? a : b)); w.set(x, y, .01, k); }
 
   camera(dt) {
-    const v = this.view, u = this.u; if (!v) return; const m = this.tall && v.m ? v.m : v, P = this.pointer;
-    this.prog = dt ? damp(this.prog, this.progress, 4.2, dt) : this.progress; P.sx = damp(P.sx, (P.x - .5) * P.on, 2.6, dt || 0); P.sy = damp(P.sy, (P.y - .5) * P.on, 2.6, dt || 0);
-    const k = this.reduced ? 0 : this.prog, d = v.dolly, low = this.h < 500 && !this.tall, at = low ? [.56, Math.min(.92, v.at[1] + .24)] : m.at || v.at, f = low ? [.56, .74] : m.focal || v.focal; u.uFocal.value.set(...f); u.uCover.value = m.cover || v.cover;
-    const ro = V3(v.ro[0] + d[0] * k + P.sx * .55, v.ro[1] + d[1] * k + P.sy * .28, v.ro[2] + d[2] * k), ta = V3(...v.ta); ta.y += d[1] * k + P.sy * .28;
-    const F = ta.sub(ro).normalize(), R = V3(0, 1, 0).cross(F).negate().normalize(), U = R.clone().cross(F);
-    u.uRo.value.copy(v.flat ? V3(d[0] * k + P.sx * 9, P.sy * 6, 0) : ro); u.uCam.value.set(R.x, U.x, F.x, R.y, U.y, F.y, R.z, U.z, F.z);
-    const asp = u.uAspect.value; u.uFov.value = v.flat ? (m.zoom || v.zoom) : Math.tan((m.fov || v.fov) * Math.PI / 360);
-    u.uShift.value.set(-(at[0] * 2 - 1) * asp, -(at[1] * 2 - 1));
-    if (v.flat) u.uVP.value.set(-3, -3); else { const c = [-R.z, -U.z, -F.z], px = c[0] / c[2] / u.uFov.value, py = c[1] / c[2] / u.uFov.value; u.uVP.value.set((((px - u.uShift.value.x) / asp) + 1) / 2, ((py - u.uShift.value.y) + 1) / 2); }
+    const u = this.u, e = this.scenes.get(this.state); this.prog = dt ? damp(this.prog, this.progress, 11, dt) : this.progress; const k = this.reduced ? 0 : this.prog;
+    if (e.plate) { const R = e.rect, d = e.plate.depth; u.uPar.value.set(k * 10 * d / R.w, k * 44 * d / R.h); u.uDrift.value.set(0, -k * 40 / R.h); const c = e.plate.focus(); u.uFocal.value.set(c[0] / this.w, 1 - c[1] / this.h); return; }
+    const c = this.lensOf(e), d = HERO_VIEW.dolly; this.cam(c); u.uVP.value.set(...c.vp); u.uFocal.value.set(...c.focal); u.uMove.value.set(d[0] * k, d[1] * k, d[2] * k);
   }
 
-  move(x, y) { const P = this.pointer; P.x = x; P.y = y; P.on = 1; }
-  set(A, B) { if (A) A.forEach((v, i) => { if (v != null) this.live.A[i] = v; }); if (B) B.forEach((v, i) => { if (v != null) this.live.B[i] = v; }); this.kick(); }
-  snap(A, B) { this.set(A, B); if (A) A.forEach((v, i) => { if (v != null) this.a[i] = v; }); if (B) B.forEach((v, i) => { if (v != null) this.b[i] = v; }); }
-  columns(list) { list.forEach((c, i) => this.u.uCols.value[i] && this.u.uCols.value[i].set(...c)); this.kick(); }
-  video(el) { if (this.vt) return; const t = this.vt = new THREE.VideoTexture(el); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; this.u.uVideo.value = t; }
-  kick() { this.dirty = true; if (this.reduced && this.renderer && this.state) { cancelAnimationFrame(this.kf); this.kf = requestAnimationFrame(() => this.still()); } }
+  /* ---------------------------------------------------------------- live pictures */
+  /** Show a <video> inside every plate that has screens. Frames are pulled only when a new one exists and the page is still. */
+  video(el) {
+    let c = this.clips.get(el); if (!c) {
+      c = new THREE.VideoTexture(el); c.colorSpace = THREE.NoColorSpace; c.generateMipmaps = false; c.minFilter = THREE.LinearFilter; this.clips.set(el, c);
+      const on = () => { if (this.vel === el) { this.vnew = true; if (this.hasScreens()) this.poke(); } if (el.requestVideoFrameCallback) el.requestVideoFrameCallback(on); }; if (el.requestVideoFrameCallback) el.requestVideoFrameCallback(on); else ['seeked', 'timeupdate', 'loadeddata'].forEach((n) => el.addEventListener(n, on));
+    }
+    if (this.state && this.state.plate) this.state.plate.feed = el; if (this.vel === el) return; this.vel = el; this.vt = c; this.vnew = el.readyState > 1; if (this.hasScreens()) this.poke();
+  }
+  hasScreens() { return this.u.uScrN.value > 0; }
+  /** On entering a plate with screens: its clip if one is ready, else its poster. A clip no widget drives plays once by itself. */
+  useVideo(p) {
+    const el = p.element || p.feed; if (el) this.video(el);
+    if (!el || el.readyState < 2) { if (p.poster) { const t = new THREE.Texture(p.poster); t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; this.M.copy.uniforms.tDiffuse.value = t; this.pass(this.M.copy, this.videoRT); t.dispose(); } else { this.renderer.setRenderTarget(this.videoRT); this.renderer.setClearColor(0xb9b6ad, 1); this.renderer.clear(); this.renderer.setClearColor(0, 0); } }
+    if (p.element) this.roll(p.element);
+  }
+  roll(v) {
+    if (!this.reduced) { if (v.ended) v.currentTime = 0; v.play().catch(() => {}); return; }
+    if (v.readyState < 2) { v.addEventListener('loadeddata', () => { v.currentTime = v.duration * .25; }, { once: true }); v.preload = 'auto'; v.load(); }
+  }
+  pull() { if (!this.vt || this.vel.readyState < 2) return false; this.vnew = false; this.vt.needsUpdate = true; this.M.copy.uniforms.tDiffuse.value = this.vt; this.pass(this.M.copy, this.videoRT); this.stats.video++; return true; }
 
-  start() { if (this.running || this.lost) return; if (this.reduced) { this.reveal = 1; this.still(); return; } this.running = true; this.last = performance.now(); this.samples.length = 0; const loop = (t) => { if (!this.running) return; this.raf = requestAnimationFrame(loop); this.tick(t); }; this.raf = requestAnimationFrame(loop); }
-  stop() { this.running = false; cancelAnimationFrame(this.raf); }
-  still() { if (this.lost || !this.worlds[this.state.scene] || !this.worlds[this.state.scene].ok) return; this.reveal = Math.max(this.reveal, 1); this.mix = 1; this.a = this.live.A.slice(); this.b = this.live.B.slice(); this.clear.copy(this.clearT); this.camera(0); this.passes(true, 0); }
+  /* ---------------------------------------------------------------- brush */
+  move(x, y) { // from pointer events, in order; every event becomes part of the stroke
+    const P = this.pointer, now = performance.now(), dx = (x - P.x) * this.w, dy = (y - P.y) * this.h, d = Math.hypot(dx, dy), lift = now - P.t > 220 && d > 90; P.t = now;
+    if (!d) return; const cx = x * this.w, cy = (1 - y) * this.h, c = this.clearT, over = !(cx > c.x && cx < c.z && cy > c.y && cy < c.w);
+    if (over && !lift) this.segs.push([P.x, P.y, x, y, 1, Math.min(.078, .040 + d / this.h * .55)]); else if (over) this.segs.push([x, y, x, y, .9, .04]);
+    P.x = x; P.y = y; if (lift) { P.px = x; P.py = y; } this.wake();
+  }
+  /** A brush the page moves itself. pts: [[x, y], …] on screen, 0..1, y up. */
+  stroke(pts, { ms = 620, r = .06, k = 1, delay = 0 } = {}) { if (pts.length === 1) pts = [pts[0], pts[0]]; const len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot((pts[i][0] - pts[i - 1][0]) * this.w, (pts[i][1] - pts[i - 1][1]) * this.h) + 1e-3); this.brushes.push({ pts, len, ms, r, k, t: -delay, at: pts[0] }); this.wake(); }
+  along(b, u) { const L = b.len, n = L.length - 1, d = u * L[n]; let i = 1; while (i < n && L[i] < d) i++; const f = (d - L[i - 1]) / (L[i] - L[i - 1]), p = b.pts[i - 1], q = b.pts[i]; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; }
+  sweep(ms) { this.brushes = this.brushes.filter((b) => { b.t += ms; if (b.t < 0) return true; const u = Math.min(1, b.t / b.ms), e = u * u * (3 - 2 * u), n = Math.max(1, Math.min(4, Math.ceil(ms / 24))), u0 = b.u || 0; for (let i = 1; i <= n; i++) { const q = this.along(b, u0 + (e - u0) * i / n); this.segs.push([...b.at, ...q, b.k, b.r]); b.at = q; } b.u = e; return u < 1; }); }
+  wave(x, y, k = 1) { if (this.reduced) return; const w = this.waves.reduce((a, b) => (a.w <= 0 ? a : b.w <= 0 ? b : a.z > b.z ? a : b)); w.set(x, y, .01, k); this.wake(); }
+  /** Plate coordinates (1200 × 1100 design units) → screen (0..1, y up). */
+  spot([x, y]) { const e = this.scenes.get(this.state), c = e && e.plate ? e.plate.css(x, y) : [this.w * .75, this.h * .5]; return [c[0] / this.w, 1 - c[1] / this.h]; }
+
+  layTrail(dt, all) {
+    const T = this.tu; do {
+      const n = Math.min(8, this.segs.length); for (let i = 0; i < n; i++) { const s = this.segs[i]; T.uSegs.value[i].set(s[0], s[1], s[2], s[3]); T.uSegK.value[i].set(s[4], s[5]); } this.segs.splice(0, n); if (n) this.bloom = REST;
+      T.uSegN.value = n; T.uDecay.value = n ? Math.exp(-dt * .10) : 1; T.uBloomK.value = all ? 1 : 1 - Math.exp(-dt * 9); const [a, b] = this.trailRT; T.tTrail.value = a.texture; this.pass(this.M.trail, b); this.trailRT = [b, a]; this.u.tTrail.value = b.texture; this.stats.trail++;
+    } while (this.segs.length);
+  }
+
+  /* ---------------------------------------------------------------- the loop, and its absence */
+  start() { if (this.on || this.lost) return; this.on = true; this.ink = true; if (this.reduced) this.reveal = 1; const p = this.state && this.state.plate; if (p && p.element && !p.element.ended) this.roll(p.element); this.wake(); }
+  stop() { const p = this.state && this.state.plate; if (p && p.element) p.element.pause(); this.on = false; this.awake = false; cancelAnimationFrame(this.raf); this.raf = 0; }
+  moving() { return performance.now() - this.scrollT < 140; }
+  scroll(p) { if (p !== undefined) this.progress = p; this.scrollT = performance.now(); this.wake(); }
+
+  wake() {
+    if (!this.on || this.lost) return; this.idle = 0; if (this.reduced) { this.poke(); return; } if (this.awake) return;
+    this.awake = true; this.stats.wakes++; this.last = 0; this.samples.length = 0; cancelAnimationFrame(this.raf); const loop = (t) => { if (!this.awake) return; this.raf = requestAnimationFrame(loop); this.tick(t); }; this.raf = requestAnimationFrame(loop);
+  }
+  /** Draw one frame without starting the loop. Video frames and reduced motion use this. */
+  poke() { if (!this.on || this.awake || this.raf) return; this.raf = requestAnimationFrame((t) => { this.raf = 0; if (this.awake || !this.on) return; if (this.reduced) this.still(); else { this.last = 0; this.tick(t); } }); }
+  sleep() { this.awake = false; cancelAnimationFrame(this.raf); this.raf = 0; this.stats.sleeps++; this.onfps(0); }
+
+  still() {
+    const e = this.scenes.get(this.state); if (this.lost || !e || !e.ready) return; this.reveal = 1; this.mix = 1; this.clear.copy(this.clearT);
+    if (e.plate) { if (e.plate.finish()) this.redraw(e); this.soft(e); } this.sweep(1e6); if (this.segs.length) this.layTrail(.016, true); if (this.vnew && this.hasScreens()) this.pull(); this.camera(0); this.ap = this.opt.aperture; this.ink = true; this.render();
+  }
+
+  sketch(e) { const t = performance.now(); e.plate.draw(); e.cost = performance.now() - t; e.drawn = t; }
+  redraw(e) { this.sketch(e); this.bakePlate(e); this.ink = true; }
 
   tick(now) {
-    const raw = now - this.last; this.last = now; const dt = Math.min(raw / 1000, .05); this.govern(raw); this.time += dt; this.frame++;
-    const L = LEVELS[this.level], P = this.pointer;
-    this.reveal = Math.min(1, this.reveal + dt / 1.7); if (this.reveal >= 1 && !this.opened) { this.opened = true; const f = this.u.uFocal.value; this.wave(f.x, f.y, 1); }
-    if (this.mix < 1) { this.mixT = this.mix === 0 ? 0 : this.mixT; this.mixT = Math.min(1, (this.mixT || 0) + dt / 1.25); this.mix = Math.max(1e-4, ease(this.mixT)); if (this.mixT >= 1) { this.mix = 1; this.mixT = 0; } }
-    this.waves.forEach((w) => { if (w.w > 0) { w.z += dt * (.95 - Math.min(.55, w.z * .22)); if (w.z > 2.9) w.w = Math.max(0, w.w - dt * .8); } });
-    for (let i = 0; i < 4; i++) { this.a[i] = damp(this.a[i], this.live.A[i], 7, dt); this.b[i] = damp(this.b[i], this.live.B[i], 7, dt); }
-    ['x', 'y', 'z', 'w'].forEach((k) => { this.clear[k] = damp(this.clear[k], this.clearT[k], 6, dt); });
-    const step = this.frame % L.n === 0; if (step) this.camera(dt * L.n);
-    P.vx = damp(P.vx, (P.x - P.px) / Math.max(dt, .008), 9, dt); P.vy = damp(P.vy, (P.y - P.py) / Math.max(dt, .008), 9, dt);
-    this.passes(step, dt); P.px = P.x; P.py = P.y;
+    const raw = this.last ? now - this.last : 16.7, dt = Math.min(raw / 1000, .05), e = this.scenes.get(this.state), P = this.pointer, moving = this.moving(); if (this.last) this.govern(raw); this.last = now; this.stats.frames++; let busy = moving;
+
+    // the opening draws itself once
+    if (this.reveal < 1) { this.reveal = Math.min(1, this.reveal + dt / 1.5); this.ink = busy = true; if (this.reveal >= 1 && !this.opened) { this.opened = true; const f = this.u.uFocal.value; this.wave(f.x, f.y, 1); } }
+    // scene change and waves only touch the sheet pass
+    if (this.mix < 1) { this.mixT = Math.min(1, this.mixT + dt / 1.15); this.mix = this.mixT >= 1 ? 1 : Math.max(1e-4, ease(this.mixT)); this.comp = busy = true; }
+    this.waves.forEach((w) => { if (w.w <= 0) return; w.z += dt * (1.05 - Math.min(.5, w.z * .2)); if (w.z > 2.1) w.w = Math.max(0, w.w - dt * 1.3); this.comp = busy = true; });
+    // the plate, if a widget has asked it to change. A redraw waits for the page to stop moving
+    if (e.plate && moving && e.plate.heavy()) busy = true;
+    else if (e.plate) { const n = e.plate.tick(dt); if (n > 1) { if (e.plate.goal && now - e.drawn < Math.max(24, e.cost * 3)) e.plate.dirty = 2; else this.redraw(e); } if (n) { this.soft(e); if (this.hasScreens()) this.ink = true; this.comp = busy = true; } }
+    // view
+    if (Math.abs(this.prog - this.progress) > 4e-4) { this.camera(dt); this.ink = busy = true; } else if (this.prog !== this.progress) { this.camera(0); this.ink = true; }
+    let cl = 0; ['x', 'y', 'z', 'w'].forEach((k) => { const d = this.clearT[k] - this.clear[k]; if (Math.abs(d) > .4) { this.clear[k] = damp(this.clear[k], this.clearT[k], 9, dt); cl = 1; } else if (d) { this.clear[k] = this.clearT[k]; this.ink = true; } }); if (cl) this.ink = busy = true;
+    // a new video frame, unless the page is moving
+    if (this.vnew && this.hasScreens() && !moving && this.mix >= 1 && this.pull()) this.ink = true;
+    // brush
+    if (this.brushes.length) { this.sweep(raw); busy = true; }
+    if (this.segs.length || this.bloom > 0) { this.bloom -= dt; this.layTrail(dt); this.comp = busy = true; }
+    P.vx = damp(P.vx, (P.x - P.px) / Math.max(dt, .008), 9, dt); P.vy = damp(P.vy, (P.y - P.py) / Math.max(dt, .008), 9, dt); P.px = P.x; P.py = P.y;
+    const lens = damp(this.lens, Math.min(1, Math.hypot(P.vx, P.vy) * .9), 6, dt); if (lens > .004) { this.lens = lens; this.comp = busy = true; } else if (this.lens) { this.lens = P.vx = P.vy = 0; this.comp = true; }
+    // the lens only opens once everything else is still
+    const ap = moving || this.mix < 1 || this.reveal < 1 ? 0 : this.opt.aperture; if (ap === 0) { if (this.ap) { this.ap = 0; this.comp = true; } } else if (this.ap < ap * .985) { this.ap = damp(this.ap, ap, 5, dt); this.comp = busy = true; }
+
+    this.render(); this.idle = busy ? 0 : this.idle + 1; if (this.awake) { if (this.idle > 2) this.sleep(); } else if (busy) this.wake();
   }
 
-  passes(world, dt) {
-    const u = this.u, r = this.renderer, P = this.pointer, m = this.worlds[this.state.scene];
-    u.uReveal.value = this.reveal; u.uMix.value = this.mix; u.uClear.value.copy(this.clear);
-    if (world && m && m.ok) { u.uTime.value = this.time; u.uA.value.set(...this.a); u.uB.value.set(...this.b); this.draw(m, this.gbuf); this.draw(this.paintM, this.paintRT); }
-    u.uBoil.value = this.reduced ? 0 : Math.floor(this.time * 5);
-    const speed = Math.hypot(P.x - P.px, P.y - P.py); u.uSeg.value.set(P.px, P.py, P.x, P.y); u.uInk.value = P.on && dt ? Math.min(1, speed * 46) : 0; u.uDecay.value = Math.exp(-dt * .42);
-    const [a, b] = this.trailRT; u.tTrail.value = a.texture; this.draw(this.trailM, b); this.trailRT = [b, a]; u.tTrail.value = b.texture;
-    const o = this.opt; this.rack = damp(this.rack || 0, 0, 1.9, dt); const ap = o.aperture + this.rack * .05;
-    this.bokeh.enabled = ap > .0015; this.bokeh.uniforms.focus.value = o.focus * (1 - .55 * this.rack); this.bokeh.uniforms.aperture.value = ap; this.bloom.strength = o.bloom;
-    const w = this.waves.find((x) => x.w > 0 && x.z < 2.2); this.vu.uRing.value = w ? [w.x, w.y, w.z * 1.05, w.w * Math.max(0, 1 - w.z / 2)] : [0, 0, 9, 0];
-    const sp = Math.min(1, Math.hypot(P.vx, P.vy) * .9); this.lens = damp(this.lens || 0, sp, 5, dt); this.vu.uPointer.value = [P.x, P.y, Math.max(-1, Math.min(1, P.vx * .5)), Math.max(-1, Math.min(1, P.vy * .5))]; this.vu.uLens.value = this.lens; this.vu.uDisperse.value = o.disperse + this.rack * 1.5;
-    this.composer.render(dt);
+  flush() { const u = this.u; u.uReveal.value = this.reveal; u.uClear.value.copy(this.clear); u.uFeather.value = this.edge[0]; u.uHead.value = this.edge[1]; u.uMix.value = this.mix; if (this.ink) { this.pass(this.M.ink, this.inkRT); this.stats.ink++; this.ink = false; this.comp = true; } }
+  render() {
+    this.flush(); if (!this.comp) return; this.comp = false; const P = this.pointer, v = this.vu, c = (x) => Math.max(-1, Math.min(1, x * .5)), w = this.waves.find((x) => x.w > 0 && x.z < 2);
+    this.bokeh.enabled = this.ap > .0012; if (this.bokeh.enabled) { this.bokeh.uniforms.focus.value = this.opt.focus; this.bokeh.uniforms.aperture.value = this.ap; this.stats.bokeh++; }
+    if (w) v.uRing.value.set(w.x, w.y, w.z * 1.05, w.w * Math.max(0, 1 - w.z / 2)); else v.uRing.value.set(0, 0, 9, 0); v.uPointer.value.set(P.x, P.y, c(P.vx), c(P.vy)); v.uLens.value = this.lens; v.uDisperse.value = this.opt.disperse;
+    this.composer.render(0); this.stats.sheet++;
   }
 
-  // Hold 60 fps by trading resolution, one level at a time. Never oscillate back above a level that failed.
+  // Hold 60 fps by trading resolution, one level at a time. Never climb back above a level that failed, and never while scrolling.
   govern(ms) {
-    if (ms > 250) return; const s = this.samples; s.push(ms); if (s.length < 50) return; const v = s.slice().sort((a, b) => a - b), med = v[25], hi = v[42]; s.length = 0;
-    this.fps = Math.round(1000 / med); this.onfps(this.fps);
-    if (this.locked || this.mix < 1) return;
-    if ((med > 18.6 || hi > 27) && this.level < LEVELS.length - 1) { this.best = this.level + 1; this.level++; this.resize(); }
-    else if (med < 17.2 && hi < 18.5 && this.level > this.best && (this.calm = (this.calm || 0) + 1) > 3) { this.calm = 0; this.level--; this.resize(); }
+    if (ms > 250) return; const s = this.samples; s.push(ms); if (s.length < 45) return; const v = s.slice().sort((a, b) => a - b), med = v[22], hi = v[38]; s.length = 0;
+    this.fps = Math.round(1000 / med); this.onfps(this.fps); if (this.locked || this.reveal < 1 || !this.warmed) return;
+    if ((med > 18.8 || hi > 28) && this.level < LEVELS.length - 1) { this.best = this.level + 1; this.level++; this.resize(); }
+    else if (med < 17.2 && hi < 18.5 && this.level > this.best && !this.moving() && (this.calm = (this.calm || 0) + 1) > 3) { this.calm = 0; this.level--; this.resize(); }
   }
 }

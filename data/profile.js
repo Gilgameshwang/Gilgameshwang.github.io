@@ -28,13 +28,15 @@
  * Longer case copy (pitch / built / evidence) for the same id lives in data/portfolio.js.
  *
  * `stamp` is the one figure shown beside the title in lists.
- * `stage` is what the homepage canvas does while a project is on screen:
- *   scene     one of plaza, portals, loop, columns, gate, library, tempietto, plate (atelier/shaders.js)
- *   paper/ink page colours, accent: text-safe accent on that paper, night: light pencil on dark paper
- *   pigments  ten oil colours for the shader          optics  focus, aperture, bloom, disperse
- *   widget    motion, practice, cadence, ops, rag, meal (atelier/widgets) — leave out for no demo
+ * `stage` is what the right-hand sheet shows while a project is on screen. No shader ever needs editing.
+ *   image     any picture (add depth for a matching depth map), or
+ *   video     any clip (add poster), or
+ *   plate     a drawing from atelier/plates by name, or { nodes, links } for a diagram described in data
+ *   widget    a demo from atelier/widgets by name — leave out for no demo
  *   caption   one line on what the drawing is showing
- * A project without `stage` still works: it borrows the opening scene.
+ *   optional  paper, accent (text-safe on that paper), pigments (ten oil colours; picked from the picture if missing),
+ *             blueprint (dark ground, light pencil), cover (how much is painted on arrival, 0 to 1), fit, at, relief, optics
+ * A project without `stage` still works: its own title, figures and tools are drawn as a diagram.
  */
 (function () {
   "use strict";
@@ -215,12 +217,13 @@
         ],
         stack: ["Remotion (React)", "Cloud speech timing"],
         stage: {
-          scene: "portals", widget: "motion", paper: "#dcdcd6", ink: "#171b1e", accent: "#b32a0c",
+          plate: "reel", widget: "motion", paper: "#dcdcd6", accent: "#a8280c", cover: .34,
+          video: "arsenal/video/motion-reel-scrub.mp4", poster: "media/motion-reel-poster.jpg", strip: "arsenal/plates/reel-strip.jpg",
           pigments: { sky: "#2447a8", haze: "#f6d9a0", light: "#f3d49a", shade: "#2b4aa0", ground: "#e98a3c", groundShade: "#1f2f6e", ribbon: "#e23a17", ribbonShade: "#8a1626", second: "#1d3f9c", secondShade: "#121f52" },
-          optics: { focus: .22, aperture: .006, bloom: .12, disperse: .6 },
+          optics: { disperse: .3 },
           caption: {
-            en: "Three frames, one source. The reel is playing on all three, and the spring you set moves them.",
-            zh: "三块画幅，同一份源文件。样片正在三块屏上同步播放，你调的弹簧会推动它们。"
+            en: "One reel cut for three screens. Scrub it or set the spring, and the bench follows. Brush a frame to see the real picture.",
+            zh: "同一支样片，三种画幅。拖动画面或调弹簧，剪辑台会同步变化。用光标刷过屏幕，就能看到真实画面。"
           }
         },
         evidence: {
@@ -289,12 +292,12 @@
         ],
         stack: ["Node.js (native)", "SQLite · WAL", "WeChat Mini Program", "Static site"],
         stage: {
-          scene: "loop", widget: "practice", paper: "#d3dfd8", ink: "#14201c", accent: "#a32c10",
+          plate: "ledger", widget: "practice", paper: "#d5dfd9", accent: "#9c2a0f", cover: .34,
           pigments: { sky: "#6fb6a4", haze: "#f7dcb0", light: "#f1b6a0", shade: "#1f6a5e", ground: "#e8cf8a", groundShade: "#17554f", ribbon: "#dd3b1b", ribbonShade: "#86152b", second: "#f0b429", secondShade: "#8a3d2a" },
-          optics: { focus: .3, aperture: 0, bloom: .12, disperse: .5 },
+          optics: { disperse: .3 },
           caption: {
-            en: "One closed band through two arches: student on the left, teacher on the right. Each hand-off travels along it.",
-            zh: "一条闭合的带子穿过两座拱门：左边是学生，右边是老师。每次提交和批改都沿着它传过去。"
+            en: "Three surfaces around one record. Submit a take or send a grade, and the same row changes on the register.",
+            zh: "三个端，共用一本记录。提交一次练习，或发出一个评级，簿子上对应的那一行就会变化。"
           }
         },
         evidence: {
@@ -324,12 +327,12 @@
         ],
         stack: ["Cloud TTS", "Prosody direction", "Millisecond cue sheets"],
         stage: {
-          scene: "columns", widget: "cadence", paper: "#d9dbe6", ink: "#17182a", accent: "#a82a1c",
+          plate: "score", widget: "cadence", paper: "#dadce5", accent: "#a12818", cover: .34,
           pigments: { sky: "#5b4bb4", haze: "#f6b79a", light: "#f3cdb0", shade: "#4a3fa3", ground: "#e88f79", groundShade: "#37307c", ribbon: "#e0361c", ribbonShade: "#84163a", second: "#f2b632", secondShade: "#8b3a5a" },
-          optics: { focus: .24, aperture: 0, bloom: .12, disperse: .6 },
+          optics: { disperse: .3 },
           caption: {
-            en: "Every column is a syllable: spacing is time, height is pitch. Move the pause and the gap opens.",
-            zh: "每根柱子是一个字：间距是时间，高度是音高。拖动停顿，柱间的空隙就会变宽。"
+            en: "Pitch on a five-level staff, energy as terrain, time in milliseconds. Move the pause and the valley opens.",
+            zh: "上面是五度标调的音高，下面是能量起伏，横轴是毫秒。拖动停顿，中间的谷地就会变宽。"
           }
         },
         evidence: {
@@ -385,12 +388,12 @@
         ],
         stack: ["restic", "AES-256", "Policy guardrails"],
         stage: {
-          scene: "gate", widget: "ops", paper: "#131a22", ink: "#e4eaec", accent: "#ff8a5c", night: true,
+          plate: "circuit", widget: "ops", paper: "#d6dce0", accent: "#a12a10", blueprint: "#143049", cover: .34,
           pigments: { sky: "#0f2c4a", haze: "#ffb04a", light: "#5f8fae", shade: "#12283f", ground: "#3f6d8c", groundShade: "#0d1d2e", ribbon: "#ff4a22", ribbonShade: "#8a1626", second: "#ff9a2e", secondShade: "#1d3a56" },
-          optics: { focus: .26, aperture: 0, bloom: .28, disperse: .8 },
+          optics: { disperse: .3 },
           caption: {
-            en: "The ribbon is an unattended job. When a rule trips, the iris closes and cuts it.",
-            zh: "红色飘带是一个无人值守的任务。规则一触发，光圈就会合上，把它截断。"
+            en: "The red line is an unattended job. A matching rule drops its pin across it, and the breaker cuts it at the cap.",
+            zh: "红线是一个无人值守的任务。命中规则，对应的锁销就会落下挡住它；花到上限，熔断开关就会断开。"
           }
         },
         evidence: {
@@ -422,12 +425,12 @@
         ],
         stack: ["Qdrant", "bge-m3"],
         stage: {
-          scene: "library", widget: "rag", paper: "#dbdcd9", ink: "#171b1e", accent: "#a82a16",
+          plate: "vaults", widget: "rag", paper: "#dbdcd9", accent: "#a12814", cover: .34,
           pigments: { sky: "#8fd0ea", haze: "#ffd3a6", light: "#e07a72", shade: "#6e1f46", ground: "#e9c9a0", groundShade: "#4b2a4c", ribbon: "#e2361a", ribbonShade: "#84163a", second: "#4aa3cf", secondShade: "#163f73" },
-          optics: { focus: .24, aperture: 0, bloom: .12, disperse: .6 },
+          optics: { disperse: .3 },
           caption: {
-            en: "Two vaults, one wall. Style keeps to the left, facts to the right. Merge the indexes and the wall opens.",
-            zh: "两座拱廊，一堵墙：左边存文风，右边存事实。把两个索引合并，墙就会被打通。"
+            en: "Two vaults, one wall. The right one holds 531 points, one per passage. Merge the indexes and the wall comes down.",
+            zh: "两个库，一堵墙。右边正好 531 个点，每段资料一个。把两个索引合并，墙就会降下来。"
           }
         },
         evidence: {
@@ -458,12 +461,12 @@
           { label: { en: "Live app", zh: "在线体验" }, href: "https://my-campus-meal.vercel.app" }
         ],
         stage: {
-          scene: "tempietto", widget: "meal", paper: "#dadfce", ink: "#1a1f16", accent: "#a53210",
+          plate: "counter", widget: "meal", paper: "#dbdfd0", accent: "#992c0e", cover: .34,
           pigments: { sky: "#3f9fd0", haze: "#fbe6a8", light: "#f6d98c", shade: "#2f7a68", ground: "#9cc36a", groundShade: "#1f5f58", ribbon: "#e2411c", ribbonShade: "#8a1c26", second: "#f7c948", secondShade: "#c2543a" },
-          optics: { focus: .3, aperture: 0, bloom: .12, disperse: .5 },
+          optics: { disperse: .3 },
           caption: {
-            en: "Seven rings of steps for seven deploys, all leading to one lunch.",
-            zh: "七级圆形台阶，对应七次部署，都通向同一顿午饭。"
+            en: "One bay for each deploy. Four red lamps for the four steps before an answer. The lamps never changed.",
+            zh: "每个窗口是一次部署，四盏红灯是看到答案前的四步。七次部署，灯一盏没少。"
           }
         },
         evidence: {
@@ -551,21 +554,21 @@
     // Canvas states for the parts of the page that are not projects (same fields as projects[].stage).
     stage: {
       opening: {
-        scene: "plaza", paper: "#d5dddd", ink: "#171b1e", accent: "#ad2a10",
-        pigments: { sky: "#176a78", haze: "#f4c667", light: "#eda94e", shade: "#3b3566", ground: "#ecc684", groundShade: "#24566a", ribbon: "#de3418", ribbonShade: "#8a1626", second: "#cf4a2b", secondShade: "#4c1d44" },
-        optics: { focus: .2, aperture: 0, bloom: .12, disperse: .5 },
+        paper: "#d5dddd", accent: "#a5280f",
+        pigments: { sky: "#176a78", haze: "#f4c667", light: "#eda94e", shade: "#3b3566", ground: "#ecc684", groundShade: "#24566a", ribbon: "#de3418", ribbonShade: "#8a1626", second: "#3fa9a6", secondShade: "#1f3566" },
+        optics: { disperse: .5 },
         caption: {
-          en: "Raymarched live on your GPU, drawn in graphite, painted where you touch it.",
-          zh: "由你的显卡实时计算：先用铅笔画出来，你碰到哪里，哪里就上色。"
+          en: "A drafting arcade, computed on your GPU and drawn in graphite. Move the cursor to paint it.",
+          zh: "一间制图长廊，由你的显卡现场计算，先用铅笔画出来。移动光标，就能给它上色。"
         }
       },
       closing: {
-        scene: "plate", paper: "#d8dcda", ink: "#171b1e", accent: "#a02c12",
+        image: "arsenal/plates/cycles-85mm-color.jpg", depth: "arsenal/plates/cycles-85mm-depth.jpg", fit: "cover", at: [.43, .60], pin: [.52, .52], relief: 1.6, cover: .34, paper: "#d8dcda", accent: "#992a11",
         pigments: { sky: "#5f7fc4", haze: "#ffd08a", light: "#e6a04a", shade: "#4a2418", ground: "#e9c078", groundShade: "#3a2418", ribbon: "#d8391e", ribbonShade: "#84162a", second: "#f2b04a", secondShade: "#6e2d1a" },
-        optics: { focus: .3, aperture: .006, bloom: .1, disperse: .7 },
+        optics: { focus: .22, aperture: .005, disperse: .4 },
         caption: {
-          en: "The workbench: a Blender Cycles 85 mm render, relit in 2.5D from its depth map.",
-          zh: "工作台：一张 Blender Cycles 85mm 渲染图，用深度图在 2.5D 里重新打光。"
+          en: "The workbench: a Blender Cycles 85 mm render, redrawn in pencil and oil. Its depth map gives it relief.",
+          zh: "工作台：一张 Blender Cycles 85mm 渲染图，改成了铅笔和油彩，立体感来自它的深度图。"
         }
       }
     },

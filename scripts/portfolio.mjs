@@ -42,8 +42,18 @@ assert(list.length>0);
 for(const p of SN.projects)assert(ids.has(p.id),'Keep legacy project link working for '+p.id);
 const reel=SN.project('motion-engine').media;
 for(const f of ['app.js','style.css','gallery.html','resume.html','practice-demo.html','assets/mark.svg',reel.video,reel.poster,'media/atelier-card.jpg','media/atelier-still.jpg',
-  'atelier/main.js','atelier/stage.js','atelier/shaders.js','atelier/util.js','atelier/atelier.css','arsenal/video/motion-reel-scrub.mp4','arsenal/plates/cycles-85mm-color.jpg','arsenal/plates/cycles-85mm-depth.jpg'])local(f);
-for(const p of SN.projects)if(p.stage&&p.stage.widget)local('atelier/widgets/'+p.stage.widget+'.js');
+  'atelier/main.js','atelier/stage.js','atelier/shaders.js','atelier/glide.js','atelier/util.js','atelier/atelier.css','atelier/plates/index.js','atelier/plates/kit.js','atelier/plates/diagram.js','arsenal/plates/reel-strip.jpg','arsenal/video/motion-reel-scrub.mp4','arsenal/plates/cycles-85mm-color.jpg','arsenal/plates/cycles-85mm-depth.jpg'])local(f);
+for(const p of SN.projects){
+  const s=p.stage;if(!s)continue;
+  if(s.widget)local('atelier/widgets/'+s.widget+'.js');
+  if(typeof s.plate==='string')local('atelier/plates/'+s.plate+'.js');
+  if(s.plate?.nodes){
+    const at=new Set(s.plate.nodes.map(n=>n.id));
+    assert(at.size===s.plate.nodes.length,p.id+' repeats a node id in stage.plate');
+    for(const [a,b] of s.plate.links||[])assert(at.has(a)&&at.has(b),p.id+' links a node that is not in stage.plate: '+a+' to '+b);
+  }
+  for(const f of ['image','depth','video','poster'])if(s[f])local(s[f]);
+}
 for(const match of read('resume.html').matchAll(/data-project="([^"]+)"/g))assert(ids.has(match[1]),'Broken résumé link '+match[1]);
 const person={'@type':'Person','@id':base+'#author',name:'Sun Ning',alternateName:'孙柠',url:base,sameAs:SN.links.map(l=>l.href)};
 const schema={'@context':'https://schema.org','@type':'ProfilePage',url:base,mainEntity:person,
