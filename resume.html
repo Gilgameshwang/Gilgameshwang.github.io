@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff">
 <title>Sun Ning · Résumé</title>
-<meta name="description" content="Sun Ning. AI-native full-stack and shader-driven visual engineering: six projects, the numbers behind them, and how to get in touch.">
+<meta name="description" content="Sun Ning. AI-native full-stack and shader-driven visual engineering: the projects, the numbers behind them, and how to get in touch.">
 <link rel="icon" href="assets/mark.svg">
 <link rel="preload" href="assets/fonts/fraunces/fraunces-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -54,6 +54,7 @@ article p.sum{margin-top:6px;text-wrap:pretty}:lang(zh) article p.sum,:lang(zh) 
   article{grid-template-columns:1fr 2.9fr;gap:6mm;padding:2.5mm 0 2.4mm}.num{display:block}.num b{font-size:14pt}.num span{font-size:8pt;margin-top:1mm}
   h3{font-size:12pt}.meta{font-size:8.4pt}article p.sum{margin-top:.9mm}:lang(zh) article p.sum,:lang(zh) .lead p{line-height:1.55}
   .foot{grid-template-columns:1.15fr 1fr 1.35fr;gap:7mm}.foot li{padding:.35mm 0}.foot h2+*{margin-top:1.6mm}.foot .small{font-size:8.4pt;margin-top:.6mm}
+  .many article,:lang(en) .many article{padding:1.1mm 0 1mm}.many article p.sum{margin-top:.3mm;font-size:8.3pt;line-height:1.32}:lang(zh) .many article p.sum{font-size:8.3pt;line-height:1.42}.many h2,:lang(en) .many h2{margin-top:3mm}.many .num b{font-size:12pt}.many .num span{margin-top:.4mm}.many h3{font-size:11pt}
   :lang(en) article,:lang(en) .lead{grid-template-columns:1fr 3.6fr}:lang(en) article{padding:1.9mm 0 1.8mm}:lang(en) h2{margin-top:4mm}:lang(en) .lead{padding-top:3mm}:lang(en) .lead b{font-size:10.6pt;line-height:1.3}:lang(en) body,body:lang(en){font-size:9pt;line-height:1.36}
 }
 </style>
@@ -73,16 +74,17 @@ article p.sum{margin-top:6px;text-wrap:pretty}:lang(zh) article p.sum,:lang(zh) 
   var mail = SN.contact.email.join('@'), wechat = SN.contact.wechat.join('');
   var caseOf = function (id) { return (window.PORTFOLIO || []).filter(function (p) { return p.id === id && !p.draft; })[0] || {}; };
   function row(p) {
-    var f = (p.facts || [])[0], role = caseOf(p.id).role || p.short, reel = p.media && p.media.video;
+    var f = (p.facts || [])[0], role = caseOf(p.id).role || p.short || '', reel = p.media && p.media.video;
     return '<li><article><div class="num">' + (f ? '<b>' + esc(f.value) + '</b><span>' + t(f.label) + '</span>' : '') + '</div><div><h3><a data-to="index.html" data-hash="#work/' + p.id + '">' + t(p.title) + '</a></h3>' +
-      '<p class="meta"><span>' + t(role) + '</span>' + (p.status ? '<span class="live">' + t(p.status) + '</span>' : '') + (p.links || []).map(function (l) { return '<a class="link" href="' + l.href + '">' + t(l.label) + ' ↗</a>'; }).join('') + (reel ? '<a class="link" data-to="' + reel + '">' + t(['18-second reel ↗', '18 秒样片 ↗']) + '</a>' : '') + '</p><p class="sum">' + t(p.summary) + '</p></div></article></li>';
+      '<p class="meta"><span>' + t(role) + '</span>' + (p.status ? '<span class="live">' + t(p.status) + '</span>' : '') + (p.links || []).map(function (l) { return '<a class="link" href="' + esc(l.href) + '">' + t(l.label) + ' ↗</a>'; }).join('') + (reel ? '<a class="link" data-to="' + reel + '">' + t(['18-second reel ↗', '18 秒样片 ↗']) + '</a>' : '') + '</p><p class="sum">' + t(p.summary || p.short) + '</p></div></article></li>';
   }
   function render() {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en'; document.title = tt(me.name) + ' · ' + tt(['Résumé', '个人履历']);
+    page.classList.toggle('many', SN.projects.length > 6); // more than six: tighter rows, so the sheet still prints on one page
     page.innerHTML = '<nav class="tools"><a class="link" data-to="index.html">' + t(['← Portfolio', '← 作品集']) + '</a><div><span class="langs" role="group" aria-label="' + t(['Language', '语言']) + '"><button type="button" data-lang="en" lang="en" aria-pressed="' + (lang === 'en') + '">EN</button><button type="button" data-lang="zh" lang="zh-Hans" aria-pressed="' + (lang === 'zh') + '">中文</button></span><button type="button" id="copy">' + t(['Copy bio', '复制简介']) + '</button><button type="button" id="print">' + t(['Print / Save PDF', '打印 / 存为 PDF']) + '</button></div></nav>' +
       '<header><div class="mast"><h1>' + t(me.name) + ' <small>' + t(me.nameAlt) + '</small></h1><address><a href="mailto:' + mail + '">' + mail + '</a><span>' + t(['WeChat: ', '微信：']) + wechat + '</span><a data-to="index.html">sunning.dev</a>' + SN.links.map(function (l) { return '<a href="' + l.href + '">' + esc(l.href.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</a>'; }).join('') + '</address></div>' +
       '<div class="lead"><b>' + t(me.field) + '</b><p id="bio">' + t(me.method) + '</p></div><p id="status" role="status"></p><textarea id="manual" rows="4" readonly hidden aria-label="' + t(['Bio', '个人简介']) + '"></textarea></header>' +
-      '<main><h2>' + t(['Six projects', '六个项目']) + '</h2><ol>' + SN.projects.map(row).join('') + '</ol><div class="foot"><section><h2>' + t(['Available for', '可以合作']) + '</h2><ul>' + SN.offers.map(function (o) { return '<li>' + t(o.title) + '</li>'; }).join('') + '</ul><p class="small">' + t(SN.mode) + '</p></section><section><h2>' + t(['Working method', '工作方式']) + '</h2><ul>' + SN.principles.map(function (p) { return '<li>' + t(p.title) + '</li>'; }).join('') + '</ul></section><section><h2>' + t(['The edge', '特别之处']) + '</h2><p>' + t(me.edge.title) + '</p><p class="small">' + t(me.study) + '<br>' + t(me.edge.proof) + '</p></section></div></main>';
+      '<main><h2>' + t(SN.projectCount()) + '</h2><ol>' + SN.projects.map(row).join('') + '</ol><div class="foot"><section><h2>' + t(['Available for', '可以合作']) + '</h2><ul>' + SN.offers.map(function (o) { return '<li>' + t(o.title) + '</li>'; }).join('') + '</ul><p class="small">' + t(SN.mode) + '</p></section><section><h2>' + t(['Working method', '工作方式']) + '</h2><ul>' + SN.principles.map(function (p) { return '<li>' + t(p.title) + '</li>'; }).join('') + '</ul></section><section><h2>' + t(['The edge', '特别之处']) + '</h2><p>' + t(me.edge.title) + '</p><p class="small">' + t(me.study) + '<br>' + t(me.edge.proof) + '</p></section></div></main>';
     links(false);
   }
   function links(printing) { // a saved PDF needs absolute addresses

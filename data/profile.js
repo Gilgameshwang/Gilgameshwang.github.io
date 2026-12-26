@@ -28,13 +28,13 @@
  * Longer case copy (pitch / built / evidence) for the same id lives in data/portfolio.js.
  *
  * `stamp` is the one figure shown beside the title in lists.
- * `stage` is what the homepage canvas does while a project is on screen:
- *   scene     one of plaza, portals, loop, columns, gate, library, tempietto, plate (atelier/shaders.js)
- *   paper/ink page colours, accent: text-safe accent on that paper, night: light pencil on dark paper
- *   pigments  ten oil colours for the shader          optics  focus, aperture, bloom, disperse
- *   widget    motion, practice, cadence, ops, rag, meal (atelier/widgets) — leave out for no demo
- *   caption   one line on what the drawing is showing
- * A project without `stage` still works: it borrows the opening scene.
+ * `stage` dresses the project's spread on the homepage. Every field is optional, and none of it is shader code:
+ *   widget    motion, practice, cadence, ops, rag, meal (atelier/widgets). Leave it out and the spread
+ *             shows a specimen sheet made from facts, features and media instead
+ *   pigment   the colour of the painted rule and highlights    second   its partner in two-part demos
+ *   accent    a text-safe version of the pigment                caption  one line under the demo
+ * A new project needs only id, title, short, summary and facts. It then appears on the homepage, in the
+ * index, in the reader and on the résumé.
  */
 (function () {
   "use strict";
@@ -215,12 +215,10 @@
         ],
         stack: ["Remotion (React)", "Cloud speech timing"],
         stage: {
-          scene: "portals", widget: "motion", paper: "#dcdcd6", ink: "#171b1e", accent: "#b32a0c",
-          pigments: { sky: "#2447a8", haze: "#f6d9a0", light: "#f3d49a", shade: "#2b4aa0", ground: "#e98a3c", groundShade: "#1f2f6e", ribbon: "#e23a17", ribbonShade: "#8a1626", second: "#1d3f9c", secondShade: "#121f52" },
-          optics: { focus: .22, aperture: .006, bloom: .12, disperse: .6 },
+          widget: "motion", pigment: "#e23a17", second: "#1d3f9c", accent: "#a62f12",
           caption: {
-            en: "Three frames, one source. The reel is playing on all three, and the spring you set moves them.",
-            zh: "三块画幅，同一份源文件。样片正在三块屏上同步播放，你调的弹簧会推动它们。"
+            en: "Drag across the picture to scrub it, or press play for the 1080p60 master.",
+            zh: "在画面上左右拖动即可逐帧查看，点播放看 1080p60 成片。"
           }
         },
         evidence: {
@@ -233,6 +231,8 @@
         media: {
           video: "media/motion-reel.mp4",
           poster: "media/motion-reel-poster.jpg",
+          scrub: "arsenal/video/motion-reel-scrub.mp4", // 1280×720, every second frame, all keyframes
+          strip: "media/motion-reel-strip.jpg", // twelve evenly spaced frames, side by side
           // Normalised RMS of 152 equal windows from this reel's first audio channel.
           waveform: [29,9,0,0,1,100,6,1,0,42,21,9,28,37,34,61,30,16,0,0,4,32,0,0,0,32,6,0,0,37,11,0,0,43,45,19,9,4,2,0,0,0,0,2,1,50,100,69,14,9,7,78,51,55,60,51,63,48,65,50,49,15,0,36,25,31,0,1,1,28,54,31,7,4,4,3,2,2,1,1,1,1,1,1,72,68,40,11,27,4,1,0,0,0,0,0,1,2,18,81,98,26,24,8,6,5,4,3,2,2,2,1,1,25,43,49,31,3,0,0,0,0,0,0,0,0,33,39,50,27,1,0,0,0,0,0,1,38,43,53,59,15,6,55,41,13,10,8,6,5,3,2],
           // Measured from the rendered file: 1920×1080, 60fps, 1080 frames (18 s).
@@ -289,12 +289,10 @@
         ],
         stack: ["Node.js (native)", "SQLite · WAL", "WeChat Mini Program", "Static site"],
         stage: {
-          scene: "loop", widget: "practice", paper: "#d3dfd8", ink: "#14201c", accent: "#a32c10",
-          pigments: { sky: "#6fb6a4", haze: "#f7dcb0", light: "#f1b6a0", shade: "#1f6a5e", ground: "#e8cf8a", groundShade: "#17554f", ribbon: "#dd3b1b", ribbonShade: "#86152b", second: "#f0b429", secondShade: "#8a3d2a" },
-          optics: { focus: .3, aperture: 0, bloom: .12, disperse: .5 },
+          widget: "practice", pigment: "#f0b429", second: "#1f6a5e", accent: "#a62f12",
           caption: {
-            en: "One closed band through two arches: student on the left, teacher on the right. Each hand-off travels along it.",
-            zh: "一条闭合的带子穿过两座拱门：左边是学生，右边是老师。每次提交和批改都沿着它传过去。"
+            en: "Send a second take before the first is graded, then see where the grade lands.",
+            zh: "趁第一次还没批改，先提交第二次，看看评级会落在哪里。"
           }
         },
         evidence: {
@@ -324,12 +322,10 @@
         ],
         stack: ["Cloud TTS", "Prosody direction", "Millisecond cue sheets"],
         stage: {
-          scene: "columns", widget: "cadence", paper: "#d9dbe6", ink: "#17182a", accent: "#a82a1c",
-          pigments: { sky: "#5b4bb4", haze: "#f6b79a", light: "#f3cdb0", shade: "#4a3fa3", ground: "#e88f79", groundShade: "#37307c", ribbon: "#e0361c", ribbonShade: "#84163a", second: "#f2b632", secondShade: "#8b3a5a" },
-          optics: { focus: .24, aperture: 0, bloom: .12, disperse: .6 },
+          widget: "cadence", pigment: "#5b4bb4", second: "#e0361c", accent: "#4a3aa0",
           caption: {
-            en: "Every column is a syllable: spacing is time, height is pitch. Move the pause and the gap opens.",
-            zh: "每根柱子是一个字：间距是时间，高度是音高。拖动停顿，柱间的空隙就会变宽。"
+            en: "Each block is one syllable: width is time, height is pitch. Drag the marked pause to retime the line.",
+            zh: "每一格是一个字：宽度是时长，高低是音高。拖动标出的停顿，重新安排这句话的节奏。"
           }
         },
         evidence: {
@@ -385,12 +381,10 @@
         ],
         stack: ["restic", "AES-256", "Policy guardrails"],
         stage: {
-          scene: "gate", widget: "ops", paper: "#131a22", ink: "#e4eaec", accent: "#ff8a5c", night: true,
-          pigments: { sky: "#0f2c4a", haze: "#ffb04a", light: "#5f8fae", shade: "#12283f", ground: "#3f6d8c", groundShade: "#0d1d2e", ribbon: "#ff4a22", ribbonShade: "#8a1626", second: "#ff9a2e", secondShade: "#1d3a56" },
-          optics: { focus: .26, aperture: 0, bloom: .28, disperse: .8 },
+          widget: "ops", pigment: "#ff9a2e", second: "#4f93c4", accent: "#a62f12",
           caption: {
-            en: "The ribbon is an unattended job. When a rule trips, the iris closes and cuts it.",
-            zh: "红色飘带是一个无人值守的任务。规则一触发，光圈就会合上，把它截断。"
+            en: "Run the drill, or type a command an agent might try.",
+            zh: "点一次演练，或者输入一条智能体可能会执行的命令。"
           }
         },
         evidence: {
@@ -422,12 +416,10 @@
         ],
         stack: ["Qdrant", "bge-m3"],
         stage: {
-          scene: "library", widget: "rag", paper: "#dbdcd9", ink: "#171b1e", accent: "#a82a16",
-          pigments: { sky: "#8fd0ea", haze: "#ffd3a6", light: "#e07a72", shade: "#6e1f46", ground: "#e9c9a0", groundShade: "#4b2a4c", ribbon: "#e2361a", ribbonShade: "#84163a", second: "#4aa3cf", secondShade: "#163f73" },
-          optics: { focus: .24, aperture: 0, bloom: .12, disperse: .6 },
+          widget: "rag", pigment: "#d8401f", second: "#2b7fb0", accent: "#a62f12",
           caption: {
-            en: "Two vaults, one wall. Style keeps to the left, facts to the right. Merge the indexes and the wall opens.",
-            zh: "两座拱廊，一堵墙：左边存文风，右边存事实。把两个索引合并，墙就会被打通。"
+            en: "Ask one question of both vaults, then merge them and watch the answer change.",
+            zh: "同一个问题问两座库，再把它们合并，看看答案怎么变。"
           }
         },
         evidence: {
@@ -458,12 +450,10 @@
           { label: { en: "Live app", zh: "在线体验" }, href: "https://my-campus-meal.vercel.app" }
         ],
         stage: {
-          scene: "tempietto", widget: "meal", paper: "#dadfce", ink: "#1a1f16", accent: "#a53210",
-          pigments: { sky: "#3f9fd0", haze: "#fbe6a8", light: "#f6d98c", shade: "#2f7a68", ground: "#9cc36a", groundShade: "#1f5f58", ribbon: "#e2411c", ribbonShade: "#8a1c26", second: "#f7c948", secondShade: "#c2543a" },
-          optics: { focus: .3, aperture: 0, bloom: .12, disperse: .5 },
+          widget: "meal", pigment: "#3f9a63", second: "#f0b429", accent: "#2c6e45",
           caption: {
-            en: "Seven rings of steps for seven deploys, all leading to one lunch.",
-            zh: "七级圆形台阶，对应七次部署，都通向同一顿午饭。"
+            en: "Press through the week, then time yourself on both versions.",
+            zh: "先看完这一周的七次部署，再分别点一遍两个版本，比比用时。"
           }
         },
         evidence: {
@@ -548,24 +538,14 @@
       }
     ],
 
-    // Canvas states for the parts of the page that are not projects (same fields as projects[].stage).
+    // The painted frontispiece: paper, graphite and ten oil colours (atelier/stage.js).
     stage: {
       opening: {
-        scene: "plaza", paper: "#d5dddd", ink: "#171b1e", accent: "#ad2a10",
+        paper: "#e8e3d8", ink: "#191b1d",
         pigments: { sky: "#176a78", haze: "#f4c667", light: "#eda94e", shade: "#3b3566", ground: "#ecc684", groundShade: "#24566a", ribbon: "#de3418", ribbonShade: "#8a1626", second: "#cf4a2b", secondShade: "#4c1d44" },
-        optics: { focus: .2, aperture: 0, bloom: .12, disperse: .5 },
         caption: {
-          en: "Raymarched live on your GPU, drawn in graphite, painted where you touch it.",
-          zh: "由你的显卡实时计算：先用铅笔画出来，你碰到哪里，哪里就上色。"
-        }
-      },
-      closing: {
-        scene: "plate", paper: "#d8dcda", ink: "#171b1e", accent: "#a02c12",
-        pigments: { sky: "#5f7fc4", haze: "#ffd08a", light: "#e6a04a", shade: "#4a2418", ground: "#e9c078", groundShade: "#3a2418", ribbon: "#d8391e", ribbonShade: "#84162a", second: "#f2b04a", secondShade: "#6e2d1a" },
-        optics: { focus: .3, aperture: .006, bloom: .1, disperse: .7 },
-        caption: {
-          en: "The workbench: a Blender Cycles 85 mm render, relit in 2.5D from its depth map.",
-          zh: "工作台：一张 Blender Cycles 85mm 渲染图，用深度图在 2.5D 里重新打光。"
+          en: "Raymarched on your GPU and drawn in graphite. Move across it, or tap, to paint.",
+          zh: "由你的显卡现场计算，先用铅笔画出。移动指针或轻点画面，就能上色。"
         }
       }
     },
@@ -588,6 +568,11 @@
   SN.link = function (id) {
     for (var i = 0; i < SN.links.length; i++) if (SN.links[i].id === id) return SN.links[i];
     return null;
+  };
+  // "Six projects", counted from the list so a seventh never needs a copy edit.
+  SN.projectCount = function () {
+    var n = SN.projects.length, en = "One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve".split(" "), zh = "一 两 三 四 五 六 七 八 九 十 十一 十二".split(" ");
+    return { en: (en[n - 1] || n) + (n === 1 ? " project" : " projects"), zh: (zh[n - 1] || n) + "个项目" };
   };
   // Pick the right language from a { en, zh } object; plain strings pass through.
   SN.t = function (v, lang) {

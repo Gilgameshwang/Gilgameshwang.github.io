@@ -20,7 +20,7 @@ window.PORTFOLIO = [
     role:['Paid client · Product & full-stack development','付费客户 · 产品设计与全栈开发'],
     pitch:['When a student submits a second recording, what happens to the feedback on their first?', '如果学生再交一次录音，上次的评语还能找到吗？'],
     built:['I worked with a teaching studio to map the handoff between students and teachers. I directed AI coding agents across a Mini Program, a teacher console and a website. I tied each review to a specific take so a new upload can’t hide the previous grade.', '我为一家教育机构梳理学生与老师之间的听评流程，借助 AI 编程工具开发了微信小程序、教师后台和官网。我把每条评语绑定到当次录音，让学生在等待复评时依然能查看上次的评级。'],
-    evidence:['Live in production: an HTTPS brand site, the Mini Program and the teacher console. 163 of 163 automated smoke tests passed, and the back end stays under 50 MB of memory. The sandbox uses sample data and never asks for a microphone.', '三端已正式上线：HTTPS 品牌官网、微信小程序和教师后台。163 项自动化冒烟测试全部通过，后端常驻内存不到 50MB。沙盒使用示例数据，不会调用麦克风。'],
+    evidence:['Live in production: an HTTPS brand site, the Mini Program and the teacher console. 163 of 163 automated smoke tests passed, and the back end stays under 50 MB of memory. The sandbox uses sample data and records nothing.', '三端已正式上线：HTTPS 品牌官网、微信小程序和教师后台。163 项自动化冒烟测试全部通过，后端常驻内存不到 50MB。沙盒使用示例数据，不录制任何声音。'],
     keywords:'AI assisted development Node.js SQLite client paid full stack real project 微信 教育 付费 商业 客户 网站 全栈 测试 163'
   },
   {

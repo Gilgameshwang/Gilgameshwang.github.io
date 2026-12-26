@@ -1,145 +1,159 @@
 /*
- * Page wiring: builds the document from data/profile.js + data/portfolio.js, follows the scroll,
- * and hands each project's `stage` state to the canvas. Text works before (and without) WebGL.
+ * Page wiring: builds the document from data/profile.js and data/portfolio.js, mounts every demo once,
+ * and runs the painted frontispiece only while it is on screen. Text works before (and without) WebGL.
  */
-import { S, t, ta, tt, say, esc, relang, $, $$, sfx, sound } from './util.js';
+import { S, t, tt, say, esc, relang, figure, $, $$, sfx, sound } from './util.js';
+import { smoothWheel } from './wheel.js';
+import motion from './widgets/motion.js';
+import practice from './widgets/practice.js';
+import cadence from './widgets/cadence.js';
+import ops from './widgets/ops.js';
+import rag from './widgets/rag.js';
+import meal from './widgets/meal.js';
+import specimen, { bare } from './widgets/specimen.js';
 
-const SN = window.SN, gsap = window.gsap, ScrollTrigger = window.ScrollTrigger, Flip = window.Flip, params = new URLSearchParams(location.search);
-gsap.registerPlugin(ScrollTrigger, Flip); gsap.config({ nullTargetWarn: false });
+const WIDGETS = { motion, practice, cadence, ops, rag, meal, specimen };
+const SN = window.SN, params = new URLSearchParams(location.search), root = document.documentElement, me = SN.person;
 S.lang = SN.getLang();
-const root = document.documentElement, me = SN.person;
 const caseOf = (id) => (window.PORTFOLIO || []).find((p) => p.id === id && !p.draft) || {};
 const focus = (params.get('focus') || '').split(',').filter((id, i, a) => SN.project(id) && a.indexOf(id) === i).slice(0, 3);
 const projects = [...focus.map(SN.project), ...SN.projects.filter((p) => !focus.includes(p.id))];
-const mail = SN.contact.email.join('@'), wechat = SN.contact.wechat.join('');
-const role = (p) => caseOf(p.id).role || p.status || p.short, keyFact = (p) => (p.facts || [])[0];
+const mail = SN.contact.email.join('@'), wechat = SN.contact.wechat.join(''), look = SN.stage.opening;
+const role = (p) => caseOf(p.id).role || p.short || '', keyFact = (p) => (p.facts || [])[0], stamp = (p) => p.stamp || (keyFact(p) ? keyFact(p).value : '');
+const widgetOf = (p) => { const w = p.stage && p.stage.widget; return w && WIDGETS[w] ? w : 'specimen'; };
 
 /* ------------------------------------------------------------------ markup */
-const li = (x) => `<li>${x}</li>`;
-$('#index').innerHTML = projects.map((p, i) => `<li><a href="#work/${p.id}" data-go="${i}"><b data-flip-id="t-${p.id}">${t(p.title)}</b><span class="stamp">${t(p.stamp || '')}</span></a></li>`).join('');
-$('#hero-text').innerHTML = `<h1><span data-flip-id="name">${t(me.name)}</span> <small>${t(me.nameAlt)}</small></h1><p class="statement">${t(me.statement)}</p>`;
+const li = (x) => `<li>${x}</li>`, out = (l) => `<a class="link" href="${esc(l.href)}" target="_blank" rel="noopener">${typeof l.label === 'string' ? esc(l.label) : t(l.label)} ↗</a>`;
+const wechatBtn = `<button type="button" class="link" data-copy="wechat">${t([`WeChat: ${wechat}`, `微信：${wechat}`])}</button>`;
+$('#hero-text').innerHTML = `<h1><span data-vt="name">${t(me.name)}</span> <small>${t(me.nameAlt)}</small></h1><p class="statement">${t(me.statement)}</p>`;
+$('#index').innerHTML = projects.map((p) => li(`<a href="#work/${p.id}"><b data-vt="t-${p.id}">${t(p.title)}</b><span class="stamp">${t(stamp(p))}</span></a>`)).join('');
 
 $('#work').innerHTML = projects.map((p, i) => {
-  const c = caseOf(p.id), facts = p.facts || [];
-  return `<section class="project" id="work/${p.id}" data-i="${i}" aria-labelledby="h-${p.id}"><div class="col">
-    <div class="sheet text"><header><h2 id="h-${p.id}">${t(p.title)}</h2><p class="meta">${t(role(p))}${p.status ? `<span class="live">${t(p.status)}</span>` : ''}</p></header>
-      ${c.pitch ? `<p class="pitch">${t(c.pitch)}</p>` : ''}<p>${t(c.built || p.summary)}</p>
-      ${facts.length ? `<dl class="facts">${facts.map((f) => `<div><dt>${esc(f.value)}</dt><dd>${t(f.label)}</dd></div>`).join('')}</dl>` : ''}
-      <p class="foot"><span>${(p.stack || []).map(esc).join('<i>/</i>')}</span>${(p.links || []).map((l) => `<a class="link" href="${l.href}" target="_blank" rel="noopener">${t(l.label)} ↗</a>`).join('')}</p></div>
-    ${p.stage && p.stage.widget ? `<div class="window" aria-hidden="true"></div><div class="sheet demo"><p class="cap-m">${t(p.stage.caption)}</p><div class="widget ${p.stage.widget}" data-w="${p.stage.widget}"></div>${c.evidence ? `<p class="evidence">${t(c.evidence)}</p>` : ''}</div>` : ''}
-  </div></section>`;
+  const c = caseOf(p.id), st = p.stage || {}, facts = p.facts || [], w = widgetOf(p), sheet = w === 'specimen', lead = sheet && bare(p) ? null : facts[0], rest = sheet ? [] : facts.slice(1), body = c.built || (c.pitch ? p.summary : ''), proof = c.evidence || (p.evidence && p.evidence.how);
+  const vars = [['--pig', st.pigment], ['--pig2', st.second], ['--accent', st.accent]].filter((v) => /^#[0-9a-f]{6}$/i.test(v[1])).map((v) => v.join(':')).join(';');
+  return `<section class="project p-${w}" id="work/${p.id}" data-i="${i}" aria-labelledby="h-${p.id}" style="${vars}"><div class="wrap">
+    <header class="plate"><i class="daub" aria-hidden="true"></i><span class="num" aria-hidden="true">${i + 1}</span><div><h2 id="h-${p.id}">${t(p.title)}</h2><p class="meta"><span>${t(role(p))}</span>${p.status ? `<span class="live">${t(p.status)}</span>` : ''}</p></div></header>
+    <div class="spread">
+      <div class="tell"><div class="stick">
+        <p class="pitch">${t(c.pitch || p.summary || p.short || '')}</p>
+        ${lead ? `<p class="lead" style="--n:${String(lead.value).length}"><b>${figure(lead.value)}</b><span>${t(lead.label)}</span></p>` : ''}
+        ${body ? `<p>${t(body)}</p>` : ''}
+        ${rest.length ? `<dl class="facts">${rest.map((f) => `<div><dt>${figure(f.value)}</dt><dd>${t(f.label)}</dd></div>`).join('')}</dl>` : ''}
+        ${p.stack ? `<ul class="tags">${p.stack.map((x) => li(esc(x))).join('')}</ul>` : ''}
+        ${proof ? `<div class="proof"><h3>${t(['Evidence and scope', '证据与范围'])}</h3><p>${t(proof)}</p></div>` : ''}
+        ${p.links ? `<p>${p.links.map(out).join(' ')}</p>` : ''}
+      </div></div>
+      <div class="bench"><div class="widget ${w}"></div>${st.caption ? `<p class="caption">${t(st.caption)}</p>` : ''}</div>
+    </div></div></section>`;
 }).join('');
 
-$('#method').innerHTML = `<div class="col"><div class="sheet"><h2>${t(['How the work gets done', '我怎么做事'])}</h2><p class="pitch">${t(me.method)}</p>
-  <ol class="principles">${SN.principles.map((p) => li(`<h3>${t(p.title)}</h3><p>${t(p.body)}</p>`)).join('')}</ol>
+$('#method').innerHTML = `<div class="wrap spread"><div class="tell"><h2>${t(['How the work gets done', '我怎么做事'])}</h2></div><div>
+  <p class="pitch">${t(me.method)}</p><ol class="principles">${SN.principles.map((p) => li(`<h3>${t(p.title)}</h3><p>${t(p.body)}</p>`)).join('')}</ol>
   <div class="edge"><h3>${t(me.edge.title)}</h3><p>${t(me.edge.body)}</p><p class="small">${t(me.study)}<br>${t(me.edge.proof)}</p></div></div></div>`;
-$('#offers').innerHTML = `<div class="col"><div class="sheet"><h2>${t(['What you can hire me for', '可以找我做什么'])}</h2><p class="pitch">${t(SN.mode)}</p>
-  <ol class="offer">${SN.offers.map((o) => li(`<h3>${t(o.title)}</h3><p>${t(o.body)}</p><ul>${o.points.map((x) => li(t(x))).join('')}</ul><button type="button" class="btn copy" data-offer="${o.id}">${t(['Copy a brief to fill in', '复制需求模板'])}</button>`)).join('')}</ol>
-  <div class="contact" id="contact"><h2>${t(['Write to me', '写信给我'])}</h2><a class="mail" href="mailto:${mail}">${mail}</a>
-    <p class="chan"><button type="button" class="link" data-copy="wechat">${t([`WeChat: ${wechat}`, `微信：${wechat}`])}</button>${SN.links.map((l) => `<a class="link" href="${l.href}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}<a class="link" data-page="resume.html" href="resume.html">${t(['Résumé', '个人履历'])}</a></p><p class="small">${t(SN.seeking)}</p></div></div></div>`;
+$('#offers').innerHTML = `<div class="wrap"><header class="offer-h"><h2>${t(['What you can hire me for', '可以找我做什么'])}</h2><p class="pitch">${t(SN.mode)}</p></header>
+  <ol class="offer">${SN.offers.map((o) => li(`<i class="daub" aria-hidden="true"></i><h3>${t(o.title)}</h3><p>${t(o.body)}</p><ul>${o.points.map((x) => li(t(x))).join('')}</ul><button type="button" class="btn" data-offer="${o.id}">${t(['Copy a brief to fill in', '复制需求模板'])}</button>`)).join('')}</ol>
+  <div class="contact" id="contact"><h2>${t(['Write to me', '写信给我'])}</h2><div><a class="mail" href="mailto:${mail}">${mail}</a>
+    <p class="chan">${wechatBtn}${SN.links.map(out).join('')}<a class="link" data-page="resume.html" href="resume.html">${t(['Résumé', '个人履历'])}</a></p><p class="small">${t(SN.seeking)}</p></div></div></div>`;
 
-$('#reader').innerHTML = `<div class="r-side"><h1><span data-flip-id="name">${t(me.name)}</span> <small>${t(me.nameAlt)}</small></h1><p class="r-field">${t(me.field)}</p><p>${t(me.statement)}</p><p>${t(me.status)}</p>
-  <p class="r-contact"><a href="mailto:${mail}">${mail}</a><button type="button" class="link" data-copy="wechat">${t([`WeChat: ${wechat}`, `微信：${wechat}`])}</button>${SN.links.map((l) => `<a class="link" href="${l.href}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}<a class="link" data-page="resume.html" href="resume.html">${t(['One-page résumé', '一页履历'])}</a></p></div>
-  <div class="r-main"><h2>${t(['Six projects', '六个项目'])}</h2><ol class="r-list">${projects.map((p) => { const f = keyFact(p); return li(`<div class="r-num">${f ? `<b>${esc(f.value)}</b><span>${t(f.label)}</span>` : ''}</div><div><h3><a href="#work/${p.id}" data-flip-id="t-${p.id}">${t(p.title)}</a></h3><p>${t(p.short)}</p></div><p class="r-role">${t(role(p))}${p.status ? `<br><span class="live">${t(p.status)}</span>` : ''}</p>`); }).join('')}</ol>
+$('#reader').innerHTML = `<div class="r-side"><h1><span data-vt="name">${t(me.name)}</span> <small>${t(me.nameAlt)}</small></h1><p class="r-field">${t(me.field)}</p><p>${t(me.statement)}</p><p>${t(me.status)}</p>
+  <p class="r-contact"><a href="mailto:${mail}">${mail}</a>${wechatBtn}${SN.links.map(out).join('')}<a class="link" data-page="resume.html" href="resume.html">${t(['One-page résumé', '一页履历'])}</a></p></div>
+  <div class="r-main"><h2>${t(SN.projectCount())}</h2><ol class="r-list">${projects.map((p) => { const f = keyFact(p); return li(`<div class="r-num">${f ? `<b>${esc(f.value)}</b><span>${t(f.label)}</span>` : ''}</div><div><h3><a href="#work/${p.id}" data-vt="t-${p.id}">${t(p.title)}</a></h3><p>${t(p.short || p.summary || '')}</p></div><p class="r-role">${t(role(p))}${p.status ? `<br><span class="live">${t(p.status)}</span>` : ''}</p>`); }).join('')}</ol>
   <div class="r-two"><section><h2>${t(['Available for', '可以合作'])}</h2><ul>${SN.offers.map((o) => li(`<b>${t(o.title)}</b>`)).join('')}</ul></section><section><h2>${t(['Working method', '工作方式'])}</h2><ul>${SN.principles.map((p) => li(`<b>${t(p.title)}</b>`)).join('')}</ul></section><section><h2>${t(['The edge', '特别之处'])}</h2><p>${t(me.edge.title)}</p><p class="small">${t(me.study)}</p></section></div></div>`;
-$('#rail').innerHTML = projects.map((p, i) => `<a href="#work/${p.id}" data-go="${i}"><i></i><span>${t(p.title)}</span></a>`).join('');
-say($('#reader-btn .a'), ['Clean reader', '清爽阅读']); say($('#reader-btn .b'), ['Live stage', '回到画布']); say($('#cv'), ['Résumé', '履历']);
+$('#rail').innerHTML = projects.map((p) => `<a href="#work/${p.id}"><i></i><span>${t(p.title)}</span></a>`).join('');
+say($('#reader-btn .a'), ['Clean reader', '清爽阅读']); say($('#reader-btn .b'), ['Full exhibit', '回到展览']); say($('#cv'), ['Résumé', '履历']); say($('#caption'), look.caption);
 const stat = $('#static'); if (stat) stat.remove();
+
+/* ------------------------------------------------------------------ demos: all mounted once, here, so nothing changes height mid-scroll */
+const demos = projects.map((p) => {
+  const el = $(`[id="work/${p.id}"] .widget`);
+  try { return WIDGETS[widgetOf(p)](el, { project: p }) || {}; } catch (e) { console.error(p.id, e); return {}; }
+});
 
 /* ------------------------------------------------------------------ language */
 function setLang(l, save) {
-  S.lang = l; root.lang = l === 'zh' ? 'zh-Hans' : 'en'; relang(); widgets.forEach((w) => w.api && w.api.lang && w.api.lang());
+  const y = innerHeight * .35, hold = save && !reading && $$('.project, #method, #offers').find((s) => { const r = s.getBoundingClientRect(); return r.top <= y && r.bottom > y; }), was = hold && hold.getBoundingClientRect();
+  S.lang = l; root.lang = l === 'zh' ? 'zh-Hans' : 'en'; relang(); demos.forEach((d) => d.lang && d.lang());
   document.title = tt(['Sun Ning · AI-native full-stack and real-time visuals', '孙柠 · AI 原生全栈与实时视觉']);
   $$('[data-page]').forEach((a) => { a.href = a.dataset.page + '?lang=' + l; }); $$('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
+  if (hold) { const r = hold.getBoundingClientRect(); scrollBy({ top: r.top + (y - was.top) / was.height * r.height - y, behavior: 'instant' }); } // stay on the same paragraph
   if (save) { SN.saveLang(l); const u = new URL(location.href); u.searchParams.set('lang', l); history.replaceState(null, '', u.href); }
-  ScrollTrigger.refresh(); layout();
 }
 $$('[data-lang]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.lang === S.lang) return; sfx('switch'); setLang(b.dataset.lang, true); }));
 SN.onExternalLang((l) => l !== S.lang && setLang(l));
 
-/* ------------------------------------------------------------------ canvas states */
-let stage = null, current = null, reading = false; const wide = matchMedia('(min-width: 1000px)');
-const opening = { ...SN.stage.opening, live: { A: [0, 0, 0, 0], B: [0, 0, 0, 0] } }, closing = { ...SN.stage.closing, live: opening.live };
-const widgets = [];
-projects.forEach((p, i) => { widgets[i] = { p, state: p.stage ? { ...p.stage, live: { A: [0, 0, 0, 0], B: [0, 0, 0, 0] } } : { ...opening, caption: p.short }, api: null, active: false }; });
-
-function paint(state) { // page colours follow the sheet
-  const P = state.pigments, s = root.style; s.setProperty('--paper', state.paper); s.setProperty('--ink', state.ink); s.setProperty('--accent', state.accent || '#a32c10'); s.setProperty('--pig1', P.ribbon); s.setProperty('--pig2', P.second); root.classList.toggle('night', !!state.night); $('meta[name=theme-color]').content = state.paper;
+/* ------------------------------------------------------------------ frontispiece: runs while #top is on screen, and never otherwise */
+let stage = null, reading = false, heroSeen = true; const hero = $('#top'), sheet = $('#gl'), wide = matchMedia('(min-width: 1000px)');
+const gate = () => { if (stage) heroSeen && !reading && !document.hidden ? stage.start() : stage.stop(); };
+new IntersectionObserver((es) => { heroSeen = es[es.length - 1].isIntersecting; gate(); }, { rootMargin: '-60px 0px 0px' }).observe(hero); // 60px: the bar covers the last strip
+document.addEventListener('visibilitychange', gate);
+function clear(stage) { // tell the drawing where the text column is, so it stays off it
+  const w = hero.clientWidth, h = hero.clientHeight; if (wide.matches) stage.setClear(-900, -900, $('.hero-col').getBoundingClientRect().right + 6, h + 900, Math.min(210, w * .13), 50); else stage.setClear(-900, h + 500, w + 900, h + 900, 60, 40);
 }
-let origin = [.24, .55];
-function go(state, w) {
-  if (current === state) return; const prev = widgets.find((x) => x.active); if (prev) { prev.active = false; prev.api && prev.api.leave && prev.api.leave(); }
-  current = state; if (!reading) paint(state); say($('#caption span'), state.caption); $$('#rail a').forEach((a, i) => a.toggleAttribute('aria-current', !!w && widgets[i] === w)); root.classList.toggle('in-work', !!w);
-  if (w) { w.active = true; mount(w); w.api && w.api.enter && w.api.enter(); }
-  if (stage) { stage.setScene(state, wide.matches ? origin : [.5, .72]); if (w && w.api && w.api.enter && w.p.stage.widget === 'cadence') w.api.enter(); } origin = [.24, .55]; if (S.moved) sfx('lock', .35);
-}
+let ticking = false; const native = CSS.supports('animation-timeline: scroll()');
+function scrolled() { ticking = false; const k = Math.min(1, scrollY / (hero.clientHeight || 1)); root.classList.toggle('scrolled', scrollY > 80); if (k < 1 && stage) stage.recede(k); if (!native && k <= 1) sheet.style.opacity = String(Math.max(0, 1 - Math.max(0, k - .08) / .78)); }
+addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(scrolled); } }, { passive: true });
 
-/* ------------------------------------------------------------------ widgets, mounted as they come near */
-const mods = { motion: () => import('./widgets/motion.js'), practice: () => import('./widgets/practice.js'), cadence: () => import('./widgets/cadence.js'), ops: () => import('./widgets/ops.js'), rag: () => import('./widgets/rag.js'), meal: () => import('./widgets/meal.js') };
-function mount(w) {
-  if (w.loading || !w.p.stage || !w.p.stage.widget) return; w.loading = true; const el = $(`[id="work/${w.p.id}"] .widget`);
-  w.ready = mods[w.p.stage.widget]().then((m) => {
-    const live = w.state.live, ctx = { project: w.p, get active() { return w.active; }, stage: (fn) => { if (stage) fn(stage); }, wave: (x, y, k) => { if (w.active && stage && !reading) stage.wave(...(wide.matches ? [x, y] : [.5, .72]), k); },
-      set(A, B, snap) { [[A, live.A], [B, live.B]].forEach(([s, d]) => s && s.forEach((v, i) => { if (v != null) d[i] = v; })); if (w.active && stage && stage.state === w.state) stage[snap ? 'snap' : 'set'](A, B); } };
-    w.api = m.default(el, ctx); ['A', 'B'].forEach((k) => w.api.live[k].forEach((v, i) => { if (!live[k][i]) live[k][i] = v; }));
-    if (w.active) { if (stage && stage.state === w.state) stage.set(live.A, live.B); w.api.enter && w.api.enter(); } ScrollTrigger.refresh();
-  }).catch((e) => { console.error(e); el.textContent = ''; });
-}
+const at = (e) => { const r = hero.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height]; };
+hero.addEventListener('pointermove', (e) => stage && stage.move(...at(e)), { passive: true });
+['pointerleave', 'pointercancel', 'pointerup'].forEach((k) => hero.addEventListener(k, (e) => { if (stage && (k === 'pointerleave' || e.pointerType === 'touch')) stage.P.on = false; }));
+hero.addEventListener('click', (e) => { if (!stage || e.target.closest('a,button')) return; stage.splash(...at(e), wide.matches ? .3 : .22); sfx('detent', .5); });
+let hv = 0; $$('#index a').forEach((a, i, all) => a.addEventListener('pointerenter', (e) => { if (!stage || !wide.matches || e.pointerType === 'touch' || performance.now() - hv < 260) return; hv = performance.now(); const u = i / Math.max(1, all.length - 1); stage.splash(.60 + .34 * u, .80 - .46 * u, .10); sfx('detent', .2); }));
 
-/* ------------------------------------------------------------------ scroll */
-const sections = [[$('#top'), opening], ...$$('.project').map((s, i) => [s, widgets[i].state, widgets[i]]), [$('#method'), closing], [$('#offers'), closing]];
-const near = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { const w = widgets[+e.target.dataset.i]; mount(w); near.unobserve(e.target); } }), { rootMargin: '120% 0px' });
-sections.forEach(([el, state, w]) => {
-  if (w) near.observe(el);
-  ScrollTrigger.create({ trigger: el, start: 'top 58%', end: 'bottom 58%', onToggle: (s) => { if (s.isActive && !reading) go(state, w); } });
-  ScrollTrigger.create({ trigger: el, start: 'top bottom', end: 'bottom top', onUpdate: (s) => { if (stage && current === state) stage.progress = s.progress - .5; } });
+/* ------------------------------------------------------------------ where the visitor is */
+const rail = $$('#rail a'), spreads = $$('.project');
+const here = new IntersectionObserver((es) => { es.forEach((e) => { rail[+e.target.dataset.i].toggleAttribute('aria-current', e.isIntersecting); if (e.isIntersecting && S.moved) sfx('lock', .3); }); root.classList.toggle('in-work', rail.some((a) => a.hasAttribute('aria-current'))); }, { rootMargin: '-45% 0px -55%' });
+const away = new IntersectionObserver((es) => es.forEach((e) => { const d = demos[+e.target.dataset.i]; if (!e.isIntersecting && d.leave) d.leave(); })); // a demo out of sight does no work
+spreads.forEach((s) => { here.observe(s); away.observe(s); });
+addEventListener('pointerdown', () => { S.moved = true; }, { once: true, passive: true });
+
+const halt = smoothWheel({ force: params.get('wheel') === '1' });
+function jump(id, e) {
+  const el = document.getElementById(id); if (!el) return false; if (e) e.preventDefault(); halt(); const was = reading; if (was) reader(false, true);
+  el.scrollIntoView({ behavior: S.reduced || was ? 'instant' : 'smooth', block: 'start' }); history.replaceState(null, '', '#' + id); return true;
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]'); if (!a) return; const id = a.getAttribute('href').slice(1); if (id !== 'top') { jump(id, e); return; }
+  e.preventDefault(); halt(); if (reading) reader(false, true); scrollTo({ top: 0, behavior: S.reduced ? 'instant' : 'smooth' }); history.replaceState(null, '', location.pathname + location.search);
 });
-const bar = () => root.classList.toggle('scrolled', scrollY > 80); addEventListener('scroll', bar, { passive: true }); bar();
-
-function layout() { // tell the drawing where the text column is, so it stays off it
-  if (!stage || reading) return; const w = innerWidth, h = innerHeight;
-  if (wide.matches) { const r = $('.col').getBoundingClientRect().right; stage.setClear(-900, -900, r + 6, h + 900, Math.min(210, w * .13), 50); } else stage.setClear(-900, h + 500, w + 900, h + 900, 60, 40);
-}
-// Land with the title just under the bar on wide screens, and on the drawing first on phones.
-const landing = (el) => { const h = wide.matches && $('h2', el); return h ? h.getBoundingClientRect().top + scrollY - 92 : el.getBoundingClientRect().top + scrollY - (el.id === 'contact' ? 40 : 0); };
-const jump = (id, e) => { const el = document.getElementById(id); if (!el) return false; if (e) { e.preventDefault(); origin = [e.clientX / innerWidth, 1 - e.clientY / innerHeight]; if (!e.clientX) origin = [.24, .55]; } const was = reading; if (was) reader(false, true); const y = landing(el); scrollTo({ top: y, behavior: S.reduced || was ? 'auto' : 'smooth' }); history.replaceState(null, '', '#' + id); return true; };
-document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#"]'); if (a) { const id = a.getAttribute('href').slice(1); if (id === 'top') { e.preventDefault(); scrollTo({ top: 0, behavior: S.reduced ? 'auto' : 'smooth' }); history.replaceState(null, '', location.pathname + location.search); } else jump(id, e); } });
 addEventListener('hashchange', () => jump(decodeURIComponent(location.hash.slice(1))));
 
-/* ------------------------------------------------------------------ reader mode */
-const rBtn = $('#reader-btn');
+/* ------------------------------------------------------------------ reader: every project on one screen, titles travel to their new place */
+const rBtn = $('#reader-btn'); let readerY = 0;
+function swap(on) {
+  if (on) readerY = scrollY; reading = on; root.classList.toggle('reading', on); $('#reader').hidden = !on; $('#stage-doc').hidden = on; rBtn.setAttribute('aria-pressed', String(on));
+  if (on) demos.forEach((d) => d.leave && d.leave()); scrollTo({ top: on ? 0 : readerY, behavior: 'instant' }); gate();
+  const u = new URL(location.href); if (on) u.searchParams.set('view', 'reader'); else u.searchParams.delete('view'); history.replaceState(null, '', u.href);
+}
 function reader(on, quiet) {
-  if (on === reading) return; const seen = (s) => $$(s).filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; });
-  const st = !quiet && !S.reduced && seen('[data-flip-id]').length ? Flip.getState(seen(reading ? '#reader [data-flip-id]' : '#stage-doc [data-flip-id]'), { props: 'color,fontSize' }) : null;
-  if (on) reader.y = scrollY; reading = on; root.classList.toggle('reading', on); $('#reader').hidden = !on; $('#stage-doc').hidden = on; rBtn.setAttribute('aria-pressed', String(on));
-  if (on) { stage && stage.stop(); widgets.forEach((w) => w.api && w.api.leave && w.api.leave()); paint({ ...opening, paper: '#f4f6f5' }); scrollTo(0, 0); } else { paint(current || opening); ScrollTrigger.refresh(); scrollTo(0, reader.y || 0); layout(); if (stage) stage.start(); }
-  if (st) { const T = $$(on ? '#reader [data-flip-id]' : '#index [data-flip-id], #hero-text [data-flip-id]'); Flip.from(st, { targets: T, duration: .55, ease: 'power3.inOut', scale: true, stagger: .02, onEnter: (e) => gsap.fromTo(e, { opacity: 0 }, { opacity: 1, duration: .4 }) }); gsap.fromTo(on ? '#reader .r-num, #reader .r-role, #reader .r-two, #reader p' : '#stage-doc .cta', { opacity: 0 }, { opacity: 1, duration: .45, delay: .12, clearProps: 'opacity' }); }
-  const u = new URL(location.href); on ? u.searchParams.set('view', 'reader') : u.searchParams.delete('view'); history.replaceState(null, '', u.href);
+  if (on === reading) return; halt(); if (quiet || S.reduced || !document.startViewTransition) { swap(on); return; }
+  const tag = (put) => { const used = new Set(); $$('[data-vt]').forEach((e) => { const r = e.getBoundingClientRect(), k = e.dataset.vt, show = put && r.width && r.bottom > 0 && r.top < innerHeight && !used.has(k); if (show) used.add(k); e.style.viewTransitionName = show ? k : ''; }); };
+  tag(true); const vt = document.startViewTransition(() => { tag(false); swap(on); tag(true); }); vt.ready.catch(() => {}); vt.finished.finally(() => tag(false));
 }
 rBtn.addEventListener('click', () => { sfx('paper', .7); reader(!reading); });
 
-/* ------------------------------------------------------------------ sound, copy, pointer */
+/* ------------------------------------------------------------------ sound, copy */
 $('#sound').addEventListener('click', (e) => { sound.on = !sound.on; e.currentTarget.setAttribute('aria-pressed', String(sound.on)); sfx('switch', .7); });
-const toast = $('#toast'); let tt0; const flash = (v) => { say(toast, v); toast.classList.add('on'); clearTimeout(tt0); tt0 = setTimeout(() => toast.classList.remove('on'), 2200); };
+const toast = $('#toast'); let toastT; const flash = (v) => { say(toast, v); toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 2200); };
 async function copy(text, v) { try { await navigator.clipboard.writeText(text); flash(v); } catch { flash([text, text]); } }
-document.addEventListener('click', (e) => { const o = e.target.closest('[data-offer]'), c = e.target.closest('[data-copy]'); if (o) { sfx('switch'); copy(tt(SN.offers.find((x) => x.id === o.dataset.offer).message), ['Brief copied. Paste it into an email or WeChat.', '模板已复制，粘贴到邮件或微信即可。']); } if (c) copy(wechat, ['WeChat ID copied.', '微信号已复制。']); });
-addEventListener('pointermove', (e) => { S.moved = true; if (stage && e.pointerType !== 'touch') stage.move(e.clientX / innerWidth, 1 - e.clientY / innerHeight); }, { passive: true });
-addEventListener('pointerdown', (e) => { if (!stage || reading || e.target.closest('a,button,input,label,.widget,.sheet,header.top')) return; stage.wave(e.clientX / innerWidth, 1 - e.clientY / innerHeight, 1); sfx('detent', .5); });
-$$('#index a').forEach((a, i) => a.addEventListener('pointerenter', () => { if (stage && !S.reduced && wide.matches && performance.now() - (S.hv || 0) > 700) { S.hv = performance.now(); stage.wave(.6 + i * .05, .62 - i * .07, .8); sfx('detent', .2); } }));
-addEventListener('resize', () => { clearTimeout(S.rz); S.rz = setTimeout(() => { if (stage) { stage.resize(); layout(); stage.kick(); } }, 120); });
-document.addEventListener('visibilitychange', () => { if (!stage || reading) return; document.hidden ? stage.stop() : stage.start(); });
+document.addEventListener('click', (e) => {
+  const o = e.target.closest('[data-offer]'), c = e.target.closest('[data-copy]');
+  if (o) { sfx('switch'); copy(tt(SN.offers.find((x) => x.id === o.dataset.offer).message), ['Brief copied. Paste it into an email or WeChat.', '模板已复制，粘贴到邮件或微信即可。']); }
+  if (c) copy(wechat, ['WeChat ID copied.', '微信号已复制。']);
+});
 
 /* ------------------------------------------------------------------ start */
-setLang(S.lang); paint(opening); say($('#caption span'), opening.caption);
+setLang(S.lang); scrolled(); root.classList.add('set'); // the page shows itself once, complete, so nothing shifts
 if (params.get('view') === 'reader') reader(true, true);
-(async () => {
+else if (location.hash.length > 1) {
+  const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (el) { const land = () => el.scrollIntoView({ behavior: 'instant', block: 'start' }); land(); const y = scrollY; document.fonts.ready.then(() => { if (Math.abs(scrollY - y) < 2) land(); }); }
+}
+// Arriving on a project link, or in the reader, costs no GPU at all: the drawing is made when the visitor heads back up.
+const near = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near.disconnect(); paint(); } }, { rootMargin: '-60px 0px 70%' }); near.observe(hero);
+async function paint() {
   try {
-    if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no WebGL 2');
-    const { Stage } = await import('./stage.js'); const s = new Stage($('#gl'), { reduced: S.reduced, quality: params.has('q') ? +params.get('q') : null, onfps: (f) => { $('#fps').textContent = f >= 50 ? `${f} fps` : ''; } });
-    const want = current || opening; await s.init(want); stage = s; window.__stage = s; layout(); s.clear.copy(s.clearT); if (current && current !== want) s.setScene(current);
-    const w = widgets.find((x) => x.active); if (w && w.api && w.api.enter) w.api.enter();
-    if (!reading) s.start(); root.classList.add('gl'); await s.images; s.warm(projects.filter((p) => p.stage).map((p) => p.stage.scene).concat('plate'));
-  } catch (e) { console.warn('WebGL stage unavailable, text continues without it.', e); root.classList.add('no-gl'); }
-})();
-if (location.hash.length > 1) requestAnimationFrame(() => { const el = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (el) { scrollTo(0, landing(el)); ScrollTrigger.refresh(); } });
-document.fonts && document.fonts.ready.then(() => { ScrollTrigger.refresh(); layout(); });
+    const { Stage } = await import('./stage.js'), s = new Stage(sheet, look, { reduced: S.reduced, quality: params.has('q') ? +params.get('q') : null });
+    clear(s); await s.init(); stage = window.__stage = s; root.classList.add('gl'); gate();
+    let rz; new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { if (reading) return; clear(s); s.resize(); }, 160); }).observe(hero);
+  } catch (e) { console.info('No live canvas here, showing the still.', e.message); root.classList.add('no-gl'); }
+}
