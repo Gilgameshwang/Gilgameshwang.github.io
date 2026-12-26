@@ -336,7 +336,7 @@
     k = clamp(Math.round(k), 0, LAST); hintOff();
     if (!MODE3D) { window.scrollTo({ top: k ? Math.max(0, ROOMTOP[k] - (MODE === "flat" ? 55 : 0)) : 0, behavior: now || REDUCED ? "auto" : "smooth" }); kick(); return; }
     clearTimeout(nav.timer); nav.mode = "go"; nav.t = k; nav.w = 6 / (1 + .12 * Math.max(0, Math.abs(k - nav.p) - 1));
-    if (now || REDUCED) { nav.p = nav.s = k; nav.v = 0; cam.z = track(k); } kick();
+    if (now || REDUCED) { nav.p = nav.s = k; nav.v = 0; cam.z = track(k); rest(false); } kick();     // an instant arrival still has to come to rest: clear transforms, save the address
   }
   function goal() { return clamp(Math.round(nav.mode === "free" ? nav.p : nav.t), 0, LAST); }
 
@@ -375,14 +375,15 @@
   /* ---------------------------------------------------------------- projection: transform and opacity only */
   function put(o, k, v) { if (o.st[k] !== v) { o.st[k] = v; o.el.style[k] = v; } }
   function project() {
-    var near = Math.round(nav.p), off = cam.z - near * S, lock = 1 - smooth(140, 900, Math.abs(off));
+    var near = Math.round(nav.p), off = cam.z - near * S, lock = 1 - smooth(140, 900, Math.abs(off)), home = !MOVING && nav.p === near;
     for (var i = 0; i < OBJS.length; i++) {
       var o = OBJS[i], rem = o.room * S - cam.z, a = 0, d = 0;
       if (rem > -620 && rem < 1700) { d = o.z - cam.z; a = rem > 0 ? 1 - smooth(240, 1500, rem + o.dz * 1.4) : 1 - smooth(120, 520, -rem - o.dz * .5); }
       if (a < .012 || d < 120) { if (o.on !== false) { o.on = false; o.el.classList.remove("is-on", "is-live"); o.live = false; put(o, "opacity", "0"); } continue; }
       if (o.on !== true) { o.on = true; o.el.classList.add("is-on"); }
       var q = cam.f / F * (F + o.dz) / d, k = q - 1, px = cam.x * (1 - lock) * U * q, py = cam.y * (1 - lock) * U * q;
-      put(o, "transform", "translate3d(" + (o.x * U * k - px).toFixed(2) + "px," + (o.y * U * k - py).toFixed(2) + "px,0) scale(" + q.toFixed(5) + ")");
+      // At rest the room carries no transform at all, even while the light or the pointer keeps the loop running.
+      if (home && o.room === near) { put(o, "transform", "none"); a = 1; } else put(o, "transform", "translate3d(" + (o.x * U * k - px).toFixed(2) + "px," + (o.y * U * k - py).toFixed(2) + "px,0) scale(" + q.toFixed(5) + ")");
       put(o, "opacity", a > .996 ? "1" : a.toFixed(3));
       var live = Math.abs(rem) < 240; if (live !== o.live) { o.live = live; o.el.classList.toggle("is-live", live); }
     }
