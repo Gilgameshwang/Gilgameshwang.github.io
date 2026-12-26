@@ -1,6 +1,6 @@
 /* Sun Ning (sunning.dev): a spatial gallery you walk through along the z-axis.
    Classic script, no build step. Content comes from data/profile.js, benches from benches.js, the loupes from
-   loupe.js, and the corridor behind the rooms from field.js (WebGL2, optional: the page works without it).
+   loupe.js, and the corridor behind the rooms from field.js and take.js (WebGL2, optional: the page works without it).
 
    The camera
      Position is measured in rooms. Wheel, drag, keys, gauge and focus ring only ever move a goal. One critically
@@ -11,7 +11,8 @@
    The cards
      Each card is laid out at its resting size and place. Moving writes transform and opacity, nothing else, so the
      compositor does the work. At rest the transform is removed and the text is plain page text again. There is no
-     CSS filter anywhere: softness belongs to the shaders in field.js. */
+     CSS filter anywhere: softness belongs to the shaders in field.js. On a fast dolly the cards stay out of the way
+     altogether and come up once the camera slows, so no text is rasterised in the middle of a run. */
 (function () {
   "use strict";
   var SN = window.SN;
@@ -72,9 +73,9 @@
   /* ---------------------------------------------------------------- rooms, generated from the data */
   var ROOMS = [{ kind: "entry", tone: "mist", motif: "none", name: { en: "Entry", zh: "入口" } }].concat(
     SN.projects.map(function (p, i) {
-      var r = p.room || {}; return { kind: "project", p: p, i: i, tone: r.tone || "paper", motif: r.motif || "frames", side: r.side || (i % 2 ? "left" : "right"), name: r.name || p.title, headline: r.headline || p.title };
+      var r = p.room || {}; return { kind: "project", p: p, i: i, tone: r.tone || "paper", motif: r.motif || "frames", count: parseInt(String(((p.facts || [])[0] || {}).value).replace(/,/g, ""), 10) || 0, side: r.side || (i % 2 ? "left" : "right"), name: r.name || p.title, headline: r.headline || p.title };
     }),
-    [{ kind: "numbers", tone: "ink", motif: "ticks", name: { en: "The numbers", zh: "数字背后" } }, { kind: "work", tone: "paper", motif: "frames", name: { en: "Work with me", zh: "合作" } }, { kind: "contact", tone: "mist", motif: "none", name: { en: "Contact", zh: "联系" } }]);
+    [{ kind: "numbers", tone: "ink", motif: "figures", name: { en: "The numbers", zh: "数字背后" } }, { kind: "work", tone: "paper", motif: "formats", name: { en: "Work with me", zh: "合作" } }, { kind: "contact", tone: "mist", motif: "none", name: { en: "Contact", zh: "联系" } }]);
   var N = ROOMS.length, LAST = N - 1;
   function roomOf(kind) { for (var i = 0; i < N; i++) if (ROOMS[i].kind === kind) return i; return 0; }
   var RM = { numbers: roomOf("numbers"), work: roomOf("work"), contact: roomOf("contact") };
@@ -111,7 +112,8 @@
     var P = SN.person;
     return obj({ cls: "o-name", col: "t", row: 0, x: -372, w: 430, html: '<p class="role">' + esc(T(P.role)) + "</p><h1>" + esc(T(P.name)) + '<i aria-hidden="true"></i></h1><p class="say">' + clauses(T(P.headline)) + "</p>" }) +
       obj({ cls: "o-intro", col: "t", row: 1, x: -372, w: 430, html: '<p class="hook">' + esc(T(P.hook)) + '</p><div class="cta"><button type="button" class="btn btn--ink" data-go="1">' + L("Walk in", "走进展厅") + ' <span aria-hidden="true">↓</span></button><button type="button" class="btn" data-go="' + RM.contact + '">' + L("Get in touch", "联系我") + "</button></div>" }) +
-      obj({ cls: "card card--ink o-reel", row: 0, x: 262, w: 700, html: '<div class="bh"><h2 class="bh__t">' + L("Motion reel", "动效样片") + '</h2><span class="bh__s">' + L("Rendered from code, 1080p60", "由代码渲染，1080p60") + '</span></div><div class="reel__v" id="reel-v"></div><div class="reel__bar" id="reel-bar"></div>' });
+      obj({ cls: "o-take", row: 0, x: 250, w: 730, html: '<h2 class="vh">' + L("Motion reel", "动效样片") + '</h2><div class="take" id="take"><div class="take__v" id="reel-v"></div><pre class="take__code" id="take-code" aria-hidden="true"></pre>' +
+        '<div class="take__m"><p class="take__t"><b>' + L("Motion reel", "动效样片") + "</b><span>" + L("Rendered from code, 1080p60", "由代码渲染，1080p60") + '</span></p><p class="take__f" aria-hidden="true"><b id="reel-f">0001</b><span>/ ' + ((MEDIA.reel || {}).frames || "") + '</span></p><div class="take__b" id="reel-btn"></div></div><div class="take__w" id="reel-w"></div><div class="take__c" id="reel-bar"></div></div>' });
   }
   function numbersRoom(k) {
     var base = "", cards = "";
@@ -140,16 +142,15 @@
       obj({ cls: "o-about", col: "t", row: 1, x: 358, w: 510, dz: 60, html: '<p>' + esc(T(P.method)) + '</p><p><b>' + L("Background", "背景") + "</b> " + esc(T(P.study)) + L(". ", "。") + esc(T(P.ear)) + "</p><p>" + esc(T(SN.mode)) + L(". ", "。") + esc(T(SN.seeking)) + "</p>" });
   }
 
-  var OBJS = [], loupeReel = null, loupePlate = null;
+  var OBJS = [], loupePlate = null;
   function buildWorld() {
-    if (loupeReel) loupeReel.free();
     $("#world").innerHTML = ROOMS.map(function (r, k) {
       var inner = r.kind === "entry" ? entryRoom() : r.kind === "project" ? projectRoom(r, k) : r.kind === "numbers" ? numbersRoom(k) : r.kind === "work" ? workRoom(k) : contactRoom(k);
       return '<section class="room room--' + r.kind + (r.side === "left" ? " room--flip" : "") + '" id="room-' + k + '" data-r="' + k + '" data-tone="' + r.tone + '"' + (k ? ' aria-labelledby="h-' + k + '"' : ' aria-label="' + esc(T(r.name)) + '"') + '><div class="room__in">' + inner + "</div></section>";
     }).join("");
     OBJS = $$("#world .obj").map(function (el) {
       var q = el.dataset.p.split(",").map(Number), room = +el.closest(".room").dataset.r;
-      return { el: el, room: room, col: el.dataset.col, row: +el.dataset.row, x: q[0], y: 0, dz: q[1], w: q[2], z: roomZ(room) + q[1], ow: 0, oh: 0, card: el.classList.contains("card"), on: null, live: null, st: {} };
+      return { el: el, room: room, col: el.dataset.col, row: +el.dataset.row, x: q[0], y: 0, dz: q[1], w: q[2], z: roomZ(room) + q[1], ow: 0, oh: 0, card: el.classList.contains("card"), on: null, live: null, st: {}, take: el.classList.contains("o-take") };
     });
     // Paint order never changes while moving: cards hung deeper go first.
     OBJS.slice().sort(function (a, b) { return b.z - a.z; }).forEach(function (o, i) { o.el.style.zIndex = i + 1; });
@@ -183,26 +184,51 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, manual); else manual();
   }
 
-  /* ---------------------------------------------------------------- entry reel */
-  var mv = null, reelVis = false, reelPaused = REDUCED || !!(navigator.connection && navigator.connection.saveData), engine = SN.project("motion-engine"), MEDIA = (engine && engine.media) || {};
+  /* ---------------------------------------------------------------- entry: the reel and its layers
+     The markup lays the four layers out and carries the controls. In the corridor take.js draws them as plates of
+     glass in the same places; everywhere else this markup is the picture. */
+  var mv = null, reelVis = false, reelPaused = REDUCED || !!(navigator.connection && navigator.connection.saveData), engine = SN.project("motion-engine"), MEDIA = (engine && engine.media) || {}, reelPlace = null;
   function buildReel() {
-    var host = $("#reel-v"), bar = $("#reel-bar"), R = MEDIA.reel; if (!host || !MEDIA.video) return;
+    var host = $("#reel-v"), bar = $("#reel-bar"), wv = $("#reel-w"), R = MEDIA.reel; if (!host || !MEDIA.video) return;
     var v = document.createElement("video"), keep = mv ? { t: mv.currentTime, m: mv.muted } : { t: 0, m: true }; if (mv) mv.pause();
     v.playsInline = true; v.loop = true; v.muted = keep.m; v.preload = "metadata"; v.poster = SN.resolve(MEDIA.poster); v.setAttribute("aria-label", L("18-second motion reel", "18 秒动效样片")); v.src = SN.resolve(MEDIA.video); if (keep.t) v.addEventListener("loadedmetadata", function () { v.currentTime = keep.t; }, { once: true });
     mv = v; host.appendChild(v);
-    bar.innerHTML = '<button type="button" id="r-play"></button><div class="reel__c">' + R.chapters.map(function (c, i) { return '<button type="button" data-rc="' + i + '" style="flex:' + ((R.chapters[i + 1] ? R.chapters[i + 1].f : R.frames) - c.f + 170) + ' 1 0"><i><i></i></i>' + esc(T(c.short)) + "</button>"; }).join("") + '</div><button type="button" id="r-snd"></button><button type="button" id="r-full" aria-label="' + L("Full screen", "全屏") + '">' + ICON.full + "</button>";
-    var segs = $$("[data-rc] i i", bar);
-    function paint(f) { R.chapters.forEach(function (c, i) { var e = R.chapters[i + 1] ? R.chapters[i + 1].f : R.frames; segs[i].style.transform = "scaleX(" + clamp((f - c.f) / (e - c.f), 0, 1).toFixed(3) + ")"; }); }
-    function sync() { var b = $("#r-play"); b.innerHTML = v.paused ? ICON.play : ICON.pause; b.setAttribute("aria-label", v.paused ? L("Play reel", "播放样片") : L("Pause reel", "暂停样片")); host.classList.toggle("is-paused", v.paused); }
+    function end(i) { return R.chapters[i + 1] ? R.chapters[i + 1].f : R.frames; }
+    function chapter(n) { var c = 0; R.chapters.forEach(function (x, i) { if (x.f <= n) c = i; }); return c; }
+    var bars = '<svg aria-hidden="true" viewBox="0 0 ' + MEDIA.waveform.length * 4 + ' 60" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="' + MEDIA.waveform.map(function (a, i) { var h = 2 + a * .54; return "M" + (i * 4 + 2) + " " + (30 - h / 2).toFixed(1) + "v" + h.toFixed(1); }).join("") + '"/></svg>', film = MEDIA.strip ? '<i class="film" style="background-image:url(' + SN.resolve(MEDIA.strip) + ')"></i>' : "";
+    wv.innerHTML = film + bars + '<div class="take__on"><div>' + film + bars + '</div></div>';
+    $("#reel-btn").innerHTML = '<button type="button" id="r-play"></button><button type="button" id="r-snd"></button><button type="button" id="r-full" aria-label="' + L("Full screen", "全屏") + '">' + ICON.full + "</button>";
+    bar.innerHTML = R.chapters.map(function (c, i) { return '<button type="button" data-rc="' + i + '" style="left:' + (c.f / R.frames * 100).toFixed(2) + "%;width:" + ((end(i) - c.f) / R.frames * 100).toFixed(2) + '%">' + esc(T(c.short)) + "</button>"; }).join("");
+    var num = $("#reel-f"), on = $(".take__on", wv), inner = on.firstChild, code = $("#take-code"), chap = -1, btns = $$("[data-rc]", bar);
+    // f: the frame on show. pic: there is a new picture for the plates
+    function paint(f, pic) {
+      f = clamp(Math.floor(f), 0, R.frames - 1); num.textContent = String(f + 1).padStart(4, "0"); var c = chapter(f), take = FIELD && FIELD.take;
+      if (c !== chap) { chap = c; code.innerHTML = window.SNTake ? window.SNTake.html(R, c) : ""; btns.forEach(function (b, i) { b.setAttribute("aria-current", String(i === c)); }); }
+      if (!html.classList.contains("is-gl")) { var p = f / R.frames * 100; on.style.transform = "translate3d(" + (p - 100).toFixed(2) + "%,0,0)"; inner.style.transform = "translate3d(" + (100 - p).toFixed(2) + "%,0,0)"; }
+      if (take) { if (pic && v.readyState >= 2) take.frame(v, f); else take.seek(f); }
+    }
+    function sync() { var b = $("#r-play"); b.innerHTML = v.paused ? ICON.play : ICON.pause; b.setAttribute("aria-label", v.paused ? L("Play reel", "播放样片") : L("Pause reel", "暂停样片")); }
     function sound() { var b = $("#r-snd"); b.innerHTML = v.muted ? ICON.off : ICON.on; b.setAttribute("aria-label", v.muted ? L("Unmute", "取消静音") : L("Mute", "静音")); }
     function toggle() { reelPaused = !v.paused; if (reelPaused) v.pause(); else playReel(); }
     host.addEventListener("click", toggle); $("#r-play").addEventListener("click", toggle); $("#r-snd").addEventListener("click", function () { v.muted = !v.muted; sound(); });
     $("#r-full").addEventListener("click", function () { if (document.fullscreenElement) document.exitFullscreen(); else if (host.requestFullscreen) host.requestFullscreen().catch(function () {}); else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); });
-    $$("[data-rc]", bar).forEach(function (b, i) { b.addEventListener("click", function () { v.currentTime = R.chapters[i].f / R.fps; reelPaused = false; sfx("detent"); playReel(); }); });
-    v.addEventListener("play", sync); v.addEventListener("pause", sync); v.addEventListener("seeked", function () { paint(v.currentTime * R.fps); });
-    if (v.requestVideoFrameCallback) { var tick = function (_, m) { if (v !== mv) return; if (!MOVING) paint(m.mediaTime * R.fps); v.requestVideoFrameCallback(tick); }; v.requestVideoFrameCallback(tick); } else v.addEventListener("timeupdate", function () { paint(v.currentTime * R.fps); });
-    sync(); sound(); paint(0); reelVis = false;
-    loupeReel = SN.loupe.reel(ctx, $(".o-reel"), host, v, SN.resolve(MEDIA.poster));
+    btns.forEach(function (b, i) { b.addEventListener("click", function () { v.currentTime = R.chapters[i].f / R.fps + .001; reelPaused = false; sfx("detent"); playReel(); }); });
+    // drag anywhere on the sound to scrub: the next seek waits for the last one, so a drag never queues up
+    var want = -1, held = false, seek = function () { if (want < 0 || v.seeking || !v.readyState) return; v.currentTime = want; want = -1; };
+    function at(e) { var b = wv.getBoundingClientRect(), t = clamp((e.clientX - b.left) / b.width, 0, .9995) * R.frames; want = (Math.floor(t) + .5) / R.fps; paint(t); seek(); }
+    wv.addEventListener("pointerdown", function (e) { if (e.button) return; e.preventDefault(); wv.setPointerCapture(e.pointerId); held = true; v.pause(); at(e); }); wv.addEventListener("pointermove", function (e) { if (held) at(e); });
+    var drop = function () { if (!held) return; held = false; seek(); if (!reelPaused) playReel(); }; wv.addEventListener("pointerup", drop); wv.addEventListener("pointercancel", drop);
+    host.addEventListener("pointermove", function (e) { if (e.pointerType === "touch" || !FIELD || !FIELD.take || !MODE3D) return; var b = host.getBoundingClientRect(); FIELD.take.point((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); });
+    host.addEventListener("pointerleave", function () { if (FIELD && FIELD.take) FIELD.take.point(null); });
+    v.addEventListener("play", sync); v.addEventListener("pause", sync); v.addEventListener("seeked", function () { if (want >= 0) seek(); if (!MOVING) paint(v.currentTime * R.fps, true); }); v.addEventListener("loadeddata", function () { if (!MOVING && v.currentTime > 0) paint(v.currentTime * R.fps, true); });
+    if (v.requestVideoFrameCallback) { var tick = function (_, m) { if (v !== mv) return; if (!MOVING && !held) paint(m.mediaTime * R.fps + .01, true); v.requestVideoFrameCallback(tick); }; v.requestVideoFrameCallback(tick); } else v.addEventListener("timeupdate", function () { if (!MOVING) paint(v.currentTime * R.fps, true); });
+    sync(); sound(); paint(keep.t * R.fps); reelVis = false;
+    // hand the resting places to the plates, in page pixels from the corridor's axis
+    reelPlace = function () {
+      var take = FIELD && FIELD.take, o = OBJS.filter(function (x) { return x.take; })[0]; if (!take || !o || !MODE3D) return;
+      function box(e) { return inside(o, e); }
+      take.place({ pic: box(host), code: box(code), wave: box(wv), u: U });
+    };
   }
   var reelTimer = 0;
   function playReel() { if (!mv || document.hidden) return; var q = mv.play(); if (q && q.catch) q.catch(function () { /* the play button stays available */ }); }
@@ -293,7 +319,7 @@
     if (!MODE3D) switches();
     $("#spacer").style.height = MODE3D ? LAST * SCROLL + H + "px" : "0";
     DOCH = html.scrollHeight;
-    if (loupeReel) loupeReel.layout(); if (loupePlate && !listView) loupePlate.measure();
+    if (reelPlace) reelPlace(); if (loupePlate && !listView) loupePlate.measure();
     if (FIELD) { FIELD.resize(W, H); plates(); }
     ringMeasure();
   }
@@ -308,10 +334,12 @@
       y += hs[i] + gap;
     });
   }
+  // Where a part of an object sits, from the corridor's axis, without reading a transform.
+  function inside(o, e) { var w = e.offsetWidth, h = e.offsetHeight, x = o.left, y = o.topPx; for (var n = e; n && n !== o.el; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return { x: Math.round(x) + w / 2 - CX, y: Math.round(y) + h / 2 - CY, w: w, h: h }; }
   function plates() {
     if (!FIELD) return; if (!MODE3D) { FIELD.setPlates([]); FIELD.setClearings([]); return; }
     var fixed = [$("#gauge"), $("#ring"), $(".top")].map(function (e) { var b = e.getBoundingClientRect(), g = e.id === "gauge"; return { fixed: 1, x: g ? b.left + (W > 1560 ? 78 : 28) : b.left + b.width / 2, y: b.top + b.height / 2, w: g ? (W > 1560 ? 170 : 70) : b.width, h: b.height }; });
-    FIELD.setClearings(OBJS.filter(function (o) { return !o.card; }).map(function (o) { var q = (F + o.dz) / F; return { x: o.x * q, y: o.y * q, z: o.z, w: o.ow / U * q, h: o.oh / U * q, rest: F + o.dz }; }).concat(fixed));
+    FIELD.setClearings(OBJS.filter(function (o) { return !o.card && !o.take; }).map(function (o) { var q = (F + o.dz) / F; return { x: o.x * q, y: o.y * q, z: o.z, w: o.ow / U * q, h: o.oh / U * q, rest: F + o.dz }; }).concat(fixed, OBJS.filter(function (o) { return o.take && o.left != null; }).map(function (o) { var b = inside(o, $(".take__m", o.el)); return { x: b.x / U, y: b.y / U, z: o.z, w: b.w / U, h: b.h / U, rest: F }; })));
     FIELD.setPlates(OBJS.filter(function (o) { return o.card; }).map(function (o) { var q = (F + o.dz) / F; return { room: o.room, x: o.x * q, y: o.y * q, z: o.z, w: o.ow / U * q, h: o.oh / U * q, ink: o.el.classList.contains("card--ink"), rest: F + o.dz }; }));
   }
   function refit() { measure(); OBJS.forEach(function (o) { o.st = {}; o.on = null; }); REST = null; kick(); }
@@ -383,10 +411,10 @@
   /* ---------------------------------------------------------------- projection: transform and opacity only */
   function put(o, k, v) { if (o.st[k] !== v) { o.st[k] = v; o.el.style[k] = v; } }
   function project() {
-    var near = Math.round(nav.p), off = cam.z - near * S, lock = 1 - smooth(140, 900, Math.abs(off));
+    var near = Math.round(nav.p), off = cam.z - near * S, lock = 1 - smooth(140, 900, Math.abs(off)), calm = REDUCED ? 1 : 1 - smooth(2.5, 4.4, Math.abs(nav.v)), gl = html.classList.contains("is-gl");
     for (var i = 0; i < OBJS.length; i++) {
       var o = OBJS[i], rem = o.room * S - cam.z, a = 0, d = 0;
-      if (rem > -620 && rem < 1700) { d = o.z - cam.z; a = rem > 0 ? 1 - smooth(240, 1500, rem + o.dz * 1.4) : 1 - smooth(120, 520, -rem - o.dz * .5); }
+      if (rem > -620 && rem < 1700) { d = o.z - cam.z; a = rem > 0 ? 1 - smooth(240, 1500, rem + o.dz * 1.4) : 1 - smooth(120, 520, -rem - o.dz * .5); a *= calm; if (o.take && gl) a *= 1 - smooth(8, 130, Math.abs(rem)); }
       if (a < .012 || d < 120) { if (o.on !== false) { o.on = false; o.el.classList.remove("is-on", "is-live"); o.live = false; put(o, "opacity", "0"); } continue; }
       if (o.on !== true) { o.on = true; o.el.classList.add("is-on"); }
       var q = cam.f / F * (F + o.dz) / d, k = q - 1, px = cam.x * (1 - lock) * U * q, py = cam.y * (1 - lock) * U * q;
@@ -410,20 +438,17 @@
   }
 
   // On a phone the clearings follow the text up the screen, so words never sit on top of the drawing.
-  function pocketClear() { var y = window.scrollY, out = []; OBJS.forEach(function (o) { var t = o.top - y; if (t < H + 60 && t + o.oh > -60 && !o.card) out.push({ fixed: 1, x: W / 2, y: t + o.oh / 2, w: W + 80, h: o.oh }); }); FIELD.setClearings(out); }
+  function pocketClear() { var y = window.scrollY, out = []; OBJS.forEach(function (o) { var t = o.top - y; if (t < H + 60 && t + o.oh > -60 && !o.card) out.push({ fixed: 1, a: .7, x: W / 2, y: t + o.oh / 2, w: W + 80, h: o.oh }); }); FIELD.setClearings(out); }
 
   /* ---------------------------------------------------------------- atmosphere */
-  var TONE = { d: 0, p: 0, dark: null }, theme = $('meta[name="theme-color"]'), inkEl = $("#atmos-ink"), paperEl = $("#atmos-paper");
+  var TONE = { d: 0, p: 0, set: false }, theme = $('meta[name="theme-color"]');
   function toneAt() {
     var d = TV[0].d, p = TV[0].p; for (var j = 1; j < N; j++) { var m = MODE3D ? smooth(j - .74, j - .36, cam.z / S) : smooth(-H * .06, H * .06, SWITCH[j].at + window.scrollY - SWITCH[j].top); d += (TV[j].d - TV[j - 1].d) * m; p += (TV[j].p - TV[j - 1].p) * m; } return { d: clamp(d, 0, 1), p: clamp(p, 0, 1) };
   }
-  // The light follows the camera, but never faster than about one change a second, so a long run past alternating
-  // rooms doesn't strobe.
+  // A room's tone only shades the haze at the end of the corridor, and never faster than about one change a second.
   function tone(dt) {
-    var t = toneAt(), m = dt * 2.6, more = false; if (TONE.dark === null) { TONE.d = t.d; TONE.p = t.p; }
-    var dd = clamp(t.d - TONE.d, -m, m), dp = clamp(t.p - TONE.p, -m, m); TONE.d += dd; TONE.p += dp; if (Math.abs(t.d - TONE.d) > .002 || Math.abs(t.p - TONE.p) > .002) more = true;
-    var a = TONE.d.toFixed(3), b = (TONE.p * (1 - TONE.d)).toFixed(3); if (a !== TONE.a) { TONE.a = a; inkEl.style.opacity = a; } if (b !== TONE.b) { TONE.b = b; paperEl.style.opacity = b; }
-    var dark = MODE !== "flat" && TONE.d > .5; if (dark !== TONE.dark) { TONE.dark = dark; hudEl.dataset.tone = dark ? "dark" : "light"; if (theme) theme.content = dark ? "#111315" : "#e9ece8"; } return more;
+    var t = toneAt(), m = dt * 1.4; if (!TONE.set) { TONE.set = true; TONE.d = t.d; TONE.p = t.p; }
+    TONE.d += clamp(t.d - TONE.d, -m, m); TONE.p += clamp(t.p - TONE.p, -m, m); return MODE !== "flat" && (Math.abs(t.d - TONE.d) > .002 || Math.abs(t.p - TONE.p) > .002);
   }
 
   /* ---------------------------------------------------------------- gauge, focus ring, dock */
@@ -483,14 +508,14 @@
     }
     if (tone(dt)) more = true;
     if (MODE !== "flat") {
-      var P3 = MODE3D, st = { narrow: !P3, x: P3 ? cam.x * .8 : 0, y: P3 ? cam.y * .8 : 0, z: cam.z, f: P3 ? cam.f : F, u: P3 ? U : W / 900, cx: P3 ? CX : W / 2, cy: P3 ? CY : H * .47, wx: P3 ? 1 : .5, wy: P3 ? 1 : 1.25, dark: TONE.d, streak: REDUCED ? 0 : clamp(nav.v * (P3 ? 62 : 40), -620, 620), lock: P3 ? lock : 1, ret: P3 && !REDUCED ? smooth(.02, .16, Math.abs(nav.v)) * .9 : 0, split: P3 ? 1 - lock : 0 };
+      var P3 = MODE3D, st = { narrow: !P3, x: P3 ? cam.x * .8 : 0, y: P3 ? cam.y * .8 : 0, z: cam.z, f: P3 ? cam.f : F, u: P3 ? U : W / 900, cx: P3 ? CX : W / 2, cy: P3 ? CY : H * .47, wx: P3 ? 1 : .5, wy: P3 ? 1 : 1.25, deep: TONE.d, warm: TONE.p, rush: REDUCED ? 0 : smooth(.6, 5.6, Math.abs(nav.v)), moving: MOVING, streak: REDUCED ? 0 : clamp(nav.v * (P3 ? 62 : 40), -620, 620), lock: P3 ? lock : 1, ret: P3 && !REDUCED ? smooth(.02, .16, Math.abs(nav.v)) * .9 : 0, split: P3 ? 1 - lock : 0 };
       if (FIELD) { if (!P3) pocketClear(); if (FIELD.draw(st, dt)) more = true; if (MOVING && lastT) FIELD.pace(raw); } else if (NOGL) sketch(st);
     }
     hud(lock); if (more) requestAnimationFrame(loop); else running = false;
   }
-  // Without WebGL2 (or from a file:// URL, where modules can't load) the portals are still drawn, as plain lines.
+  // Without WebGL2 the portals are still drawn, as plain lines.
   function sketch(st) {
-    var cv = $("#field"), c = F2 || (F2 = cv.getContext("2d")); if (!c) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } c.clearRect(0, 0, W, H); c.strokeStyle = st.dark > .5 ? "#dfe4dd" : "#111315"; c.lineWidth = 1;
+    var cv = $("#field"), c = F2 || (F2 = cv.getContext("2d")); if (!c) return; cv.classList.add("is-on"); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } c.clearRect(0, 0, W, H); c.strokeStyle = "#a9d4ff"; c.lineWidth = 1;
     for (var k = 1; k < N; k++) { var d = roomZ(k) - 520 - st.z; if (d < 200 || d > 9000) continue; var s = st.f / d * st.u; c.globalAlpha = .3 * Math.exp(-d / 5200) * smooth(200, 700, d); c.strokeRect(st.cx - 2250 * st.wx * s, st.cy - 1240 * st.wy * s, 4500 * st.wx * s, 2480 * st.wy * s); }
   }
 
@@ -498,7 +523,7 @@
   function setMode(m, keep) {
     var room = curRoom < 0 ? 0 : curRoom; if (ACT >= 0 && ROOMS[ACT].bench) ROOMS[ACT].bench.leave(); ACT = -1;
     MODE = m; MODE3D = m === "3d"; html.classList.toggle("is-3d", MODE3D); html.classList.toggle("is-pocket", m === "pocket"); html.classList.toggle("is-flat", m === "flat"); html.classList.remove("is-moving");
-    OBJS.forEach(function (o) { o.el.style.transform = o.el.style.opacity = ""; o.el.classList.remove("is-on", "is-live"); o.on = o.live = null; o.st = {}; }); REST = null; TONE.dark = null; hud.f = null;
+    OBJS.forEach(function (o) { o.el.style.transform = o.el.style.opacity = ""; o.el.classList.remove("is-on", "is-live"); o.on = o.live = null; o.st = {}; }); REST = null; TONE.set = false; hud.f = null; hudEl.dataset.tone = m === "flat" ? "light" : "dark"; if (theme) theme.content = m === "flat" ? "#e9ece8" : "#0a0f15"; glOn();
     measure(); viewButtons(); observe(); reelVis = false; if (keep) goRoom(room, true); if (MODE3D) syncScroll(); curRoom = -1; kick();
   }
   $$("#mseg [data-mv]").forEach(function (b) { b.addEventListener("click", function () { var flat = b.dataset.mv === "flat", m = flat ? "flat" : WIDE.matches ? "3d" : "pocket"; setPref(WIDE.matches ? "sn4-view" : "sn4-mview", flat ? "flat" : "space"); sfx("tap"); if (m !== MODE) setMode(m, true); }); });
@@ -535,18 +560,25 @@
   $("#avail").addEventListener("click", function () { sfx("tap"); goRoom(RM.contact); });
 
   /* ---------------------------------------------------------------- WebGL corridor */
-  function labels() { var c = getComputedStyle(document.body); FIELD.build(ROOMS.map(function (r) { return { label: T(r.name), motif: r.motif }; })); FIELD.drawLabels({ sans: c.fontFamily, mono: '"IBM Plex Mono", monospace' }); }
+  function labels() { var c = getComputedStyle(document.body); FIELD.build(ROOMS.map(function (r) { return { label: T(r.name), motif: r.motif, count: r.count }; })); FIELD.drawLabels({ sans: c.fontFamily, mono: '"IBM Plex Mono", monospace' }); plates(); }
+  // The entry's layers belong to WebGL from the start, so the plain version never flashes up first.
+  function glOn() { html.classList.toggle("is-gl", !!(FIELD && FIELD.take && MODE === "3d")); }
   function initField() {
-    if (FIELD || F2) return; if (!window.SNField) { NOGL = true; kick(); return; }
-    try { FIELD = window.SNField.create($("#field"), { F: F, S: S, roomZ: roomZ, waveform: MEDIA.waveform, kick: kick }); } catch (e) { FIELD = null; }
-    if (!FIELD) { NOGL = true; kick(); return; } labels(); var r = roomOfProject("dual-rag"); if (r > 0) FIELD.constellation(r, 531, 72); FIELD.resize(W, H); plates(); if (FIELD.warmCompile) FIELD.warmCompile(); if (r > 0 && ROOMS[r].bench.relink) ROOMS[r].bench.relink(); SN.stage = { field: FIELD, nav: nav, cam: cam }; kick();
+    if (window.SNField) try {
+      FIELD = window.SNField.create($("#field"), { F: F, S: S, roomZ: roomZ, waveform: MEDIA.waveform, reel: location.protocol === "file:" ? null : MEDIA.reel, reduced: REDUCED, figures: FIGS.map(function (x) { return x.f.value; }), verdicts: SN.samples.guard.cases.map(function (c) { return c[1]; }), kick: kick,
+        ready: function () { $("#field").classList.add("is-on"); glOn(); if (MODE3D) refit(); }, fail: function () { FIELD = null; NOGL = true; glOn(); kick(); } });
+    } catch (e) { FIELD = null; }
+    if (!FIELD) { NOGL = true; kick(); return; }
+    glOn(); labels(); var r = ROOMS.findIndex(function (x) { return x.motif === "points"; }); if (r > 0) FIELD.constellation(r, ROOMS[r].count || 531, 72);
+    FIELD.resize(W, H); if (reelPlace) reelPlace(); FIELD.start(); if (r > 0 && ROOMS[r].bench && ROOMS[r].bench.relink) ROOMS[r].bench.relink(); SN.stage = { field: FIELD, nav: nav, cam: cam };
+    [["uMural", MEDIA.strip], ["", MEDIA.poster]].forEach(function (m) { if (!m[1]) return; var im = new Image(); im.onload = function () { if (!FIELD) return; if (m[0]) FIELD.image(m[0], im); else if (FIELD.take) FIELD.take.poster(im); kick(); }; im.src = SN.resolve(m[1]); });
   }
 
   /* ---------------------------------------------------------------- boot */
   setLang(lang, false); setMode(wantMode(), false); seenW = window.innerWidth;
   if (MODE3D && !location.hash && window.scrollY > 40) { nav.p = nav.t = nav.s = clamp(Math.round(window.scrollY / SCROLL), 0, LAST); cam.z = track(nav.p); }
-  visit(); TONE.dark = null; remember.on = true; kick();
-  if (window.SNField) initField(); else { window.addEventListener("snfield", initField, { once: true }); if (document.readyState === "complete") initField(); else window.addEventListener("load", initField, { once: true }); }
+  visit(); TONE.set = false; remember.on = true; kick();
+  initField();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { refit(); if (FIELD) labels(); });
   if (/[?&]perf\b/.test(location.search)) { var s = document.createElement("script"); s.src = "perf.js"; document.body.appendChild(s); }
 })();

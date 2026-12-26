@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sun Ning: AI-native full-stack and 60fps visual engineering</title>
 <meta name="description" content="Walk through six projects by Sun Ning 孙柠: a frame-accurate motion engine, a live teaching platform, a voice lab, guarded agents, dual-index retrieval and a meal picker. Every room has a bench you can use.">
-<meta name="theme-color" content="#e9ece8">
+<meta name="theme-color" content="#0a0f15">
 <meta property="og:title" content="Sun Ning 孙柠: AI-native full-stack and 60fps visual engineering">
 <meta property="og:description" content="Six projects in one corridor. Every room has a bench you can use.">
 <meta property="og:image" content="https://sunning.dev/media/social-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A corridor of project rooms receding into mist, with the name Sun Ning in front.">
+<meta property="og:image:alt" content="Sun Ning’s portfolio: a motion reel taken apart into code, outlines, picture and sound, in front of a dark corridor of project rooms.">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://sunning.dev/">
 <meta property="og:type" content="website">
@@ -19,17 +19,16 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111315'/%3E%3Crect x='7' y='7' width='18' height='18' fill='none' stroke='%23D4FF3A' stroke-width='2'/%3E%3Crect x='12' y='12' width='8' height='8' fill='%23D4FF3A'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"./arsenal/vendor/three/build/three.module.js","three/addons/":"./arsenal/vendor/three/jsm/"}}</script>
 <!-- profile:start -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfilePage","url":"https://sunning.dev/","mainEntity":{"@type":"Person","@id":"https://sunning.dev/#author","name":"Sun Ning","alternateName":"孙柠","url":"https://sunning.dev/","jobTitle":"AI-native full-stack · 60fps visual engineering","sameAs":["https://github.com/Gilgameshwang","https://www.linkedin.com/in/ning-sun-b05a90454"]},"hasPart":[{"@type":"CreativeWork","name":"Programmatic Motion & Voice-Sync Engine","alternateName":"60fps 代码化音视频引擎","url":"https://sunning.dev/#work/motion-engine","creator":{"@id":"https://sunning.dev/#author"},"description":"A parametric motion component library built on Remotion: motion blur, spring-timed rhythm and a kit of standard camera moves. A cloud speech pipeline aligns voiceover phrasing to the timeline at millisecond resolution. One source renders to 16:9, 1:1 and 9:16, and the engine powers my own AI and tech videos.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Practice & Feedback Platform","alternateName":"课后听评平台","url":"https://sunning.dev/#work/voice-edu-platform","creator":{"@id":"https://sunning.dev/#author"},"description":"A teaching studio needed to hear practice between lessons. I built three surfaces that share one record: the studio’s brand site, a WeChat Mini Program where students submit takes, and a grading console for teachers. All three are live in production over HTTPS. Each grade is bound to one take, so a new submission never hides the feedback on the last one.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Mandarin Prosody for Synthetic Voice","alternateName":"普通话韵律 × 合成语音","url":"https://sunning.dev/#work/voice-lab","creator":{"@id":"https://sunning.dev/#author"},"description":"Directing cloud text-to-speech with a markup sheet instead of hoping for a good take. Each phrase gets a duration and a pause in milliseconds, a pitch shift and a stress mark, so one choice changes at a time and the difference can be heard.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Agent Guardrails & Roaming Workspace","alternateName":"智能体护栏与工作区漫游","url":"https://sunning.dev/#work/resilient-ops","creator":{"@id":"https://sunning.dev/#author"},"description":"Three safeguards around an AI development workspace. A deterministic policy gate checks every agent command against fixed rules, with 34 of 34 checks passing. A circuit breaker cuts cloud spending off at a cap, and I drilled it to confirm it trips. The workspace itself roams between computers through restic, encrypted with AES-256.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Dual-Index Personal RAG","alternateName":"双库分离个人 RAG","url":"https://sunning.dev/#work/dual-rag","creator":{"@id":"https://sunning.dev/#author"},"description":"My own AI writing knowledge base, split into two physically separate indexes. One holds my writing style, built from revision history. The other holds 531 passages of fact, embedded with BGE-M3. They are searched separately, so an old draft can lend its phrasing without its outdated facts.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Campus Meal Picker","alternateName":"校园减脂选餐","url":"https://sunning.dev/#work/campus-meal","creator":{"@id":"https://sunning.dev/#author"},"description":"A lightweight web app I built to choose canteen meals during a fat-loss phase. It shipped, went through seven deploys in one week, and taught me that a tool used at a counter has to answer in one step.","inLanguage":["en","zh-Hans"]}]}</script>
 <!-- profile:end -->
 </head>
 <body>
 <a class="skip" id="skip" href="#world">Skip to content</a>
-<div class="atmos" aria-hidden="true"><i id="atmos-paper"></i><i id="atmos-ink"></i></div>
+<div class="atmos" aria-hidden="true"></div>
 <canvas class="field" id="field" aria-hidden="true"></canvas>
 
-<div id="hud" data-tone="light">
+<div id="hud" data-tone="dark">
   <header class="top">
     <a class="mark" id="mark" href="./"><span class="mark__sq" aria-hidden="true"><i></i></span><b id="mark-n">Sun Ning</b><span class="mark__alt" id="mark-a">孙柠</span></a>
     <button type="button" class="avail"><i aria-hidden="true"></i><span id="avail">Open for projects</span></button>
@@ -97,7 +96,8 @@
 <script src="data/samples.js"></script>
 <script src="benches.js"></script>
 <script src="loupe.js"></script>
+<script src="take.js"></script>
+<script src="field.js"></script>
 <script src="app.js"></script>
-<script type="module" src="field.js"></script>
 </body>
 </html>

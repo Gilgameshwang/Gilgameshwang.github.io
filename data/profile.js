@@ -17,7 +17,9 @@
  *     room.headline  the sentence on the wall, "{…}" keeps words together (falls back to title)
  *     room.tone      "mist" | "paper" | "ink"                         (falls back to paper)
  *     room.side      "right" | "left": which side the bench hangs on  (falls back to right)
- *     room.motif     structure along the corridor: frames | sheets | wave | posts | steps | ticks
+ *     room.motif     what the room's portal and walls are built from. Counted ones read the first number in
+ *                    `facts`: tests (a lamp per test) | checks (a gate per check) | steps (a step per deploy) |
+ *                    points (a point per passage). Others: film | wave | figures | formats | frames | none
  *     bench          an id registered in benches.js; without one the room shows a proof sheet
  *                    built from facts, features and media
  *   Then run `node scripts/portfolio.mjs` to refresh the HTML fallback, JSON-LD and llms.txt.
@@ -123,7 +125,7 @@
         room: {
           name: { en: "Motion engine", zh: "视频引擎" },
           headline: { en: "Video, {written as code.}", zh: "{用代码写出来的视频。}" },
-          tone: "ink", side: "right", motif: "frames"
+          tone: "ink", side: "right", motif: "film"
         },
         title: { en: "Programmatic Motion & Voice-Sync Engine", zh: "60fps 代码化音视频引擎" },
         short: { en: "One source, three formats, 60fps", zh: "一份源文件，三种画幅，60fps" },
@@ -171,6 +173,8 @@
         media: {
           video: "media/motion-reel.mp4",
           poster: "media/motion-reel-poster.jpg",
+          // The whole reel in one picture: 1,080 columns, one per frame, taken at 22% (top) and 50% (bottom) of the width.
+          strip: "media/reel-slitscan.webp",
           // The same 18 seconds, 1280×720 at 30fps with every frame a keyframe, so a drag seeks instantly.
           scrub: { src: "arsenal/video/motion-reel-scrub.mp4", fps: 30, frames: 540 },
           // Normalised RMS of 152 equal windows from this reel's first audio channel.
@@ -197,7 +201,7 @@
         room: {
           name: { en: "Client platform", zh: "客户项目" },
           headline: { en: "Every grade {stays with its take.}", zh: "{每条评语，}{都跟着那一次练习。}" },
-          tone: "paper", side: "left", motif: "sheets"
+          tone: "paper", side: "left", motif: "tests"
         },
         title: { en: "Practice & Feedback Platform", zh: "课后听评平台" },
         short: { en: "Brand site, Mini Program and grading console, live", zh: "官网、小程序、听评后台，已上线" },
@@ -279,7 +283,7 @@
         room: {
           name: { en: "Agent guardrails", zh: "智能体护栏" },
           headline: { en: "Same command, {same verdict.}", zh: "{同一条命令，}{永远同一个判定。}" },
-          tone: "ink", side: "right", motif: "posts"
+          tone: "ink", side: "right", motif: "checks"
         },
         title: { en: "Agent Guardrails & Roaming Workspace", zh: "智能体护栏与工作区漫游" },
         short: { en: "Policy gate, spend breaker, encrypted sync", zh: "策略门禁、支出熔断、加密漫游" },
@@ -317,7 +321,7 @@
           name: { en: "Dual-index RAG", zh: "双库检索" },
           headline: { en: "Style and facts, {kept apart.}", zh: "{文风和事实，}{分开存放。}" },
           note: { en: "Each point behind this bench is one of them.", zh: "工作台后面的每一个点，就是其中一段。" },
-          tone: "ink", side: "right", motif: "none"
+          tone: "ink", side: "right", motif: "points"
         },
         title: { en: "Dual-Index Personal RAG", zh: "双库分离个人 RAG" },
         short: { en: "Writing style and facts in separate indexes", zh: "文风与事实分库的 AI 写作" },

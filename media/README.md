@@ -4,6 +4,7 @@
 |---|---|---|
 | `motion-reel.mp4` | `motion-engine` → `media.video` in `data/profile.js` | 1920×1080, 60 fps, 1,080 frames |
 | `motion-reel-poster.jpg` | `motion-engine` → `media.poster` | First frame shown while the reel loads |
+| `reel-slitscan.webp` | `motion-engine` → `media.strip` | The reel as one image: one pixel column per frame, 1,080 wide. Top half is the column at 22% of the width, bottom half the one at 50%. Rebuild it if the reel changes. |
 | `social-preview.png` | `og:image` in `index.html` | 1200×630 capture of the entry room |
 | `builder.png` | Earlier homepage | Not linked |
 
