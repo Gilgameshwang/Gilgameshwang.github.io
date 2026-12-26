@@ -10,7 +10,7 @@ import pathlib, sys
 from fontTools import subset
 
 root = pathlib.Path(__file__).resolve().parent.parent
-files = ["index.html", "resume.html", "app.js", "benches.js", "field.js", "loupe.js", "data/profile.js", "data/samples.js"]
+files = ["index.html", "resume.html", "app.js", "benches.js", "field.js", "loupe.js", "shader-window/card.js", "shader-window/scene.js", "data/profile.js", "data/samples.js"]
 used = {c for f in files for c in (root / f).read_text("utf8") if 0x2E80 <= ord(c) <= 0x9FFF or 0xFF00 <= ord(c) <= 0xFFEF}
 out = root / "assets/fonts/noto-sans-sc"
 out.mkdir(parents=True, exist_ok=True)

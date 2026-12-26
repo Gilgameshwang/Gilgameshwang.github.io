@@ -30,6 +30,20 @@ function local(file){
   assert(path.startsWith(root+sep)&&existsSync(path),'Missing local asset '+file);
 }
 const benches=[...read('benches.js').matchAll(/^  B\.(\w+) = function/gm)].map(m=>m[1]);
+// The shader window draws whatever a project asks for here. A typo would only show up as an empty drawing.
+const pigments=[.../export const PIGMENTS = \{([\s\S]*?)\n\};/.exec(read('shader-window/scene.js'))[1].matchAll(/(\w+): \[/g)].map(m=>m[1]);
+function drawing(p){
+  const w=p.window,at=p.id+'.window';if(!w)return;
+  assert(['video','image','graph','specimen'].includes(w.kind),at+' has an unknown kind: '+w.kind);
+  if(w.kind==='video'){assert(w.poster,at+' needs a poster');local(w.poster)}
+  if(w.kind==='image'){assert(w.src,at+' needs a src');local(w.src)}
+  if(w.kind==='graph'){
+    const nodes=new Set();
+    assert(w.nodes?.length>1,at+' needs at least two nodes');
+    for(const n of w.nodes){assert(n.id&&!nodes.has(n.id),at+' has a missing or duplicate node id');nodes.add(n.id);both(n.label,at+'.'+n.id);if(n.pigment)assert(pigments.includes(n.pigment),at+'.'+n.id+' uses an unknown pigment: '+n.pigment);if(n.fact!=null)assert(p.facts?.[n.fact],at+'.'+n.id+' points at a missing fact')}
+    for(const [a,b] of w.links||[])assert(nodes.has(a)&&nodes.has(b),at+' links an unknown node: '+a+' to '+b);
+  }
+}
 assert(list.length>0);
 for(const p of list){
   assert(/^[a-z0-9-]+$/.test(p.id)&&!ids.has(p.id),'Invalid or duplicate project id '+p.id);ids.add(p.id);
@@ -37,10 +51,11 @@ for(const p of list){
   if(p.bench)assert(benches.includes(p.bench),p.id+' asks for an unknown bench: '+p.bench);
   if(p.room?.tone)assert(['mist','paper','ink'].includes(p.room.tone),p.id+' room tone must be mist, paper or ink');
   for(const f of p.facts||[]){both(f.label,p.id+'.facts');if(f.fig){assert(!figs.has(f.fig),'Two facts use fig '+f.fig);figs.add(f.fig);both(f.means,p.id+'.facts.means');}}
+  drawing(p);
   for(const l of p.links||[])assert.equal(new URL(l.href).protocol,'https:');
 }
 const reel=SN.project('motion-engine').media;
-for(const f of ['app.js','benches.js','field.js','loupe.js','style.css','gallery.html','resume.html','arsenal/vendor/three/build/three.module.js','arsenal/sfx/detent-click.mp3','arsenal/sfx/focus-lock.mp3','arsenal/sfx/paper-settle.mp3','arsenal/sfx/switch-tap.mp3',reel.video,reel.poster,reel.scrub.src,'media/social-preview.png'])local(f);
+for(const f of ['app.js','benches.js','field.js','loupe.js','perf.js','shader-window/card.js','shader-window/engine.js','shader-window/scene.js','shader-window/glsl.js','media/window-still.jpg','style.css','gallery.html','resume.html','arsenal/vendor/three/build/three.module.js','arsenal/sfx/detent-click.mp3','arsenal/sfx/focus-lock.mp3','arsenal/sfx/paper-settle.mp3','arsenal/sfx/switch-tap.mp3',reel.video,reel.poster,reel.scrub.src,'media/social-preview.png'])local(f);
 for(const match of read('resume.html').matchAll(/#work\/([a-z0-9-]+)/g))assert(ids.has(match[1]),'Broken résumé link '+match[1]);
 const person={'@type':'Person','@id':base+'#author',name:'Sun Ning',alternateName:'孙柠',url:base,jobTitle:SN.person.role.en,sameAs:SN.links.map(l=>l.href)};
 const schema={'@context':'https://schema.org','@type':'ProfilePage',url:base,mainEntity:person,

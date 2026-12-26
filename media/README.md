@@ -4,6 +4,7 @@
 |---|---|---|
 | `motion-reel.mp4` | `motion-engine` → `media.video` in `data/profile.js` | 1920×1080, 60 fps, 1,080 frames |
 | `motion-reel-poster.jpg` | `motion-engine` → `media.poster` | First frame shown while the reel loads |
+| `window-still.jpg` | `shader-window/card.js` | 1280×720. The finished painting, for browsers without WebGL2 |
 | `social-preview.png` | `og:image` in `index.html` | 1200×630 capture of the entry room |
 | `builder.png` | Earlier homepage | Not linked |
 

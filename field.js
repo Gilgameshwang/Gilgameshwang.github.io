@@ -13,7 +13,7 @@ const NEAR = 90;
 const COMMON = /* glsl */`
 precision highp float;
 uniform vec2 uRes, uC, uWorld;
-uniform float uU, uF, uFoc, uDark, uPx;
+uniform float uU, uF, uF0, uFoc, uDark, uPx;
 uniform vec3 uCam;
 vec3 project(vec3 w) {
   float d = w.z - uCam.z;
@@ -23,6 +23,61 @@ vec4 toClip(vec2 px) { return vec4(px / uRes * vec2(2., -2.) + vec2(-1., 1.), 0.
 float coc(float d) { return abs(d - uFoc) / max(d, 120.); }
 float fog(float d) { return smoothstep(${NEAR}., 430., d) * exp(-pow(max(d - 700., 0.) / 5000., 1.45)); }
 `;
+
+/* The air in the corridor, worked out per pixel from the same projection as everything else. It is all soft light, so
+   it is computed on a sheet a third of the size and laid under the drawing (HAZE). Only the lamp tubes themselves are
+   sharp, and those are ten thin quads (LAMP). Each portal carries a lamp in its lintel. The light falls through the frame as a curtain with rays in it, pools on
+   the floor, washes the walls and comes back as a reflection. The lamps fade slower than the drawing does, so the
+   rooms ahead show as beacons before their frames can be read. There is no ray march: five portals, five terms. */
+const AIR_V = COMMON + /* glsl */`
+in vec2 position; out vec2 vPx;
+void main() { vec2 n = vec2(position.x * 2. - 1., position.y); vPx = (n * vec2(.5, -.5) + .5) * uRes; gl_Position = vec4(n, 0., 1.); }`;
+const AIR_F = COMMON + /* glsl */`
+in vec2 vPx; out vec4 o; uniform float uNight, uLast, uStep;
+void main() {
+  vec2 v = (vPx - uC) / (uF * uU), B = vec2(2250., 1240.) * uWorld, sg = vec2(v.x < 0. ? -1. : 1., v.y < 0. ? -1. : 1.);
+  vec2 dd = (sg * B - uCam.xy) / (sg * max(abs(v), 1e-4)); float dw = min(dd.x, dd.y); bool side = dd.x < dd.y, ground = !side && sg.y > 0.;
+  vec3 hit = vec3(uCam.xy + v * dw, uCam.z + dw); float far = 1. - exp(-dw / 4200.);
+  vec3 cool = mix(vec3(.42, .74, .92), vec3(.40, .62, .98), uNight), L = cool * far * far * .085; float lamp = 0.;
+  float k0 = max(1., ceil((uCam.z + 100. - uF0 + 520.) / uStep));
+  for (int i = 0; i < 5; i++) {
+    float k = k0 + float(i); if (k > uLast + .5) break;
+    float z = uF0 + k * uStep - 445., d = z - uCam.z, near = smoothstep(90., 1100., d), fade = near * exp(-d / 6500.);
+    vec2 p = uCam.xy + v * d; float up = 1.;
+    if (d > dw) { up = ground ? .30 * exp(-(p.y - B.y) / (B.y * 1.5)) : 0.; p.y = 2. * B.y - p.y; }       // past the floor: the reflection
+    float h = clamp((p.y + B.y) / (2. * B.y), 0., 1.), x = abs(p.x) / B.x, a = p.x / (h + .22) / uWorld.x;
+    float rays = .50 + .30 * sin(a * .0034 + k * 2.1) + .20 * sin(a * .0081 - k * 1.3), wide = mix(.62, 1.02, h);
+    L += cool * up * fade * (1. - smoothstep(wide * .45, wide, x)) * exp(-h * 2.1) * rays * .30;
+    float px = uF / max(d, 1.) * uU, q = length(vec2(max(abs(p.x) - 1350. * uWorld.x, 0.), abs(p.y + B.y - 26.)) * px);
+    lamp += smoothstep(120., 700., d) * exp(-d / 11000.) * up * (exp(-q * .055) * .17 + exp(-q * .016) * .05);
+    float g = (hit.z - z) / 560., w = exp(-dw / 6000.) * near;
+    if (ground) L += cool * exp(-g * g) * (1. - smoothstep(.25, 1., abs(hit.x) / B.x)) * w * .20;
+    else if (side) L += cool * exp(-g * g * 2.2) * exp(-(hit.y + B.y) / B.y * 1.1) * w * .16;
+  }
+    float close = 1. - far, dim = close * (side ? .42 : ground ? .30 : .46);                                  // walls near the camera fall into shade
+  vec4 night = vec4(L + vec3(.80, .95, 1.) * lamp, dim);
+  float s = (side ? .13 : ground ? .06 : .10) * (.35 + .65 * close); vec3 soft = vec3(.26, .42, .54);
+  vec4 day = vec4(soft * s + L * .55 + vec3(1.) * lamp * .5, s);
+  o = mix(day, night, uDark);
+}`;
+const HAZE_F = COMMON + /* glsl */`
+in vec2 vPx; out vec4 o; uniform sampler2D uGlow;
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+void main() { vec4 c = texture(uGlow, clamp(vec2(vPx.x, uRes.y - vPx.y) / uRes, 0., 1.)); o = vec4(c.rgb + (hash(gl_FragCoord.xy) - .5) / 255., clamp(c.a, 0., 1.)); }`;
+const LAMP_V = COMMON + /* glsl */`
+in vec2 position; in vec2 aK; // how many portals ahead, 1 for its reflection in the floor
+uniform float uLast, uStep; out vec2 vE; flat out vec3 vL;
+void main() {
+  float k = max(1., ceil((uCam.z + 100. - uF0 + 520.) / uStep)) + aK.x, d = uF0 + k * uStep - 445. - uCam.z, B = 1240. * uWorld.y, y = aK.y > .5 ? 3. * B - 26. : 26. - B, s = uF / max(d, 1.) * uU;
+  float glow = smoothstep(120., 700., d) * exp(-d / 11000.) * (aK.y > .5 ? .08 : 1.); vL = vec3(1350. * uWorld.x * s, 90. * uWorld.x * s, glow);
+  vE = vec2((position.x * 2. - 1.) * (vL.x + 7.), position.y * 7.); gl_Position = k > uLast + .5 || glow < .004 ? vec4(2., 2., 0., 1.) : toClip(uC + (vec2(0., y) - uCam.xy) * s + vE);
+}`;
+const LAMP_F = COMMON + /* glsl */`
+in vec2 vE; flat in vec3 vL; out vec4 o;
+void main() {
+  vec2 e = vec2(max(abs(vE.x) - vL.x, 0.), vE.y); float q = dot(e, e), lamp = vL.z * exp(-q / 5.) * .85, mark = vL.z * exp(-max(length(vec2(max(abs(vE.x) - vL.y, 0.), vE.y)) - 1.4, 0.) * .9);
+  o = mix(vec4(vec3(lamp * .5) + vec3(0., .42, .35) * mark * .5, min(mark, 1.) * .5), vec4(vec3(.80, .95, 1.) * lamp * (1. - .7 * clamp(mark, 0., 1.)) + vec3(.831, 1., .227) * mark * .9, 0.), uDark);
+}`;
 
 const LINE_V = COMMON + /* glsl */`
 in vec2 position; in vec3 aA, aB; in vec4 aS; // width px, alpha, accent, space (0 world, 1 screen, 2 world to screen)
@@ -53,7 +108,7 @@ precision highp float;
 uniform float uDark; in float vX, vHalf, vSoft, vA, vK; out vec4 o;
 void main() {
   float a = vA * (1. - smoothstep(vHalf - vSoft, vHalf + vSoft, abs(vX)));
-  vec3 ink = mix(vec3(.067, .075, .082), vec3(.886, .902, .878), uDark), acc = mix(vec3(0., .467, .373), vec3(.831, 1., .227), uDark);
+  vec3 ink = mix(vec3(.05, .11, .16), vec3(.74, .88, .95), uDark), acc = mix(vec3(0., .42, .36), vec3(.831, 1., .227), uDark);
   o = vec4(mix(ink, acc, vK) * a, a);
 }`;
 
@@ -81,7 +136,7 @@ void main() {
   // out-of-focus grains carry a brighter rim, the way a real aperture draws them
   a *= mix(1., mix(.62, 1.3, smoothstep(.55, .96, q / vR)), smoothstep(2.5, 7., vR));
   a *= vA * mix(.62, .85, uDark);
-  vec3 c = mix(vec3(.067, .075, .082), vec3(.90, .93, .87), uDark);
+  vec3 c = mix(vec3(.05, .11, .16), vec3(.78, .92, 1.), uDark);
   o = vec4(c * a, a * mix(1., .55, uDark));
 }`;
 
@@ -106,10 +161,10 @@ void main() {
   vec2 q = abs(vP) - vH; float sd = length(max(q, 0.)) + min(max(q.x, q.y), 0.);
   float a = vA * (1. - smoothstep(-vB, vB, sd));
   vec3 c;
-  if (vK < .5) c = mix(vec3(.985, .988, .98), vec3(.56, .59, .57), uDark);
-  else if (vK < 1.5) c = mix(vec3(.13, .145, .155), vec3(.2, .225, .235), uDark);
-  else if (vK < 2.5) { c = mix(vec3(.955, .965, .95), vec3(.055, .075, .075), uDark); a *= .55 + .45 * smoothstep(-1., 1., vP.y / vH.y); }
-  else { c = mix(vec3(1.), vec3(.32, .39, .36), uDark); a *= .30 + .34 * smoothstep(1., -1., vP.y / vH.y); }
+  if (vK < .5) c = mix(vec3(.975, .988, .995), vec3(.50, .60, .66), uDark);
+  else if (vK < 1.5) c = mix(vec3(.10, .15, .19), vec3(.12, .20, .26), uDark);
+  else if (vK < 2.5) { c = mix(vec3(.93, .96, .975), vec3(.035, .085, .125), uDark); a *= .55 + .45 * smoothstep(-1., 1., vP.y / vH.y); }
+  else { c = mix(vec3(1.), vec3(.20, .36, .46), uDark); a *= .30 + .34 * smoothstep(1., -1., vP.y / vH.y); }
   o = vec4(c * a, a);
 }`;
 
@@ -147,7 +202,7 @@ precision highp float;
 uniform sampler2D uMap; uniform float uDark; in vec2 vT; in float vA, vK; out vec4 o;
 void main() {
   float a = texture(uMap, vT).a * vA;
-  vec3 ink = mix(vec3(.067, .075, .082), vec3(.93, .945, .92), uDark), acc = mix(vec3(0., .42, .335), vec3(.831, 1., .227), uDark);
+  vec3 ink = mix(vec3(.05, .11, .16), vec3(.86, .95, .99), uDark), acc = mix(vec3(0., .42, .335), vec3(.831, 1., .227), uDark);
   o = vec4(mix(ink, acc, vK) * a, a);
 }`;
 
@@ -191,8 +246,8 @@ function create(canvas, cfg) {
   const gl = renderer.getContext(), scene = new THREE.Scene(), eye = new THREE.Camera();
   const U = {
     uRes: { value: new THREE.Vector2(1, 1) }, uC: { value: new THREE.Vector2() }, uWorld: { value: new THREE.Vector2(1, 1) },
-    uU: { value: 1 }, uF: { value: F }, uFoc: { value: F }, uDark: { value: 0 }, uPx: { value: 1 }, uCam: { value: new THREE.Vector3() },
-    uStreak: { value: 0 }, uMix: { value: 0 }, uHit: { value: 0 }, uMap: { value: null }
+    uU: { value: 1 }, uF: { value: F }, uF0: { value: F }, uStep: { value: S }, uLast: { value: 1 }, uNight: { value: 0 }, uFoc: { value: F }, uDark: { value: 0 }, uPx: { value: 1 }, uCam: { value: new THREE.Vector3() },
+    uStreak: { value: 0 }, uMix: { value: 0 }, uHit: { value: 0 }, uMap: { value: null }, uGlow: { value: null }
   };
   const quad = new Float32Array([0, -1, 1, -1, 0, 1, 1, 1]);
   function material(v, f) {
@@ -217,6 +272,12 @@ function create(canvas, cfg) {
     };
     return m;
   }
+  const haze = layer(-1, AIR_V, HAZE_F, []); haze.geometry.instanceCount = 1;
+  const lamps = layer(-.5, LAMP_V, LAMP_F, [["aK", 2]]); lamps.fill([0, 1, 2, 3, 4].flatMap((k) => [[k, 0], [k, 1]]));
+  const sky = new THREE.Scene(), air = layer(0, AIR_V, AIR_F, []); air.geometry.instanceCount = 1; air.material.blending = THREE.NoBlending; sky.add(air);
+  const half = renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float");
+  const glow = new THREE.WebGLRenderTarget(4, 4, { type: half ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false, stencilBuffer: false, generateMipmaps: false }); U.uGlow.value = glow.texture;
+  function render() { renderer.setRenderTarget(glow); renderer.render(sky, eye); renderer.setRenderTarget(null); renderer.render(scene, eye); }
   const LINE_A = [["aA", 3], ["aB", 3], ["aS", 4]];
   const plates = layer(0, PLATE_V, PLATE_F, [["aP", 3], ["aS", 4]]);
   const lines = layer(1, LINE_V, LINE_F, LINE_A);
@@ -243,7 +304,7 @@ function create(canvas, cfg) {
   };
   let ROOMS = [];
   function build(rooms) {
-    ROOMS = rooms;
+    ROOMS = rooms; U.uLast.value = rooms.length - 1;
     const out = [], end = roomZ(rooms.length - 1) + 5200;
     // floor and ceiling rails, cut into short runs so fog is right along their whole length
     for (let z = -800; z < end; z += 400) {
@@ -346,7 +407,7 @@ function create(canvas, cfg) {
     w = W; h = H;
     const dpr = Math.min(2, window.devicePixelRatio || 1), cap = Math.sqrt(5.2e6 / Math.max(1, W * H * dpr * dpr));
     const q = dpr * Math.min(1, cap) * scale;
-    renderer.setDrawingBufferSize(W, H, q); U.uPx.value = 1 / q;
+    renderer.setDrawingBufferSize(W, H, q); U.uPx.value = 1 / q; const part = W < 900 ? 2 : 3; glow.setSize(Math.ceil(W / part), Math.ceil(H / part));
   }
   // If a GPU can't hold the frame while the camera moves, trade canvas resolution. The cards are never touched.
   function pace(ms) {
@@ -355,7 +416,7 @@ function create(canvas, cfg) {
     if (slow > 16 && scale > .5) { scale = scale > .8 ? .75 : .5; slow = 0; resize(w, h); }
   }
   function draw(st, dt) {
-    U.uRes.value.set(w, h); U.uC.value.set(st.cx, st.cy); U.uWorld.value.set(st.wx, st.wy); U.uU.value = st.u; U.uF.value = st.f; U.uDark.value = st.dark;
+    U.uRes.value.set(w, h); U.uC.value.set(st.cx, st.cy); U.uWorld.value.set(st.wx, st.wy); U.uU.value = st.u; U.uF.value = st.f; U.uDark.value = st.dark; U.uNight.value = st.night || 0;
     U.uCam.value.set(st.x, st.y, st.z); U.uStreak.value = st.streak;
     const near = Math.abs(st.z - (R.z - F)) < S * 1.5; rag.visible = edges.visible = near && R.pts.length > 0;
     labels.visible = !st.narrow && labels.geometry.instanceCount > 0;
@@ -369,7 +430,7 @@ function create(canvas, cfg) {
     }
     if (st.ret > .01) reticle(out, st);
     if (out.length || live.visible) live.fill(out);
-    renderer.render(scene, eye);
+    render();
     return busy;
   }
   // Rangefinder ticks: they part while the camera is off the focal plane and close as it locks on.
@@ -384,14 +445,14 @@ function create(canvas, cfg) {
   let lost = false;
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; });
   canvas.addEventListener("webglcontextrestored", () => { lost = false; map.needsUpdate = true; if (cfg.kick) cfg.kick(); });
-  function warmCompile() {
-    const prev = [rag.visible, edges.visible, live.visible, labels.visible];
-    rag.visible = edges.visible = live.visible = labels.visible = true;
-    renderer.compile(scene, eye);
-    [rag.visible, edges.visible, live.visible, labels.visible] = prev;
+  // Links every program without holding up the page, then draws each layer once into one pixel. Some drivers only
+  // finish a program on its first draw, and that must not happen while someone is scrolling.
+  async function compile() {
+    const all = scene.children, was = all.map((m) => m.visible), show = () => { all.forEach((m) => { m.visible = true; if (!m.geometry.getAttribute("aP") && !m.geometry.getAttribute("aA") && !m.geometry.getAttribute("aS") && !m.geometry.getAttribute("aK") && m !== haze) m.visible = false; }); };
+    show(); await Promise.all([renderer.compileAsync(sky, eye), renderer.compileAsync(scene, eye)]); show(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); render(); renderer.setScissorTest(false); renderer.clear(); all.forEach((m, i) => { m.visible = was[i]; });
   }
   return {
-    gl, build, resize, pace, setPlates, setClearings, drawLabels, constellation, findPoint, setHits, warmCompile,
+    gl, build, resize, pace, setPlates, setClearings, drawLabels, constellation, findPoint, setHits, compile,
     setMix(v) { R.mixTo = v; }, draw(st, dt) { return lost ? false : draw(st, dt); }, clear() { renderer.clear(); },
     get scale() { return scale; }, get info() { return renderer.info.render; }
   };

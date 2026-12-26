@@ -254,7 +254,7 @@
         { cls: "card b-stu", row: 0, x: -219, w: 262, dz: 50, html: student() },
         { cls: "card card--ink b-tea", row: 0, x: 142, w: 416, dz: -30, html: teacher() },
         { cls: "card b-led", row: 1, x: 0, w: 700, dz: -80, html: ledger() },
-        { cls: "card card--ink b-gate", col: "t", row: 1, x: 0, w: 410, dz: -40, html: gate() }
+        { cls: "card card--ink b-gate", col: "t", row: 1, x: 0, w: 456, dz: -40, html: gate() }
       ];
     }
     function paint(focus) {
@@ -538,7 +538,7 @@
         { cls: "card b-rail", row: 0, x: 0, w: 700, dz: 40, html: rail() },
         { cls: "card card--ink b-sim", row: 1, x: -141, w: 418, dz: -40, html: sim() },
         { cls: "card b-cmp", row: 1, x: 219, w: 262, dz: 90, html: cmp() },
-        { cls: "card b-retro", col: "t", row: 1, x: 0, w: 410, dz: -40, html: retro() }
+        { cls: "card b-retro", col: "t", row: 1, x: 0, w: 456, dz: -40, html: retro() }
       ];
     }
     function tick(now) { if (!t0) return; var e = $("#ct-t"); if (e) e.textContent = ((now - t0) / 1000).toFixed(1) + " s"; raf = requestAnimationFrame(tick); }
@@ -560,14 +560,15 @@
 
   /* ------------------------------------------------------------------ any project without a bench of its own */
   B.proof = function (ctx, p) {
-    var L = ctx.L, T = ctx.T, esc = ctx.esc, m = p.media || {};
+    // Without a video or a picture of its own the project gets a shader window, drawn from its data.
+    var L = ctx.L, T = ctx.T, esc = ctx.esc, m = p.media || {}, win = m.video || m.image || m.poster ? null : SN.shaderWindow.card(ctx, p), id = "win-" + p.id;
     return { objs: function () {
-      var out = [], img = m.image || m.poster;
+      var out = [], img = m.image || m.poster; if (win) out.push({ cls: "card card--ink o-window " + id, row: 0, x: 0, w: 700, dz: 0, html: win.html() });
       if (m.video) out.push({ cls: "card card--ink b-media", row: 0, x: 0, w: 700, dz: 0, html: '<video controls preload="none" playsinline' + (img ? ' poster="' + SN.resolve(img) + '"' : "") + ' src="' + SN.resolve(m.video) + '"></video>' });
       else if (img) out.push({ cls: "card b-media", row: 0, x: 0, w: 700, dz: 0, html: '<img loading="lazy" src="' + SN.resolve(img) + '" alt="' + esc(T(p.title)) + '">' });
       var f = (p.facts || []).map(function (x) { return '<li><b>' + ctx.fig(x.value) + "</b><span>" + esc(T(x.means || x.label)) + "</span></li>"; }).join(""), g = (p.features || []).concat(p.surfaces || []).map(function (x) { return "<li>" + esc(T(x)) + "</li>"; }).join("");
       out.push({ cls: "card b-proof", row: 1, x: 0, w: 700, dz: -60, html: head(L("What it does", "它做什么")) + (f ? '<ul class="pf">' + f + "</ul>" : "") + (g ? '<ul class="pg">' + g + "</ul>" : "") + (!f && !g ? "<p>" + esc(T(p.summary)) + "</p>" : "") });
       return out;
-    }, bind: function () {}, enter: function () {}, leave: function () {} };
+    }, late: !!win, bind: function () { if (win) win.bind($("." + id)); }, fit: function () { if (win) win.fit(); }, enter: function () { if (win) win.enter(); }, leave: function () { if (win) win.leave(); } };
   };
 })();

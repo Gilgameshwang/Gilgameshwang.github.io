@@ -20,6 +20,12 @@
  *     room.motif     structure along the corridor: frames | sheets | wave | posts | steps | ticks
  *     bench          an id registered in benches.js; without one the room shows a proof sheet
  *                    built from facts, features and media
+ *     window         what the shader window draws for this project (shader-window/scene.js):
+ *                      { kind: "video", poster, frames }   a stack of film frames
+ *                      { kind: "image", src }              one picture, drawn from its own edges
+ *                      { kind: "graph", nodes, links }     blocks joined by conduits
+ *                      { kind: "specimen" }                type cut from the title and facts
+ *                    Without it the specimen is used. Its module on the entry drawing follows room.motif.
  *   Then run `node scripts/portfolio.mjs` to refresh the HTML fallback, JSON-LD and llms.txt.
  *
  * Yearly: `person.study` changes every autumn.
@@ -125,6 +131,7 @@
           headline: { en: "Video, {written as code.}", zh: "{用代码写出来的视频。}" },
           tone: "ink", side: "right", motif: "frames"
         },
+        window: { kind: "video", poster: "media/motion-reel-poster.jpg", frames: 1080, note: "18 s" },
         title: { en: "Programmatic Motion & Voice-Sync Engine", zh: "60fps 代码化音视频引擎" },
         short: { en: "One source, three formats, 60fps", zh: "一份源文件，三种画幅，60fps" },
         status: { en: "In daily use", zh: "日常使用中" },
@@ -199,6 +206,16 @@
           headline: { en: "Every grade {stays with its take.}", zh: "{每条评语，}{都跟着那一次练习。}" },
           tone: "paper", side: "left", motif: "sheets"
         },
+        window: {
+          kind: "graph",
+          nodes: [
+            { id: "app", at: [-3.9, 2.6], size: [1.5, 2.7, 1.2], shape: "screen", pigment: "rose", label: { en: "Mini Program", zh: "小程序" } },
+            { id: "site", at: [-6.2, -2.0], size: [4.2, 2.7, 1.4], shape: "screen", pigment: "viridian", label: { en: "Brand site", zh: "官网" } },
+            { id: "record", at: [.5, .2], size: [3.3, 2.1, 3.3], shape: "drum", pigment: "ochre", fact: 0, label: { en: "One record", zh: "同一份记录" } },
+            { id: "desk", at: [6, .2], size: [4.4, 2.9, 1.4], shape: "screen", pigment: "cobalt", fact: 1, label: { en: "Grading console", zh: "听评后台" } }
+          ],
+          links: [["app", "record"], ["site", "record"], ["record", "desk"]]
+        },
         title: { en: "Practice & Feedback Platform", zh: "课后听评平台" },
         short: { en: "Brand site, Mini Program and grading console, live", zh: "官网、小程序、听评后台，已上线" },
         status: { en: "Live in production over HTTPS", zh: "已上线运行，全程 HTTPS" },
@@ -251,6 +268,7 @@
           headline: { en: "240 ms {changes the sentence.}", zh: "{多停 240 毫秒，}{这句话就不一样。}" },
           tone: "mist", side: "right", motif: "wave"
         },
+        window: { kind: "specimen", big: "240 ms", wave: true, note: { en: "one pause, moved by hand", zh: "一处停顿，手动调整" } },
         title: { en: "Mandarin Prosody for Synthetic Voice", zh: "普通话韵律 × 合成语音" },
         short: { en: "Pause, pitch and stress, in milliseconds", zh: "停顿、音高、重音，以毫秒计" },
         intro: {
@@ -280,6 +298,17 @@
           name: { en: "Agent guardrails", zh: "智能体护栏" },
           headline: { en: "Same command, {same verdict.}", zh: "{同一条命令，}{永远同一个判定。}" },
           tone: "ink", side: "right", motif: "posts"
+        },
+        window: {
+          kind: "graph",
+          nodes: [
+            { id: "agent", at: [-6.4, .4], size: [2.3, 1.5, 2.3], pigment: "violet", label: { en: "Agent", zh: "智能体" } },
+            { id: "gate", at: [-1.5, .4], size: [4.1, 3.1, 1.8], shape: "gate", pigment: "viridian", fact: 0, label: { en: "Policy gate", zh: "策略门禁" } },
+            { id: "work", at: [4.2, .4], size: [3, 1.6, 2.8], shape: "cluster", count: 20, pigment: "cobalt", label: { en: "Workspace", zh: "工作区" } },
+            { id: "store", at: [7.7, -2.7], size: [2.5, 2.2, 2.5], shape: "drum", pigment: "ochre", fact: 1, label: { en: "Snapshots", zh: "快照" } },
+            { id: "cap", at: [-1.5, -3.9], size: [2.6, 1.1, 1.6], pigment: "vermilion", label: { en: "Spend cap", zh: "支出上限" } }
+          ],
+          links: [["agent", "gate"], ["gate", "work"], ["work", "store"], ["cap", "gate"]]
         },
         title: { en: "Agent Guardrails & Roaming Workspace", zh: "智能体护栏与工作区漫游" },
         short: { en: "Policy gate, spend breaker, encrypted sync", zh: "策略门禁、支出熔断、加密漫游" },
@@ -318,6 +347,16 @@
           headline: { en: "Style and facts, {kept apart.}", zh: "{文风和事实，}{分开存放。}" },
           note: { en: "Each point behind this bench is one of them.", zh: "工作台后面的每一个点，就是其中一段。" },
           tone: "ink", side: "right", motif: "none"
+        },
+        window: {
+          kind: "graph",
+          nodes: [
+            { id: "ask", at: [-7, .3], size: [2.2, 1.3, 2.2], pigment: "vermilion", label: { en: "Question", zh: "问题" } },
+            { id: "facts", at: [-.6, 1.9], size: [5, 2.4, 3.2], shape: "cluster", count: 531, pigment: "viridian", fact: 0, label: { en: "Fact index", zh: "事实库" } },
+            { id: "style", at: [-1.8, -3.2], size: [3, 1.5, 2.2], shape: "cluster", count: 12, pigment: "ochre", label: { en: "Style index", zh: "风格库" } },
+            { id: "draft", at: [6.2, .3], size: [2.9, 3.2, 1.4], shape: "screen", pigment: "cobalt", label: { en: "Draft", zh: "草稿" } }
+          ],
+          links: [["ask", "facts"], ["ask", "style"], ["facts", "draft"], ["style", "draft"]]
         },
         title: { en: "Dual-Index Personal RAG", zh: "双库分离个人 RAG" },
         short: { en: "Writing style and facts in separate indexes", zh: "文风与事实分库的 AI 写作" },
