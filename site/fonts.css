@@ -1,0 +1,6 @@
+/* Local fonts only. Noto SC files are subsets built by scripts/subset-cjk.py. */
+@font-face{font-family:"Fraunces";src:url("../assets/fonts/fraunces/fraunces-latin-standard-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url("../assets/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2") format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("../assets/fonts/jetbrains-mono/jetbrains-mono-latin-wght-normal.woff2") format("woff2");font-weight:100 800;font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url("../assets/fonts/barlow-condensed/barlow-condensed-latin-600-normal.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url("../assets/fonts/barlow-condensed/barlow-condensed-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:swap}
