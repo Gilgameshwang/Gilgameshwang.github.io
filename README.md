@@ -1,49 +1,78 @@
 # sunning.dev
 
-Sun Ning’s bilingual AI portfolio. Open `index.html` directly or serve this directory locally. The homepage, case studies and résumé work without a database, API key, package installation or external fonts.
-
-## Main pages
-
-- `index.html` loads the AI portfolio and projects. Drag the layer stack, click a plate to open a case, or press Ctrl/Cmd + K to search.
-- `resume.html?lang=en` and `resume.html?lang=zh` are one-page résumés with print styles and a copyable bio.
-- `?lang=en&focus=motion-engine,dual-rag,voice-edu-platform` moves up to three cases to the front. Their order controls the illustration, introduction and project sequence. Unknown and duplicate IDs are ignored.
-- `?lang=zh#work/dual-rag` opens the retrieval case directly. The demo uses sample text and local keyword matching. Private indexes stay offline.
-- `practice-demo.html` is an isolated, silent, sample workflow. It never accesses the microphone.
-- `gallery.html` preserves the nine-room presentation. Historic `#room-0` through `#room-8` links still work.
-- The homepage hero plays the real 18-second 60 fps render (`media/motion-reel.mp4`, muted, paused off-screen and under reduced motion). `stack.js` (the projected layer stack) is kept but no longer loaded. `covers.js` generates the six covers. They respond to display size and require no WebGL driver.
-
-## Adding a case
-
-Copy a row in `data/portfolio.js`. Give it a stable lowercase, hyphenated ID, an existing group (`ai`, `product`, `lab`) and English/Chinese pairs for title, category, role, pitch, built and evidence. Use the actual scope and outcome. Supply a local `cover` path (around 960 × 658), `stack` array and optional HTTPS `url`. Omit `demo` for a standard case. `draft: true` hides an entry from the visible list, but all deployed code is public. Keep private drafts outside the repository.
-
-After changes run
-
-```sh
-node scripts/portfolio.mjs
-node scripts/portfolio.mjs --check
-```
-
-This refreshes the readable HTML fallback, Schema.org profile and `llms.txt` from the same public entries. The check validates required translations, assets, IDs and résumé links. The résumé is a deliberate four-case selection and can be edited separately. The main sharing card is `media/builder.png`. Review page previews before publishing.
-
-## Spatial gallery
-
-- **Hand-projected Z-axis spatial gallery (`app.js`, `style.css`)**: Zero runtime dependencies, zero 3D libraries, zero build step. Every placard and stage is projected per frame (`scale = focal / distance`, atmospheric fog, focal-plane reading plateaus, velocity-driven dust streaks), gracefully adapting into a pocket spatial mode below `1024px` and honoring `prefers-reduced-motion` / flat reading mode.
-- **Live multi-aspect preview & verification lens**: Interactive `16:9 / 1:1 / 9:16` parametric launch-frame sketch powered by analytical spring curves (`CSS linear()`), paired with an inspection lens that maps every headline metric to its engineering significance and proof.
-- **Gallery data** — `data/profile.js` contains shared contact details, the gallery catalog, figures, media, and language controls.
-- **Privacy & performance first**: 100% static, self-hosted `woff2` typefaces (`Instrument Sans` & `IBM Plex Mono`, SIL OFL), real `1920×1080 @ 60fps` Remotion showreel (`media/motion-reel.mp4`), zero trackers, zero third-party network requests.
-
-## Local Preview
+Sun Ning’s bilingual portfolio: six projects on one focus ring. A static site with no build step, no package install and no third-party requests. Every script, font, image, video and sound is served from this repository.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
 # open http://localhost:8000/
 ```
 
-## Portfolio links and controls
+Serve it over HTTP to see the lens. Opened as a file, the page still works, with a still photograph in place of the WebGL picture.
 
-- `?lang=zh#room-2` opens the motion studio. Type up to 32 characters and press Enter to replay all three formats.
-- `?lang=en#work/motion-engine` opens a case study. Keep the six project IDs stable. The drawer copies public URLs using the canonical domain in `index.html`.
-- Focus the reel waveform and use ← or → to step one frame, Shift + arrow to step one second, or Space to play or pause. Reduced-motion and data-saving preferences disable autoplay.
-- Contact drafts live in memory for the current page only. Visitors can copy the draft and contact Sun Ning via email, WeChat or LinkedIn. If clipboard access is blocked, the WeChat button offers a selectable ID in place.
-- The example project’s 149 checks refer to a December 2026 local workflow simulation. The counter replays that snapshot.
-- Keep the waveform samples and chapter frame numbers in `data/profile.js` in sync with the reel. Refresh `media/social-preview.png` (1200 × 630) when changing the spatial gallery.
+## Pages
+
+| Path | What it is |
+|---|---|
+| `index.html` | The portfolio, with two views of the same content |
+| `resume.html?lang=en`, `resume.html?lang=zh` | One-page résumé, prints on A4 |
+| `gallery.html` | Redirects to `index.html`. Old `#room-N`, `?lang=` and `?focus=` links still land on the right project |
+
+**Depth** is the default view. Scrolling moves the camera from room to room. It stops on reading positions, where the text has no blur and no transform. **Reader** is the flat version: an overview table and full case notes. The header switches between them and keeps your place.
+
+Below 1024 px wide or 600 px tall, Depth becomes a normal page scroll with the lens showing between projects. Without WebGL the photograph stays still. Reduced motion replaces camera moves with cuts and turns autoplay off.
+
+## Links and controls
+
+- `?lang=en` or `?lang=zh` sets the language, `?view=reader` or `?view=spatial` the view.
+- `#work/dual-rag` opens a project, `#offers` and `#contact` open the last two rooms.
+- `?focus=dual-rag,motion-engine` moves up to three projects to the front. Unknown and duplicate IDs are ignored.
+- Ctrl/Cmd + K searches projects, technologies and actions.
+- ↑ ↓, Page Up/Down, Space, Home and End move between rooms. The ring at the bottom can be clicked or dragged.
+- On the entry screen, click the picture to pull focus. *Peaking* outlines whatever is sharp.
+- On the reel waveform, ← → step one frame, Shift + arrow one second, Space plays or pauses.
+- Sound is off until the visitor turns it on. Interface sounds are the four recordings in `arsenal/sfx/`.
+
+## Where things live
+
+| File | Holds |
+|---|---|
+| `data/profile.js` | Identity, principles, offers, contact parts, and `SN.projects`: the six project slots, in display order |
+| `data/portfolio.js` | Longer case copy, matched to projects by `id` |
+| `data/proofs.js` | Sample data for the interactive proofs |
+| `js/proofs.js` | The proofs: motion, grading, cadence, guardrail, retrieval, postmortem |
+| `js/optics.js` | The lens: Three.js, with shaders that read the colour and depth plates in `arsenal/plates/` |
+| `js/ui.js` | Language switching, Chinese line breaking, icons, sound |
+| `app.js` | Rooms, camera, focus ring, reader view, search |
+| `js/resume.js` | Résumé content, built from the same data |
+| `style.css` | All styles for `index.html` |
+
+## Adding a project
+
+1. Append an object to `SN.projects` in `data/profile.js`. Copy a neighbour and give it a stable, lowercase, hyphenated `id`.
+2. Add case copy with the same `id` to `data/portfolio.js`.
+3. Run the build check below.
+
+The room, ring mark, reader row, search entry and résumé line all come from the data, so no layout code changes. `proof` names an interactive proof. Leave it out and the room shows an evidence sheet instead. A new proof is one function, `PROOFS.<name>`, in `js/proofs.js`.
+
+Text is always an `{ en, zh }` pair. Wrap a phrase in `{…}` to keep it on one line. Everything deployed is public, so keep private drafts and client names out of the repository.
+
+To describe a single release on the meal-picker timeline, add `note: { en, zh }` to its entry in `deploys`.
+
+```sh
+node scripts/portfolio.mjs          # writes the no-script HTML, structured data, résumé and llms.txt
+node scripts/portfolio.mjs --check  # fails if anything is untranslated, missing, external or out of date
+```
+
+The script also runs the 34 sample policy cases.
+
+If a new Chinese title uses characters that are not yet on the site, rebuild the headline font with `scripts/subset-cjk.sh`. Without that, those characters fall back to a system font.
+
+Refresh `media/social-preview.png` (1200 × 630) when the entry screen changes.
+
+## What the proofs show
+
+The reel is the real 1920 × 1080, 60 fps render. Dragging the waveform switches to a 1280 × 720 copy in which every frame is a keyframe, so any frame opens at once. The other proofs use sample text and simplified rules that run in the browser. They contain no client records, private index entries or real policy files, and nothing a visitor types leaves the page.
+
+## Licences
+
+Fraunces, Instrument Sans, JetBrains Mono, IBM Plex Mono and Noto Serif SC are under the SIL Open Font License, with a copy beside each font. Three.js and GSAP are in `arsenal/vendor/`.

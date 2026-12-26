@@ -1,1554 +1,490 @@
-/* Sun Ning (sunning.dev) — Depth Field. No dependencies, no build step. Content comes from data/profile.js
-   A camera walks down the z-axis as you scroll. Every object has a world position (x, y, z) and is
-   projected by hand each frame: scale = focal / distance, opacity from fog, blur from distance to
-   the focal plane (with a flat, sharp reading plateau around each room). Fast scrolling widens the lens
-   and streaks the dust field. Below 1024px the same nine rooms become a pocket exhibition: the field
-   keeps running behind a column of cards that arrive out of the fog, rooms shift between mist and ink,
-   and a docked transport bar drives the camera. */
+/* Sun Ning (sunning.dev) — the optical gallery.
+   A camera dollies down the z-axis as you scroll. Every object keeps its ordinary CSS layout position
+   and is projected away from it by hand: scale = D / (D + d), offset from the vanishing point, blur from
+   the thin-lens circle of confusion. On a room's reading plateau d is exactly 0, so transform, filter and
+   opacity are all removed and the copy is plain, crisp HTML.
+   GSAP ScrollTrigger owns the damped playhead and snapping, CustomEase shapes the dolly and the focus
+   pull, js/optics.js photographs the plate behind it. Rooms are generated from SN.projects. */
 (function () {
   "use strict";
-  var SN = window.SN;
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var html = document.documentElement;
-  var REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var WIDE = window.matchMedia("(min-width: 1024px)");
-  var COARSE = window.matchMedia("(hover: none)");
-  var lang = SN.getLang();
-  if (SN.inFrame) html.classList.add("in-frame");
-  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
-  var smooth = function (a, b, v) { var t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  var pad2 = function (n) { return (n < 10 ? "0" : "") + n; };
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
-  function T(v) { return SN.t(v, lang); }
-  // "{…}" marks a phrase that must not break across lines (keeps CJK words whole).
-  function nb(s) { return s.replace(/\{([^}]*)\}/g, '<span class="nb">$1</span>'); }
-  // Data headlines: in Chinese, keep each short clause between punctuation on one line.
-  function hz(s) {
-    s = esc(s);
-    if (lang !== "zh") return s;
-    return s.split(/(?<=[，。：；、！？]|——)/).map(function (seg) { return seg.length <= 12 ? '<span class="nb">' + seg + "</span>" : seg; }).join("");
+  var SN = window.SN, UI = SN.ui, $ = UI.$, $$ = UI.$$, L = UI.L, LA = UI.LA, t = UI.t, esc = UI.esc, IC = UI.icon, clamp = UI.clamp, smooth = UI.smooth, pad = UI.pad;
+  var gsap = window.gsap, ST = window.ScrollTrigger, html = document.documentElement, REDUCED = UI.REDUCED;
+  gsap.registerPlugin(ST, window.ScrollToPlugin, window.CustomEase, window.Flip);
+  window.CustomEase.create("dolly", "M0,0 C0.32,0 0.22,1 1,1");
+  window.CustomEase.create("travel", "M0,0 C0.36,0 0.30,1 1,1");
+  // A focus pull overshoots the mark, hunts back and settles.
+  window.CustomEase.create("focusPull", "M0,0 C0.18,0 0.26,1.09 0.46,1.09 0.62,1.09 0.66,0.98 0.80,0.98 0.90,0.98 0.94,1 1,1");
+  var dolly = gsap.parseEase("travel");
+
+  /* ---------------------------------------------------------------- rooms */
+  var CASE = {}; (window.PORTFOLIO || []).forEach(function (c) { CASE[c.id] = c; });
+  // ?focus=id,id moves up to three projects to the front (kept from the previous homepage).
+  var PROJ = SN.projects.slice();
+  (function () { try { var f = (new URLSearchParams(location.search).get("focus") || "").split(",").filter(function (id, i, a) { return SN.project(id) && a.indexOf(id) === i; }).slice(0, 3); PROJ.sort(function (a, b) { var x = f.indexOf(a.id), y = f.indexOf(b.id); return (x < 0 ? 9 : x) - (y < 0 ? 9 : y); }); } catch (e) { /* no URL API */ } })();
+  var ROOMS = [{ id: "entry", name: { en: "Entry", zh: "入口" } }].concat(PROJ.map(function (p) { return { id: p.id, p: p, name: p.nav || p.title }; }), [{ id: "offers", name: { en: "Work with me", zh: "合作" } }, { id: "contact", name: { en: "Contact", zh: "联系" } }]);
+  var N = ROOMS.length, LAST = N - 1;
+  var KINDS = { client: { en: "Paid client", zh: "付费客户" }, engine: { en: "Own engine", zh: "自研引擎" }, shipped: { en: "Personal product", zh: "个人产品" }, experiment: { en: "Personal system", zh: "个人系统" } };
+  var MAIL = SN.contact.email.join("@"), WX = SN.contact.wechat.join("");
+  function ext(href, label) { return '<a class="lk" href="' + esc(href) + '" target="_blank" rel="noopener">' + label + IC.arrow + "</a>"; }
+  function af() { return '<span class="af" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'; }
+  function tag(s) { return typeof s === "string" ? esc(s) : L(s); }                    // stack entries: "React" or { en, zh }
+  function words(p) { return (p.stack || []).map(function (s) { return s.en ? s.en + " " + s.zh : s; }).join(" "); }
+  function value(v) { var i = v.indexOf("/"); return i > 0 ? esc(v.slice(0, i)) + "<small>" + esc(v.slice(i)) + "</small>" : esc(v); }
+
+  function entryHTML() {
+    var P = SN.person;
+    return '<div class="obj en__copy" data-d="1000"><h1 class="af-host"><span class="vh">' + L({ en: P.name.en + ". ", zh: P.name.zh + "。" }) + '</span><span class="en__line">' + L({ en: P.headline.en, zh: "{我做 AI 原生产品，}{也用代码渲染}{它们的 60fps 发布片。}" }) + "</span></h1></div>" +
+      '<div class="obj en__sub" data-d="1180"><p class="en__hook">' + L(P.hook) + '</p><div class="cta"><button type="button" class="btn btn--p" data-room="1">' + L("See the work", "看作品") + IC.down + '</button><button type="button" class="btn" data-room="' + LAST + '">' + L("Get in touch", "联系我") + "</button></div></div>" +
+      '<div class="en__pull" id="pull"><button type="button" class="en__af" id="af"' + LA({ "aria-label": ["Focus point. Click the photo, or use the arrow keys, to pull focus.", "对焦点。点击画面或用方向键移焦。"] }) + '><i></i><i></i><i></i><i></i><b id="af-m" aria-hidden="true"></b></button><p class="en__hint">' + L("Click anywhere in the picture to pull focus", "点画面任意位置，拉动焦点") + "</p></div>";
   }
-
-  var I18N = {
-    en: {
-      skip: "Skip to content", avail: "Open for projects",
-      mSpatial: "Spatial", mRead: "Reading", mView: "View",
-      hint: "Scroll to walk in  ·  ↑ ↓ room to room",
-      rooms: ["Entry", "Client work", "Video engine", "The ear", "Work with me", "Field test", "Knowledge base", "The numbers", "Contact"],
-      sound: "Mute", muted: "Unmute", full: "Full screen", reelK: "Motion reel",
-      playReel: "Play reel", pauseReel: "Pause reel", seekReel: "Reel position", scenes: ["Type", "Telemetry", "System", "End card"],
-      share: "Copy project link", shared: "Link copied", manual: "Select and copy", start: "Discuss this project", choose: "Project type",
-      draft: "Edit the message", tryTitle: "Try your title", titleHint: "Type your own headline", replay: "Replay", privacy: "Copy your draft and send it by email, WeChat or LinkedIn. Nothing is submitted here.", wechat: "WeChat", wechatCopied: "ID copied",
-      compose: "Write a brief",
-      age: "Age {n}", ctaWork: "See the work", ctaTalk: "Get in touch",
-      inspect: "Details", illus: "illustration",
-      "r1.k": "Paid client project", "r1.h": "From practice {to feedback.}",
-      gateK: "Local simulation", gateRun: "Test recap", gatePass: "Local checks passed", gateAgain: "Replay",
-      "r2.k": "Programmatic video", "r2.h": "60fps motion, {written as code.}",
-      rigK: "Try one title in three formats", theme: "Theme", brand: "Brand colour", spring: "Motion", copy: "Copy",
-      themes: { paper: "Paper", ink: "Ink" }, brands: { lime: "Lime", vir: "Viridian", cobalt: "Cobalt" }, springs: { snappy: "Snappy", soft: "Soft", bouncy: "Bouncy" },
-      arUse: { "169": "Site · YouTube", "11": "Social feeds", "916": "Reels · Shorts" },
-      rigNote: "Type a headline to preview all three formats. The finished video renders in Remotion.",
-      "r3.k": "The edge",
-      spec: "Direction sheet", play: "Hear the timing", stop: "Stop", ab: "Reference vs. synthesized take",
-      "r4.k": "Work with me", "r4.h": "What I can do {for you.}", addon: "Add-on",
-      "r5.k": "Field test", "r5.h": "Shipped, then {measured honestly.}",
-      shipped: "Shipped", observed: "Observed", lesson: "Lesson",
-      "r6.k": "Experiment", "r6.h": "Style and facts, {kept apart.}", "r6.say": "How I write <b>≠</b> what is true.",
-      "r7.k": "Behind the numbers", "r7.h": "What the numbers {mean for you.}",
-      lensHint: "Move the lens over a number to see what it means.",
-      lensHintTouch: "Tap a number and the lens snaps to it. Drag the lime handle, or swipe sideways, to scan.",
-      copyBrief: "Copy message", copied: "Message copied", showAll: "Show all", room: "Room", watchReel: "Watch the reel",
-      nowAsk: "Need something like this?", nowGo: "Write a brief",
-      "r8.k": "Contact", "r8.h": "What’s your {project?}",
-      idx: "All work", idxSub: "Open any work for details.",
-      colo: "This site is part of the work: every object is hand-projected each frame. No libraries, no trackers.",
-      kinds: { client: "Paid client", engine: "Own engine", shipped: "Personal tool", experiment: "Experiment" },
-      d: { close: "Close", work: "Work", facts: "Figures", surfaces: "What was delivered", features: "Features", indexes: "The two indexes", retro: "Honest retro", stack: "Stack", links: "See it live", client: "Client", prev: "← Previous", next: "Next →", go: "Go to room" },
-      dock: { prev: "Previous room", next: "Next room", rail: "Rooms", menu: "Jump to a room", close: "Close", works: "All work" }
-    },
-    zh: {
-      skip: "跳到正文", avail: "开放合作",
-      mSpatial: "景深", mRead: "平铺速读", mView: "视图",
-      hint: "滚动走进去  ·  ↑ ↓ 切换展厅",
-      rooms: ["入口", "客户项目", "视频引擎", "专业听感", "合作", "实战复盘", "AI 知识库", "数字背后", "联系"],
-      sound: "静音", muted: "取消静音", full: "全屏", reelK: "视频样片",
-      playReel: "播放样片", pauseReel: "暂停样片", seekReel: "样片进度", scenes: ["动态字体", "渲染数据", "参数系统", "片尾"],
-      share: "复制项目链接", shared: "链接已复制", manual: "请选中并复制", start: "聊聊类似项目", choose: "项目类型",
-      draft: "编辑消息", tryTitle: "试试你的标题", titleHint: "输入你的产品标题", replay: "重播", privacy: "复制后发到微信或邮箱即可。内容只留在当前页面。", wechat: "微信", wechatCopied: "微信号已复制",
-      compose: "写一份需求",
-      age: "{n} 岁", ctaWork: "看作品", ctaTalk: "联系我",
-      inspect: "详情", illus: "示意",
-      "r1.k": "付费客户项目", "r1.h": "{课后练习，}{怎么听评？}",
-      gateK: "本地流程模拟", gateRun: "测试回顾", gatePass: "本地模拟测试通过", gateAgain: "回放",
-      "r2.k": "代码化视频", "r2.h": "{60fps 动效，}{用代码写成。}",
-      rigK: "试试用一个标题做三种画幅", theme: "主题", brand: "品牌色", spring: "动效", copy: "文案",
-      themes: { paper: "纸白", ink: "墨黑" }, brands: { lime: "荧光绿", vir: "翠绿", cobalt: "钴蓝" }, springs: { snappy: "利落", soft: "柔和", bouncy: "回弹" },
-      arUse: { "169": "官网 · B 站", "11": "信息流", "916": "抖音 · 视频号" },
-      rigNote: "输入标题，三种画幅同步预览。正式成片用 Remotion 渲染。",
-      "r3.k": "核心优势",
-      spec: "导演单", play: "听节奏", stop: "停止", ab: "真人参考与合成版本",
-      "r4.k": "合作", "r4.h": "{我能为你}{做什么。}", addon: "附加",
-      "r5.k": "实战复盘", "r5.h": "{上线之后，}{诚实复盘。}",
-      shipped: "上线", observed: "观察", lesson: "结论",
-      "r6.k": "实验", "r6.h": "{文风和事实，}{分开存放。}", "r6.say": "怎么写 <b>≠</b> 什么是真的。",
-      "r7.k": "数字背后", "r7.h": "{这些数字，}{对你意味着什么。}",
-      lensHint: "把镜头移到数字上，看它意味着什么。",
-      lensHintTouch: "点任意数字，镜头会吸附过去；拖动荧光手柄或横向滑动，即可扫描。",
-      copyBrief: "复制消息", copied: "消息已复制", showAll: "全部展开", room: "展厅", watchReel: "看样片",
-      nowAsk: "有类似的需求？", nowGo: "写一份需求",
-      "r8.k": "联系", "r8.h": "聊聊你的项目",
-      idx: "全部作品", idxSub: "点开任一作品看详情。",
-      colo: "这个网站本身也是作品：每个物体每一帧都由手写投影计算。不用第三方库，没有追踪。",
-      kinds: { client: "付费客户", engine: "自研引擎", shipped: "个人工具", experiment: "实验" },
-      d: { close: "关闭", work: "作品", facts: "数字", surfaces: "交付内容", features: "能力", indexes: "两个库", retro: "诚实复盘", stack: "技术栈", links: "在线查看", client: "客户", prev: "← 上一项", next: "下一项 →", go: "前往展厅" },
-      dock: { prev: "上一个展厅", next: "下一个展厅", rail: "展厅", menu: "跳到展厅", close: "关闭", works: "全部作品" }
-    }
-  };
-  function tr(k) { var d = I18N[lang]; return d[k] != null ? d[k] : (I18N.en[k] != null ? I18N.en[k] : k); }
-
-  var ICON = {
-    copy: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M11 3V2.5A.5.5 0 0 0 10.5 2h-8a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5H3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
-    soundOff: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 6h3l4-3v10L5 10H2z"/><path d="M11 6l4 4M15 6l-4 4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>',
-    soundOn: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 6h3l4-3v10L5 10H2z"/><path d="M11 5.5c1.2 1.3 1.2 3.7 0 5M13 3.8c2.2 2.3 2.2 6.1 0 8.4" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>',
-    full: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>',
-    play: '<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M3 1.5v9l7.5-4.5z"/></svg>',
-    stop: '<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M2.5 2.5h7v7h-7z"/></svg>',
-    lens: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 10l4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6.5 4.4v4.2M4.4 6.5h4.2" stroke="currentColor" stroke-width="1.3"/></svg>',
-    github: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>',
-    mail: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 4l6 5 6-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
-    wechat: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6 2C2.96 2 .5 4.05.5 6.58c0 1.43.79 2.71 2.03 3.55l-.5 1.62 1.86-.98c.66.2 1.37.31 2.11.31l.32-.01a4.1 4.1 0 0 1-.16-1.12c0-2.48 2.37-4.5 5.3-4.5l.27.01C11.27 3.4 8.88 2 6 2zM4.1 5.6a.7.7 0 1 1 0-1.4.7.7 0 0 1 0 1.4zm3.8 0a.7.7 0 1 1 0-1.4.7.7 0 0 1 0 1.4z"/><path fill="currentColor" d="M15.5 9.97c0-2.07-2.04-3.75-4.55-3.75S6.4 7.9 6.4 9.97s2.04 3.75 4.55 3.75c.56 0 1.1-.08 1.6-.24l1.48.8-.4-1.32c1.14-.68 1.87-1.77 1.87-2.99zm-6.05-.6a.58.58 0 1 1 0-1.16.58.58 0 0 1 0 1.16zm3 0a.58.58 0 1 1 0-1.16.58.58 0 0 1 0 1.16z"/></svg>',
-    linkedin: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M0 1.15C0 .52.52 0 1.17 0h13.66C15.48 0 16 .52 16 1.15v13.7c0 .63-.52 1.15-1.17 1.15H1.17C.52 16 0 15.48 0 14.85V1.15zm4.94 12.22V6.17H2.56v7.2h2.38zM3.75 5.18c.83 0 1.35-.55 1.35-1.24-.02-.7-.52-1.24-1.33-1.24-.82 0-1.35.54-1.35 1.24 0 .69.52 1.24 1.32 1.24h.01zm4.9 8.19V9.35c0-.21.02-.43.08-.58.17-.43.57-.88 1.23-.88.87 0 1.21.66 1.21 1.63v3.85h2.39V9.24c0-2.21-1.18-3.24-2.75-3.24-1.27 0-1.84.7-2.16 1.19v.02h-.02l.02-.02V6.17H6.27c.03.68 0 7.2 0 7.2h2.38z"/></svg>'
-  };
-
-  /* ---------------------------------------------------------------- world */
-  var F = 800;          // focal distance: objects at dz = 0 sit exactly here at their room's stop
-  var S = 2600;         // spacing between rooms along z
-  var K = 2.6;          // world units per scrolled pixel (depth view)
-  var NEAR0 = 90, NEAR1 = 330, FAR0 = 1900, FAR1 = 3900;
-  var ROOMS = 9, LAST = (ROOMS - 1) * S;
-  // The order answers a visitor's questions in turn: who is this, what have they shipped, what sets
-  // them apart, what can they do for me — then the deeper proof, the numbers, and how to start.
-  var RM = { entry: 0, client: 1, engine: 2, ear: 3, work: 4, field: 5, rag: 6, nums: 7, contact: 8 };
-  // Room atmosphere: pale mist, paper, or obsidian ink for the high-drama rooms.
-  var TONES = ["mist", "ink", "mist", "ink", "paper", "mist", "paper", "ink", "mist"];
-  var TV = TONES.map(function (t) { return { d: t === "ink" ? 1 : 0, p: t === "paper" ? 1 : 0 }; });
-  function roomZ(k) { return F + k * S; }
-
-  var me = SN.project("motion-engine"), MEDIA = (me && me.media) || {}, REEL = MEDIA.reel || { fps: 60, frames: 1080, chapters: [] };
-  var cp = SN.project("voice-edu-platform"), cm = SN.project("campus-meal"), rag = SN.project("dual-rag"), vl = SN.project("voice-lab");
-  var PROJ_ROOM = { "voice-edu-platform": RM.client, "motion-engine": RM.engine, "voice-lab": RM.ear, "campus-meal": RM.field, "dual-rag": RM.rag, "resilient-ops": RM.contact };
-
-  // The seven numbers under the lens — each one says what it means for a client and jumps to its work.
-  var FIGS = [
-    { id: "a", p: cp, f: 0, room: RM.client }, { id: "b", p: cp, f: 1, room: RM.client }, { id: "c", p: me, f: 0, room: RM.entry, reel: true },
-    { id: "d", p: cp, f: 2, room: RM.client }, { id: "e", p: cm, f: 0, room: RM.field }, { id: "f", p: rag, f: 0, room: RM.rag }, { id: "g", p: me, f: 2, room: RM.engine }
-  ].filter(function (x) { return x.p && x.p.facts && x.p.facts[x.f]; }).map(function (x) { x.fact = x.p.facts[x.f]; return x; });
-
-  function obj(cls, p, inner) {
-    return '<div class="obj ' + cls + '" data-p="' + p.join(",") + '">' + inner + "</div>";
+  function figs(p) {
+    return p.facts && p.facts.length ? '<ul class="figs">' + p.facts.map(function (f) { return "<li><b>" + value(f.value) + '</b><div><span class="figs__g">' + L(f.gist || f.label) + '</span><span class="figs__m">' + L(f.means || f.label) + "</span></div></li>"; }).join("") + "</ul>" : "";
   }
-  function evLevel(p) { return p.evidence ? p.evidence.level : "private"; }
-  function eyebrow(k, key) { return '<p class="eyebrow"><i></i><span class="k">' + pad2(k) + " · " + esc(tr(key)) + "</span></p>"; }
-  function roomHead(k) { return '<h2 class="room__h"><b>' + pad2(k) + '</b><span class="k">' + esc(tr("rooms")[k]) + "</span></h2>"; }
-  function link(href, label, cls) { return '<a class="' + (cls || "go") + '" href="' + href + '" target="_blank" rel="noopener">' + esc(label) + " ↗</a>"; }
-  function insp(p) { return p ? '<button type="button" class="insp" data-inspect="' + esc(p.id) + '">' + ICON.lens + "<span>" + esc(tr("inspect")) + "</span></button>" : ""; }
-  // the live proof (if the work has any) and the details drawer, in one row
-  function acts(p) { return '<div class="acts">' + ((p && p.links) || []).map(function (l) { return link(l.href, T(l.label)); }).join("") + insp(p) + "</div>"; }
-  function figValue(v) { var i = v.indexOf("/"); return i > 0 ? esc(v.slice(0, i)) + "<small>" + esc(v.slice(i)) + "</small>" : esc(v); }
-  function ghost(v) { return esc(v).replace(/^(\d+)([a-z]+)$/i, "$1<small>$2</small>"); }
-  function roomLabel(k) { return tr("room") + " " + pad2(k) + " · " + tr("rooms")[k]; }
-  // A principle is shown where its proof is, never on its own.
-  function prin(id) { var r = null; (SN.principles || []).forEach(function (x) { if (x.id === id) r = x; }); return r; }
-  function prn(id) { var r = prin(id); return r ? '<p class="prn"><b>' + esc(T(r.title)) + "</b><span>" + esc(T(r.body)) + "</span></p>" : ""; }
-  function lead(v) { return parseInt(String(v).replace(/,/g, ""), 10) || 0; }
-  function fmtN(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
-
-  /* ---------------------------------------------- figures that move on arrival */
-  var RUN = { gate: false, count: false, surf: false };
-  var WAVE = [0.35, 0.62, 0.9, 0.55, 0.78, 1, 0.5, 0.3, 0.66, 0.86, 0.44, 0.72, 0.96, 0.52, 0.34, 0.6];
-  var GATE_STEP = 11;   // ms between two checks lighting up
-  function gateHTML() {
-    var f = cp.facts[0], n = lead(f.value), r = prin("gates"), cells = "", done = RUN.gate || REDUCED;
-    for (var i = 0; i < n; i++) cells += '<i style="--i:' + i + '"></i>';
-    return '<div class="gate__h"><span class="k gate__st" id="gate-st">' + esc(tr(done ? "gatePass" : "gateK")) + '</span><button type="button" class="gate__re" id="gate-re">↻ ' + esc(tr("gateAgain")) + "</button></div>" +
-      '<p class="v"><b id="gate-n">' + (done ? n : 0) + "</b><small>/" + n + "</small></p>" +
-      '<div class="gate" aria-hidden="true">' + cells + "</div>" +
-      (r ? '<p class="gate__t">' + esc(T(r.title)) + '</p><p class="l">' + esc(T(r.body)) + "</p>" : '<p class="l">' + esc(T(f.means || f.label)) + "</p>");
+  function sheetHTML(p) { // projects without a widget still get a full right-hand panel
+    var rows = [];
+    (p.features || p.surfaces || []).forEach(function (x) { rows.push("<li>" + L(x) + "</li>"); });
+    if (p.retro) ["shipped", "observed", "lesson"].forEach(function (k) { if (p.retro[k]) rows.push("<li>" + L(p.retro[k]) + "</li>"); });
+    return '<header class="pf__h"><h3>' + L("Evidence sheet", "证据清单") + "</h3></header>" + figs(p) + (rows.length ? '<ul class="sheet">' + rows.join("") + "</ul>" : "");
   }
-  function runGate(force) {
-    var g = $(".o-gate"); if (!g || (RUN.gate && !force)) return;
-    RUN.gate = true;
-    var n = $("#gate-n"), st = $("#gate-st"), total = lead(cp.facts[0].value);
-    cancelAnimationFrame(runGate.raf);
-    g.classList.remove("is-run", "is-done");
-    if (REDUCED) { g.classList.add("is-done"); n.textContent = total; st.textContent = tr("gatePass"); return; }
-    void g.offsetWidth;
-    g.classList.add("is-run"); st.textContent = tr("gateRun"); n.textContent = "0";
-    var t0 = performance.now(), end = total * GATE_STEP + 320;
-    var step = function (now) {
-      var t = now - t0;
-      n.textContent = Math.min(total, Math.max(0, Math.floor(t / GATE_STEP)));
-      if (t < end) { runGate.raf = requestAnimationFrame(step); return; }
-      n.textContent = total; g.classList.remove("is-run"); g.classList.add("is-done"); st.textContent = tr("gatePass");
-    };
-    runGate.raf = requestAnimationFrame(step);
+  function projectHTML(p, k) {
+    var c = CASE[p.id], flip = k % 2 === 0, kind = KINDS[p.kind];
+    var same = kind && p.status && kind.en.split(" ")[0] === p.status.en.split(" ")[0];   // "Personal system, Personal writing tool" says it twice
+    var copy = '<div class="obj copy" data-d="1050"><p class="slate"><b>' + pad(k) + '</b><span class="slate__n">/ ' + pad(PROJ.length) + "</span>" + (same ? "" : "<span>" + L(KINDS[p.kind] || p.kind) + "</span>") + (p.status ? '<span class="slate__st">' + L(p.status) + "</span>" : "") + '</p><h2 class="af-host">' + L(p.title) + af() + "</h2>" +
+      (c ? '<p class="pitch">' + L(c.pitch) + "</p>" : "") + '<p class="sum">' + L(p.summary) + "</p>" + figs(p) +
+      (p.stack ? '<p class="stack">' + p.stack.map(function (s) { return "<span>" + tag(s) + "</span>"; }).join("") + "</p>" : "") +
+      '<div class="acts">' + (p.links || []).map(function (l) { return ext(l.href, L(l.label)); }).join("") + '<button type="button" class="lk lk--case" data-case="' + esc(p.id) + '">' + L("Full case in reader", "在速读模式看完整案例") + "</button></div>" +
+      '<div class="more">' + (c ? "<div><h3>" + L("How I built it", "怎么做的") + "</h3><p>" + L(c.built) + "</p></div><div><h3>" + L("What the evidence covers", "证据范围") + "</h3><p>" + L(c.evidence) + "</p></div>" : p.evidence ? "<div><h3>" + L("Evidence", "证据") + "</h3><p>" + L(p.evidence.how) + "</p></div>" : "") + "</div></div>";
+    var panel = '<div class="obj panel" data-d="820"><div class="pf pf--' + esc(p.proof || "sheet") + '" data-proof="' + esc(p.id) + '"></div></div>';
+    return { cls: "room--project" + (flip ? " is-flip" : ""), html: copy + panel };
   }
-  function surfHTML() {
-    var wave = "";
-    WAVE.forEach(function (h, i) { wave += '<i style="--k:' + i + ";--h:" + h + '"></i>'; });
-    return '<p class="k">' + esc(tr("d").surfaces) + " · " + esc(tr("illus")) + "</p>" +
-      '<div class="sf" aria-hidden="true">' +
-      '<span class="sf__d sf__web" style="--i:0"><span class="sf__bar"><i></i><i></i><i></i></span><span class="sf__in"><b class="sf__hero"></b><i></i><i></i><i class="s"></i></span><em>1</em></span>' +
-      '<span class="sf__d sf__con" style="--i:2"><span class="sf__bar"><i></i><i></i><i></i></span><span class="sf__in"><span class="sf__wave">' + wave + '</span><span class="sf__sc"><i style="--w:.82"></i><i style="--w:.56"></i><i style="--w:.7"></i></span></span><em>3</em></span>' +
-      '<span class="sf__d sf__mp" style="--i:1"><span class="sf__in"><b class="sf__top"></b><i></i><i></i><i class="s"></i><b class="sf__rec"></b></span><em>2</em></span>' +
-      '</div><ol class="sf__l">' + (cp.surfaces || []).map(function (x, k) { return "<li><b>" + (k + 1) + "</b><span>" + esc(T(x)) + "</span></li>"; }).join("") + "</ol>";
+  function offersHTML() {
+    return '<div class="obj of__head" data-d="1150"><h2 class="af-host">' + L("Three ways to {work with me}", "{三种合作方式}") + af() + "</h2></div>" +
+      '<ol class="obj of__list" data-d="900">' + SN.offers.map(function (o, i) { return '<li class="of__c"><h3>' + L(o.title) + '</h3><p class="of__tag">' + L(o.tag) + '</p><p class="of__b">' + L(o.body) + "</p><ul>" + o.points.map(function (x) { return "<li>" + L(x) + "</li>"; }).join("") + '</ul><button type="button" class="btn" data-offer="' + i + '">' + L("Write a brief", "写一份需求") + "</button></li>"; }).join("") + "</ol>" +
+      '<dl class="obj of__pr" data-d="1300">' + SN.principles.map(function (x) { return "<div><dt>" + L(x.title) + "</dt><dd>" + L(x.body) + "</dd></div>"; }).join("") + "</dl>";
   }
-  function runSurf() { var s = $(".o-surf"); if (!s || RUN.surf) return; RUN.surf = true; s.classList.remove("is-pre"); if (!REDUCED) s.classList.add("is-built"); }
-  function playSurf(on) { var s = $(".o-surf"); if (s) s.classList.toggle("is-play", !!on && !REDUCED); }
-  function rowsHTML() {
-    return [me.facts[2], me.facts[1]].filter(Boolean).map(function (f) {
-      var n = lead(f.value), cnt = /^[\d,]+$/.test(f.value) && n > 99;
-      return '<div class="row"><p class="v"' + (cnt ? ' data-count="' + n + '"' : "") + ">" + esc(cnt && !(RUN.count || REDUCED) ? "0" : f.value) + "</p><div>" +
-        (f.gist ? '<p class="g">' + esc(T(f.gist)) + "</p>" : "") + '<p class="l">' + esc(T(f.means || f.label)) + "</p></div></div>";
-    }).join("");
+  function contactHTML() {
+    return '<div class="obj ct__main" data-d="1000"><h2 class="af-host">' + L("What’s your project?", "聊聊你的项目") + af() + '</h2><p class="ct__st">' + L(SN.person.status) + '</p><div class="seg ct__seg" role="group"' + LA({ "aria-label": ["Project type", "项目类型"] }) + ">" + SN.offers.map(function (o, i) { return '<button type="button" data-of="' + i + '" aria-pressed="' + (i === 0) + '">' + L(o.service) + "</button>"; }).join("") + '</div><label class="fld ct__f"><span>' + L("Fill in the brackets, copy, send it wherever you like. Nothing is submitted from this page.", "把方括号里的内容改好，复制后发给我。本页不会提交任何内容。") + '</span><textarea id="brief" rows="7" maxlength="3000" autocomplete="off"></textarea></label><button type="button" class="btn btn--p" id="brief-copy">' + IC.copy + '<span aria-live="polite">' + L("Copy message", "复制消息") + "</span></button></div>" +
+      '<div class="obj ct__side" data-d="860"><ul class="ct__l"><li><a href="mailto:' + esc(MAIL) + '"><span>' + L("Email", "邮箱") + "</span><b>" + esc(MAIL) + '</b></a></li><li><button type="button" id="wx"><span>' + L("WeChat", "微信") + '</span><b aria-live="polite" id="wx-v">' + esc(WX) + "</b></button></li>" + SN.links.slice().reverse().map(function (l) { return '<li><a href="' + esc(l.href) + '" target="_blank" rel="noopener"><span>' + esc(l.label) + "</span><b>" + esc(l.handle) + "</b></a></li>"; }).join("") + '<li><a href="resume.html" class="js-resume"><span>' + L("Résumé", "履历") + "</span><b>" + L("One page, printable", "一页，可打印") + "</b></a></li></ul><p>" + L(SN.mode) + "</p><p>" + L(SN.seeking) + "</p></div>";
   }
-  function runCount() {
-    if (RUN.count) return; RUN.count = true;
-    $$("[data-count]").forEach(function (el) {
-      var to = +el.getAttribute("data-count");
-      if (REDUCED) { el.textContent = fmtN(to); return; }
-      var t0 = performance.now(), dur = 1500;
-      var step = function (now) {
-        var p = clamp((now - t0) / dur, 0, 1);
-        el.textContent = fmtN(Math.round(to * (1 - Math.pow(1 - p, 3))));
-        if (p < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
+  function indexHTML() { // reader only: the whole site as one table
+    return '<section class="rd" id="r-index"><table><caption>' + L("All projects at a glance", "全部项目一览") + "</caption><thead><tr><th>#</th><th>" + L("Project", "项目") + "</th><th>" + L("Status", "状态") + "</th><th>" + L("Key evidence", "关键证据") + "</th><th>" + L("Stack", "技术栈") + "</th></tr></thead><tbody>" + PROJ.map(function (p, i) { var f = (p.facts || [])[0]; return "<tr><td>" + pad(i + 1) + '</td><td><a href="#work/' + esc(p.id) + '" data-room="' + (i + 1) + '">' + L(p.title) + "</a><small>" + L(p.short) + "</small></td><td>" + L(p.status || KINDS[p.kind] || "") + "</td><td>" + (f ? "<b>" + esc(f.value) + "</b> " + L(f.label) : "") + "</td><td>" + (p.stack || []).map(tag).join(", ") + "</td></tr>"; }).join("") + "</tbody></table></section>";
+  }
+  function build() {
+    var h = "";
+    ROOMS.forEach(function (r, k) {
+      var x = r.p ? projectHTML(r.p, k) : { cls: "room--" + r.id, html: r.id === "entry" ? entryHTML() : r.id === "offers" ? offersHTML() : contactHTML() };
+      h += '<section class="room ' + x.cls + '" id="r-' + esc(r.id) + '" data-k="' + k + '" data-tone="' + (toneOf(k) > .5 ? "obs" : "mist") + '"' + LA({ "aria-label": r.name }) + '><div class="room__in">' + x.html + "</div></section>" + (k === 0 ? indexHTML() : "");
     });
-  }
-
-  function buildWorld() {
-    var person = SN.person, h = "", R = [];
-    // 00 · entry — who, what, the reel, and two ways in
-    R[0] = roomHead(0) +
-      obj("o-name", [-335, -110, 0, 452],
-        '<p class="focus"><i aria-hidden="true"></i>' + esc(T(person.role)) + '</p>' +
-        '<h1>' + esc(T(person.name)) + '<i aria-hidden="true"></i><span>' + esc(T(person.nameAlt)) + '</span></h1>' +
-        '<p class="role">' + hz(T(person.headline)) + '</p>') +
-      obj("o-reel card card--ink", [258, 0, 0, 680],
-        '<div class="reel__head"><span>' + esc(tr("reelK")) + '</span><span>' + REEL.fps + ' FPS</span><button type="button" data-go="' + RM.engine + '">' + esc(tr("tryTitle")) + ' ↗</button></div>' +
-        '<div class="reel__v" id="reel-v"></div><div class="reel__bar" id="reel-bar"></div><div class="reel__cap" id="reel-cap"></div>') +
-      obj("o-intro", [-335, 130, 0, 452],
-        '<p class="hook">' + esc(T(person.hook)) + '</p>' +
-        '<div class="cta"><button type="button" class="btn btn--ink" data-go="' + RM.client + '">' + esc(tr("ctaWork")) + ' <span aria-hidden="true">↓</span></button><button type="button" class="btn" data-go="' + RM.contact + '">' + esc(tr("ctaTalk")) + ' <span aria-hidden="true">↗</span></button></div>');
-    // 01 · paid client work — one person, three surfaces, every release behind the test gate
-    R[1] = roomHead(1) +
-      obj("o-num", [70, -40, 720, 0], esc(cp.facts[2].value)) +
-      obj("o-title card", [-300, -50, 0, 540], eyebrow(1, "r1.k") + "<h2>" + nb(esc(tr("r1.h"))) + "</h2><p>" + esc(T(cp.summary)) + "</p>" + (cp.client ? '<p class="client">' + esc(tr("d").client) + " · " + esc(T(cp.client)) + "</p>" : "") + acts(cp)) +
-      obj("o-gate card card--ink", [300, -175, -60, 340], gateHTML()) +
-      obj("o-surf card" + (RUN.surf || REDUCED ? "" : " is-pre"), [330, 190, -20, 440], surfHTML());
-    // 02 · programmatic video — the live LaunchFrame stage beside the proof
-    R[2] = roomHead(2) +
-      obj("o-num", [60, -60, 720, 0], ghost(me.facts[0].value)) +
-      obj("o-title card", [-300, -130, 0, 520], eyebrow(2, "r2.k") + "<h2>" + nb(esc(tr("r2.h"))) + "</h2><p>" + esc(T(SN.pillars[0].body)) + "</p>" + acts(me)) +
-      obj("o-rig card card--ink", [290, -5, -30, 600], rigShell()) +
-      obj("o-fact o-fact--rows card card--ink", [-300, 200, -40, 520], rowsHTML());
-    // 03 · the ear — the edge, beside the direction sheet that shows it at work
-    R[3] = roomHead(3) +
-      obj("o-num", [60, -60, 720, 0], pad2(3)) +
-      obj("o-edge card", [-300, -40, 0, 520], eyebrow(3, "r3.k") + "<h2>" + hz(T(person.edge.title)) + "</h2><p>" + esc(T(person.edge.body)) + "</p>" + prn("rhythm") + '<p class="proof">' + esc(tr("age").replace("{n}", person.age)) + " · " + esc(T(person.study)) + "<br>" + esc(T(person.edge.proof)) + "</p>" + insp(vl)) +
-      obj("o-spec card card--ink", [280, 10, -60, 520], specHTML());
-    // 04 · work with me — three offers, led by how the scope is set
-    var offs = [[-400, 95, 140, 330], [-20, 85, 20, 330], [350, 95, -60, 330]];
-    R[4] = roomHead(4) +
-      obj("o-head", [-310, -300, 60, 720], eyebrow(4, "r4.k") + "<h2>" + nb(esc(tr("r4.h"))) + "</h2>" + prn("bottleneck")) +
-      SN.offers.map(function (o, k) {
-        return obj("o-offer card" + (o.addon ? " o-offer--add" : ""), offs[k] || [0, 0, 0, 330], '<p class="n"><span>0' + (k + 1) + "</span>" + (o.addon ? "<em>" + esc(tr("addon")) + "</em>" : "") + "</p><h3>" + hz(T(o.title)) + '</h3><p class="tag">' + esc(T(o.tag)) + '</p><p class="b">' + esc(T(o.body)) + "</p><ul>" + o.points.map(function (p) { return "<li>" + esc(T(p)) + "</li>"; }).join("") + '</ul><button type="button" class="offer__go" data-offer="' + k + '" data-go="' + RM.contact + '">' + esc(tr("compose")) + ' ↗</button>');
-      }).join("");
-    // 05 · field test with an honest retro
-    R[5] = roomHead(5) +
-      obj("o-num", [60, -40, 720, 0], esc(cm.facts[0].value)) +
-      obj("o-title card", [-300, -70, 0, 520], eyebrow(5, "r5.k") + "<h2>" + nb(esc(tr("r5.h"))) + "</h2><p><b>" + esc(T(cm.title)) + "</b> — " + esc(T(cm.summary)) + "</p>" + acts(cm)) +
-      obj("o-retro card st-r", [330, -230, 150, 380], '<span class="k">' + esc(tr("shipped")) + "</span><p>" + esc(T(cm.retro.shipped)) + "</p>") +
-      obj("o-retro card st-l", [360, -20, 40, 400], '<span class="k">' + esc(tr("observed")) + "</span><p>" + esc(T(cm.retro.observed)) + "</p>") +
-      obj("o-retro card card--ink", [300, 215, -100, 400], '<span class="k">' + esc(tr("lesson")) + "</span><p>" + esc(T(cm.retro.lesson)) + "</p>");
-    // 06 · knowledge base — two pools, a wall, and the fact chunks drawn as points in the field canvas
-    R[6] = roomHead(6) +
-      obj("o-say", [330, -250, 150, 0], tr("r6.say")) +
-      obj("o-title card", [-290, -170, 0, 560], eyebrow(6, "r6.k") + "<h2>" + nb(esc(tr("r6.h"))) + "</h2><p>" + esc(T(rag.summary)) + "</p>" + acts(rag)) +
-      obj("o-pool card st-l", [-300, 215, -60, 380], "<h3>" + esc(T(rag.indexes[0].name)) + "</h3><p>" + esc(T(rag.indexes[0].holds)) + '</p><div class="lines" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>') +
-      obj("o-wall", [40, 60, 0, 2], "") +
-      obj("o-pool card card--ink st-r", [330, 60, 40, 360], "<h3>" + esc(T(rag.indexes[1].name)) + '</h3><p class="n">' + esc(rag.facts[0].value) + "</p><p>" + esc(T(rag.facts[0].label)) + "</p>");
-    // 07 · the numbers — under the lens, each one says what it means for you
-    R[7] = roomHead(7) +
-      obj("o-num o-num--q", [430, -90, 900, 0], "?") +
-      obj("o-plate card", [0, 0, 0, 1080], plateHTML());
-    // 08 · contact: how to start, where to write, and an index of every work
-    var L = SN.links.slice().sort(function (a, b) { return (b.id === "linkedin") - (a.id === "linkedin"); });
-    var C = SN.contact || {}, mail = C.email ? C.email.join("@") : "", wx = C.wechat ? C.wechat.join("") : "";
-    R[8] = roomHead(8) +
-      obj("o-contact card", [-250, -10, 0, 620], eyebrow(8, "r8.k") + "<h2>" + nb(esc(tr("r8.h"))) + "</h2>" + briefHTML() + '<div class="links">' +
-        (mail ? '<a class="btn btn--ink" href="mailto:' + esc(mail) + '">' + ICON.mail + "<span>" + esc(mail) + "</span></a>" : "") +
-        (wx ? '<div class="wx-action"><button type="button" class="btn" id="wechat-copy" aria-label="' + esc(tr("wechat") + " " + wx) + '">' + ICON.wechat + '<span aria-live="polite">' + esc(tr("wechat") + " · " + wx) + "</span></button></div>" : "") +
-        L.map(function (l) { return '<a class="btn" href="' + l.href + '" target="_blank" rel="noopener">' + (ICON[l.id] || "") + esc(l.label) + " ↗</a>"; }).join("") +
-        '</div><p class="mode">' + esc(T(SN.mode)) + '</p><p class="seek">' + esc(T(SN.seeking)) + '</p><p class="colo">' + esc(tr("colo")) + "</p>") +
-      obj("o-index card", [370, 0, -40, 400], '<span class="k">' + esc(tr("idx")) + " · " + SN.projects.length + '</span><p class="sub">' + esc(tr("idxSub")) + "</p><ol>" +
-        SN.projects.map(function (p, i) { return '<li><button type="button" data-inspect="' + esc(p.id) + '"><b>0' + (i + 1) + "</b><span>" + esc(T(p.title)) + "<small>" + esc(T(p.short)) + "</small></span>" + ICON.lens + "</button></li>"; }).join("") + "</ol>");
-    R.forEach(function (r, k) { h += '<section class="room" id="room-' + k + '" data-r="' + k + '" data-tone="' + TONES[k] + '" aria-label="' + esc(tr("rooms")[k]) + '">' + r + "</section>"; });
     $("#world").innerHTML = h;
-
-    OBJS = $$("#world .obj").map(function (el) {
-      var p = el.getAttribute("data-p").split(",").map(Number), room = +el.closest(".room").getAttribute("data-r");
-      return { el: el, room: room, x: p[0], y: p[1], z: roomZ(room) + p[2], dz: p[2], w: p[3], h: 0, ow: 0, st: {}, top: 0, kind: el.classList.contains("o-num") ? "num" : el.classList.contains("card") ? "card" : "type" };
+    ROOMS.forEach(function (r) { r.el = document.getElementById("r-" + r.id); r.inn = $(".room__in", r.el); r.objs = $$(".obj, .en__pull", r.el).map(function (el) { return { el: el, D: +(el.getAttribute("data-d") || 900), rest: true }; }); });
+    PROJ.forEach(function (p) {
+      var host = $('[data-proof="' + p.id + '"]'), r = ROOMS.filter(function (x) { return x.p === p; })[0];
+      try { if (p.proof && SN.proofs[p.proof]) r.w = SN.proofs[p.proof](host, p); else host.innerHTML = sheetHTML(p); }
+      catch (e) { host.innerHTML = sheetHTML(p); if (window.console) console.error(e); }
     });
-    PLATE = null; OBJS.forEach(function (o) { if (o.el.classList.contains("o-plate")) PLATE = o; });
-    var re = $("#gate-re"); if (re) re.addEventListener("click", function () { runGate(true); });
-    bindBrief();
-    var wxb = $("#wechat-copy");
-    if (wxb) {
-      var wxLabel = $("span", wxb).textContent;
-      wxb.addEventListener("click", function () { copyText(wxb, SN.contact.wechat.join(""), tr("wechatCopied"), wxLabel); });
-    }
-    ACT = -1;
-    buildReel(); bindSpec(); bindRig(); renderRig(false); bindLens(); measure(); observeAnims();
   }
 
-  // Private by design. Typed messages live in this tab's memory only.
-  var offerIndex = 0, drafts = Object.create(null);
-  function draftText(offer) {
-    return T(offer.message);
+  /* --------------------------------------------------------------- the lens
+     Each room is a different photograph of the same plate. px,py: point on the plate (0–1, y down);
+     sx,sy: where that point sits on screen; N: f-number; scrim: flat ground left, right, top, bottom. */
+  var SHOT_ENTRY = { px: .405, py: .53, sx: .735, sy: .47, zoom: 1.2, focus: .86, N: 1.4, scrim: [.97, 0, 0, .5], expo: 1, fog: .60 };
+  var SHOTS = [
+    { px: .30, py: .84, sx: .50, sy: .84, zoom: 1.45, focus: .99, N: 1.4 },
+    { px: .86, py: .60, sx: .30, sy: .30, zoom: 1.35, focus: .70, N: 1.4 },
+    { px: .42, py: .50, sx: .60, sy: .16, zoom: 1.70, focus: .88, N: 1.4 },
+    { px: .78, py: .32, sx: .28, sy: .40, zoom: 1.40, focus: .20, N: 1.4 },
+    { px: .24, py: .56, sx: .66, sy: .12, zoom: 1.60, focus: .55, N: 1.4 },
+    { px: .86, py: .78, sx: .26, sy: .86, zoom: 1.45, focus: .92, N: 1.4 }
+  ];
+  var SHOT_OFFERS = { px: .52, py: .16, sx: .55, sy: .12, zoom: 1.3, focus: .06, N: 1.4, scrim: [0, 0, .5, .86], expo: .56, fog: .2, foot: .5 };
+  var SHOT_CONTACT = { px: .405, py: .53, sx: .80, sy: .54, zoom: 1.25, focus: .88, N: 1.4, scrim: [.9, 0, 0, .5], expo: .92, fog: .12 };
+  function toneOf(k) { return k / LAST < .4 ? 0 : 1; }    // pale mist for the first rooms, obsidian after
+  function shotOf(k) {
+    var port = W < H, s;
+    if (k === 0) s = Object.assign({}, SHOT_ENTRY); else if (k === LAST) s = Object.assign({}, SHOT_CONTACT); else if (k === LAST - 1) s = Object.assign({}, SHOT_OFFERS);
+    else { s = Object.assign({ expo: 1, fog: .55 }, SHOTS[(k - 1) % SHOTS.length]); s.scrim = k % 2 === 0 ? [0, .95, 0, .6] : [.95, 0, 0, .6]; }
+    if (port) { s.scrim = k === 0 ? [0, 0, .98, .35] : [0, 0, 0, .5]; if (k === 0 || k === LAST) { s.sx = .5; s.sy = .70; s.zoom = 1.75; } else { s.sx = .5; s.sy = .5; } }
+    s.tone = toneOf(k); return s;
   }
-  function briefHTML() {
-    return '<div class="brief" role="group" aria-label="' + esc(tr("choose")) + '">' +
-      SN.offers.map(function (o, k) {
-        return '<button type="button" data-service="' + k + '">' + esc(T(o.service)) + '</button>';
-      }).join("") +
-      '</div><textarea id="brief-text" rows="6" maxlength="3000" autocomplete="off" aria-label="' + esc(tr("draft")) + '"></textarea>' +
-      '<div class="brief__h"><button type="button" class="brief__copy" id="brief-copy">' + ICON.copy +
-      '<span aria-live="polite">' + esc(tr("copyBrief")) + '</span></button><p class="brief__k">' + esc(tr("privacy")) + '</p></div>';
+  var OPT = null, optState = {}, peakOn = false;
+  var cam = { z: 0, v: 0, f: 0, i: 0, focus: .86, hunt: 0, peak: 0, px: 0, py: 0, tx: 0, ty: 0, afD: null, breath: 0 };
+  var SP = 2600;                                    // world units between rooms
+  function lerp(a, b, u) { return a + (b - a) * u; }
+  function shotNow() {
+    var i = Math.min(LAST, Math.floor(cam.z + 1e-6)), u = clamp(cam.z - i, 0, 1), a = SHOTC[i], b = SHOTC[Math.min(LAST, i + 1)], o = {};
+    ["px", "py", "sx", "sy", "zoom", "N", "expo", "fog", "tone"].forEach(function (k) { o[k] = lerp(a[k], b[k], u); }); o.foot = lerp(a.foot || .16, b.foot || .16, u);
+    o.tone = lerp(a.tone, b.tone, smooth(.3, .7, u));
+    o.scrim = a.scrim.map(function (v, n) { return lerp(v, b.scrim[n], u); });
+    o.focus = lerp(a.focus, b.focus, smooth(.25, .75, u)); o.travel = Math.sin(Math.PI * u);
+    return o;
   }
-  function chooseOffer(k) {
-    var offer = SN.offers[k];
-    if (!offer) return;
-    offerIndex = k;
-    $$("[data-service]").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.service === k)); });
-    var text = $("#brief-text");
-    text.value = drafts[offer.id] == null ? draftText(offer) : drafts[offer.id];
-    text.scrollTop = 0;
-    $("#brief-copy").disabled = !text.value.trim();
-    resetCopy($("#brief-copy"), tr("copyBrief"));
-  }
-  function bindBrief() {
-    chooseOffer(offerIndex);
-    $$("[data-service]").forEach(function (b) {
-      b.addEventListener("click", function () { chooseOffer(+b.dataset.service); });
-    });
-    var field = $("#brief-text"), copy = $("#brief-copy");
-    field.addEventListener("input", function () {
-      drafts[SN.offers[offerIndex].id] = field.value;
-      copy.disabled = !field.value.trim();
-      resetCopy(copy, tr("copyBrief"));
-    });
-    copy.addEventListener("click", function () {
-      copyText(copy, field.value, tr("copied"), tr("copyBrief"), field);
-    });
-  }
-  function resetCopy(button, label) {
-    clearTimeout(button.timer);
-    button.classList.remove("is-done");
-    $("span", button).textContent = label;
-  }
-  async function copyText(button, text, ok, label, field) {
-    var copied = false;
-    try {
-      await navigator.clipboard.writeText(text);
-      copied = true;
-    } catch (_) {
-      if (!button.isConnected || (field && field.value !== text)) return;
-      if (!field) {
-        // Reuse a single selectable value when clipboard permissions are denied.
-        field = $(".share-url", button.parentNode) || document.createElement("input");
-        field.value = text;
-        field.readOnly = true;
-        field.className = "share-url";
-        field.setAttribute("aria-label", label);
-        if (!field.isConnected) button.parentNode.appendChild(field);
-        if (button.id === "wechat-copy") {
-          field.title = tr("manual");
-          field.onfocus = field.onclick = function () { this.select(); };
-          field.onblur = function () { this.remove(); };
-        }
-      }
-      field.focus({ preventScroll: true }); field.select();
-      try { copied = document.execCommand("copy"); } catch (_) { /* Leave the text selected. */ }
-      if (copied) {
-        if (field.readOnly) field.remove();
-        button.focus({ preventScroll: true });
-      }
+  var SHOTC = [];
+
+  /* --------------------------------------------------------------- layout */
+  var W = 0, H = 0, TOP = 64, BOT = 96, mode = "spatial", deep = false, segs = [], total = 0, head = { y: 0 }, trig = null, CX = 0, CY = 0, locked = -1, dirty = true;
+  function canDeep() { return window.innerWidth >= 1024 && window.innerHeight >= 600; }
+  function rest(o) { var s = o.el.style; s.transform = s.filter = s.opacity = s.willChange = ""; o.rest = true; }
+  function measure() {
+    W = window.innerWidth; H = window.innerHeight; CX = W / 2; CY = H / 2;
+    var cs = getComputedStyle(html); TOP = parseFloat(cs.getPropertyValue("--top")) || 64; BOT = parseFloat(cs.getPropertyValue("--bot")) || 96;
+    SHOTC = ROOMS.map(function (_, k) { return shotOf(k); });
+    ROOMS.forEach(function (r) { r.inn.style.transform = ""; r.objs.forEach(rest); });
+    if (mode === "spatial" && deep) {
+      var y = 0; segs = [];
+      ROOMS.forEach(function (r, k) {
+        var stage = H - TOP - BOT, h = r.inn.offsetHeight, over = Math.max(0, h - stage), dwell = H * .12 + over;
+        r.over = over; r.y0 = TOP + (over ? 0 : Math.round((stage - h) / 2)); r.inn.style.top = r.y0 + "px";
+        r.objs.forEach(function (o) { var b = o.el.getBoundingClientRect(); o.cx = b.left + b.width / 2; o.cy = b.top + b.height / 2; });
+        segs.push({ a: y, b: y + dwell }); y += dwell + (k < LAST ? Math.max(680, H * .92) : 0);
+      });
+      total = Math.round(y);
+      $("#spacer").style.height = total + H + "px";
+    } else {
+      $("#spacer").style.height = "0px"; total = 0;
+      ROOMS.forEach(function (r) { r.inn.style.top = ""; });
+      ROOMS.forEach(function (r) { r.top = r.el.offsetTop; r.h = r.el.offsetHeight; r.objs.forEach(function (o) { var y = 0, e = o.el; while (e && e !== document.body) { y += e.offsetTop; e = e.offsetParent; } o.top = y; o.h = o.el.offsetHeight; }); });
     }
-    if (!button.isConnected || (field && field.value !== text)) return;
-    clearTimeout(button.timer);
-    button.classList.toggle("is-done", copied);
-    $("span", button).textContent = copied ? ok : tr("manual");
-    button.timer = setTimeout(function () { resetCopy(button, label); }, 2500);
+    dirty = true;
+  }
+  // scroll position → which room, how far into the next one, how far down a tall room
+  function locate(y) {
+    for (var i = 0; i < N; i++) {
+      if (y <= segs[i].b + .5 || i === LAST) return { z: i, i: i, f: 0, ped: clamp(y - segs[i].a - H * .06, 0, ROOMS[i].over) };
+      if (y < segs[i + 1].a) { var f = (y - segs[i].b) / (segs[i + 1].a - segs[i].b); return { z: i + dolly(f), i: i, f: f, ped: ROOMS[i].over }; }
+    }
+  }
+  function makeTrigger() {
+    if (trig) { trig.scrollTrigger.kill(); trig.kill(); trig = null; }
+    head.y = window.scrollY;
+    if (mode !== "spatial" || !deep) return;
+    trig = gsap.fromTo(head, { y: 0 }, {
+      y: total, ease: "none",
+      scrollTrigger: {
+        start: 0, end: total, scrub: REDUCED ? true : .5,
+        snap: { inertia: false, delay: .08, ease: "dolly", duration: REDUCED ? .01 : { min: .45, max: 1.1 }, snapTo: function (v, self) {
+          var y = v * total;
+          for (var i = 0; i < LAST; i++) if (y > segs[i].b && y < segs[i + 1].a) { var f = (y - segs[i].b) / (segs[i + 1].a - segs[i].b); return (self.direction > 0 ? f > .10 : f > .90) ? (segs[i + 1].a + 2) / total : (segs[i].b - 1) / total; }
+          return v;
+        } }
+      }
+    });
+    head.y = window.scrollY;
   }
 
-  /* ----------------------------------------------------------------- reel */
-  var mv = null, reelVis = -1, reelObserver = null;
-  var reelPaused = REDUCED || !!(navigator.connection && navigator.connection.saveData);
-  function waveform() {
-    var samples = MEDIA.waveform || [0];
-    var bars = samples.map(function (v, i) {
-      var h = 3 + v * .26;
-      return 'M' + (i * 4 + 1) + ' ' + (16 - h / 2) + 'v' + h;
-    }).join('');
-    return '<svg aria-hidden="true" viewBox="0 0 ' + (samples.length * 4) + ' 32" preserveAspectRatio="none"><path stroke="currentColor" stroke-width="2.5" d="' + bars + '"/></svg>';
-  }
-  function buildReel() {
-    var host = $("#reel-v"), bar = $("#reel-bar"), cap = $("#reel-cap");
-    if (!MEDIA.video || !host) return;
-    var v = document.createElement("video");
-    v.playsInline = true;
-    v.loop = true;
-    v.muted = mv ? mv.muted : true;
-    v.preload = "metadata";
-    v.setAttribute("aria-label", tr("reelK"));
-    if (MEDIA.poster) v.poster = SN.resolve(MEDIA.poster);
-    v.src = SN.resolve(MEDIA.video);
-    mv = v;
-    host.appendChild(v);
-    var wave = waveform(), last = REEL.frames - 1;
-    bar.innerHTML = '<button type="button" id="r-play"></button><span class="reel__f" id="r-f"><b></b> / ' + pad2(Math.round(REEL.frames / REEL.fps)) + 's</span>' +
-      '<div class="reel__scrub" id="r-scrub" role="slider" tabindex="0" aria-label="' + esc(tr("seekReel")) + '" aria-valuemin="0" aria-valuemax="' + last + '">' +
-      wave + '<i id="r-fill">' + wave + '</i><i id="r-head"></i></div>' +
-      '<button type="button" id="r-sound"></button><button type="button" id="r-full" aria-label="' + esc(tr("full")) + '">' + ICON.full + '</button>';
-    cap.innerHTML = REEL.chapters.map(function (c, k) {
-      return '<button type="button" aria-label="' + esc(T(c.title)) + '" title="' + esc(T(c.title)) + '"><b>' + pad2(k + 1) + '</b>' + esc(tr("scenes")[k] || T(c.title)) + '</button>';
-    }).join("");
-    var sc = $("#r-scrub"), time = $("#r-f b"), play = $("#r-play"), sound = $("#r-sound");
-    var buttons = $$("button", cap), current = -1, drag = false;
-    function update(f) {
-      f = clamp(f, 0, last);
-      var ci = 0;
-      REEL.chapters.forEach(function (c, i) { if (c.f <= f) ci = i; });
-      if (current !== ci) {
-        buttons.forEach(function (b, k) { b.setAttribute("aria-current", String(k === ci)); });
-        current = ci;
-      }
-      time.textContent = (f / REEL.fps).toFixed(2).padStart(5, '0');
-      time.title = String(f) + " / " + REEL.frames;
-      sc.style.setProperty("--played", (f / last * 100).toFixed(3) + "%");
-      sc.setAttribute("aria-valuenow", f);
-      sc.setAttribute("aria-valuetext", T(REEL.chapters[ci].title) + " " + (f / REEL.fps).toFixed(1) + " s");
-    }
-    function seek(f) {
-      f = clamp(Math.round(f), 0, last);
-      v.currentTime = f / REEL.fps;
-      update(f);
-    }
-    function syncPlay() {
-      play.setAttribute("aria-label", tr(v.paused ? "playReel" : "pauseReel"));
-      play.title = play.getAttribute("aria-label");
-      host.classList.toggle("is-paused", v.paused);
-      play.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="' + (v.paused ? "M3 1L15 8 3 15Z" : "M3 2H7V14H3ZM10 2H14V14H10Z") + '"/></svg>';
-    }
-    function syncSound() {
-      sound.innerHTML = v.muted ? ICON.soundOff : ICON.soundOn;
-      sound.setAttribute("aria-label", tr(v.muted ? "muted" : "sound"));
-      sound.title = sound.getAttribute("aria-label");
-    }
-    function toggle() {
-      reelPaused = !v.paused;
-      if (reelPaused) v.pause(); else tryPlay();
-    }
-    play.addEventListener("click", toggle);
-    host.addEventListener("click", toggle);
-    sound.addEventListener("click", function () { v.muted = !v.muted; syncSound(); });
-    v.addEventListener("play", syncPlay);
-    v.addEventListener("pause", syncPlay);
-    v.addEventListener("volumechange", syncSound);
-    v.addEventListener("error", function () {
-      if (mv !== v) return;
-      bar.innerHTML = '<a class="go" href="' + esc(v.src) + '">' + esc(tr("watchReel")) + ' ↗</a>';
-      cap.hidden = true;
-    });
-    $("#r-full").addEventListener("click", function () {
-      function nativeFull() { if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); }
-      if (document.fullscreenElement) { document.exitFullscreen(); return; }
-      if (host.parentNode.requestFullscreen) host.parentNode.requestFullscreen().catch(nativeFull);
-      else nativeFull();
-    });
-    buttons.forEach(function (b, k) {
-      b.addEventListener("click", function () {
-        seek(REEL.chapters[k].f);
-        reelPaused = false;
-        tryPlay();
+  /* ----------------------------------------------------------- projection */
+  function project() {
+    var warp = REDUCED ? 0 : clamp(Math.abs(cam.v) / 1.6, 0, 1), P = locate(head.y); cam.i = P.i; cam.f = P.f;
+    var z = REDUCED ? Math.round(P.z) : P.z; cam.z = z;
+    ROOMS.forEach(function (r, k) {
+      var u = k - z, vis = Math.abs(u) < .84 && !(u > 0 && u >= .84);
+      if (r.vis !== vis) { r.vis = vis; r.el.classList.toggle("is-vis", vis); }
+      var here = u === 0;
+      if (r.here !== here) { r.here = here; r.el.inert = !here; r.el.classList.toggle("is-here", here); }
+      if (!vis) { if (r.moved) { r.moved = false; r.objs.forEach(rest); } return; }
+      var ped = k === P.i ? P.ped : 0;
+      if (r.ped !== ped) { r.ped = ped; r.inn.style.transform = ped ? "translateY(" + -Math.round(ped) + "px)" : ""; }
+      r.el.style.zIndex = String(50 - k);
+      if (here) { if (r.moved) { r.moved = false; r.objs.forEach(rest); } return; }
+      r.moved = true;
+      var d = u * SP;
+      r.objs.forEach(function (o) {
+        var dist = o.D + d, st = o.el.style;
+        if (dist < 90) { if (st.opacity !== "0") st.opacity = "0"; return; }
+        var s = o.D / dist, a = u > 0 ? 1 - smooth(.38, .8, u) : smooth(120, o.D * .8, dist), ped0 = k === P.i ? P.ped : 0;
+        var cy = o.cy - ped0, tx = (o.cx - CX) * (s - 1), ty = (cy - CY) * (s - 1);
+        var coc = Math.abs(d) / dist * 3.4 + warp * 1.2, blur = coc < .6 ? 0 : Math.min(8, Math.round(coc));
+        if (o.rest) { st.willChange = "transform, opacity"; o.rest = false; }
+        st.transform = "translate3d(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px,0) scale(" + s.toFixed(4) + ")";
+        st.opacity = a.toFixed(3); var f = blur ? "blur(" + blur + "px)" : ""; if (o.bl !== f) { o.bl = f; st.filter = f; } else if (st.filter !== f) st.filter = f;
       });
     });
-    function scrub(e) {
-      var r = sc.getBoundingClientRect();
-      seek((e.clientX - r.left) / r.width * last);
-    }
-    sc.addEventListener("pointerdown", function (e) {
-      if (!e.isPrimary || e.button !== 0) return;
-      drag = true;
-      sc.setPointerCapture(e.pointerId);
-      v.pause();
-      scrub(e);
-    });
-    sc.addEventListener("pointermove", function (e) { if (drag && e.isPrimary) scrub(e); });
-    sc.addEventListener("lostpointercapture", function () {
-      drag = false;
-      if (!reelPaused && reelVis) tryPlay();
-    });
-    sc.addEventListener("keydown", function (e) {
-      var step = e.shiftKey ? REEL.fps : 1, f = Math.round(v.currentTime * REEL.fps);
-      if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); return; }
-      if (e.key === "ArrowRight") f += step;
-      else if (e.key === "ArrowLeft") f -= step;
-      else if (e.key === "Home") f = 0;
-      else if (e.key === "End") f = last;
-      else return;
-      e.preventDefault();
-      reelPaused = true;
-      v.pause();
-      seek(f);
-    });
-    if (v.requestVideoFrameCallback) {
-      var frame = function (_, m) {
-        if (v !== mv) return;
-        if (!drag && !v.paused) update(Math.round(m.mediaTime * REEL.fps));
-        v.requestVideoFrameCallback(frame);
-      };
-      v.requestVideoFrameCallback(frame);
-    } else v.addEventListener("timeupdate", function () { if (!drag) update(Math.round(v.currentTime * REEL.fps)); });
-    v.addEventListener("seeked", function () { if (!drag) update(Math.round(v.currentTime * REEL.fps)); });
-    syncPlay(); syncSound(); update(0);
-    reelVis = -1;
-    if (reelObserver) reelObserver.disconnect();
-    if ("IntersectionObserver" in window) {
-      reelObserver = new IntersectionObserver(function (es) {
-        if (!MODE3D && v === mv) setReelVisible(es[0].intersectionRatio >= .1);
-      }, { threshold: .1 });
-      reelObserver.observe(host);
-    } else if (!MODE3D) setReelVisible(true);
   }
-  function tryPlay() {
-    if (!mv || document.hidden) return;
-    var p = mv.play();
-    if (p && p.catch) p.catch(function () { /* The play button remains available. */ });
-  }
-  function setReelVisible(on) {
-    if (!mv || on === reelVis) return;
-    reelVis = on;
-    if (on && !reelPaused) tryPlay(); else mv.pause();
-  }
-  document.addEventListener("visibilitychange", function () {
-    if (!mv) return;
-    if (document.hidden) mv.pause();
-    else if (reelVis && !reelPaused) tryPlay();
-  });
-  document.addEventListener("fullscreenchange", function () {
-    if (!document.fullscreenElement) { measure(); kick(); }
-  });
-
-  /* ---------------------------------------------------------- the spec */
-  function specHTML() {
-    var spec = vl && vl.spec;
-    if (SN.voiceReady()) {
-      return '<div class="spec__h"><span class="k">' + esc(tr("ab")) + '</span></div><div class="ab">' + [[vl.media.a, vl.media.aLabel], [vl.media.b, vl.media.bLabel]].map(function (x) {
-        return "<div><p>" + esc(T(x[1])) + '</p><audio controls preload="none" src="' + SN.resolve(x[0]) + '"></audio></div>';
-      }).join("") + "</div>";
-    }
-    if (!spec) return "";
-    var plan = SN.beatPlan(spec.beats), segs = "", cells = "";
-    plan.items.forEach(function (it) {
-      var x0 = it.t0 / plan.total * 100, x1 = it.t1 / plan.total * 100;
-      segs += "M" + x0.toFixed(2) + " " + (100 - it.b.p[0] * 100).toFixed(1) + "L" + x1.toFixed(2) + " " + (100 - it.b.p[1] * 100).toFixed(1);
-      cells += '<div class="beat' + (it.b.s ? " s" : "") + '" data-t0="' + it.t0 + '" data-t1="' + it.t1 + '" style="flex:' + it.b.d + ' 1 0"><span class="beat__w">' + esc(it.b.w) + '</span><span class="beat__ms">' + it.b.d + " ms</span></div>";
-      if (it.b.gap) cells += '<div class="beat beat--gap" style="flex:' + it.b.gap + ' 1 0"><span class="beat__w"></span><span class="beat__ms">' + it.b.gap + "</span></div>";
-    });
-    return '<div class="spec__h"><span class="k">' + esc(T(spec.label)) + '</span><span class="k">' + plan.total + ' ms</span></div><p class="spec__gloss">' + esc(T(spec.gloss)) + "</p>" +
-      '<div class="beats" id="beats"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="' + segs + '"/></svg>' + cells + '<i class="ph" id="beat-ph"></i></div>' +
-      '<div class="spec__foot"><p>' + esc(T(spec.note)) + '</p><button type="button" class="spec__play" id="b-beats">' + ICON.play + "<span>" + esc(tr("play")) + "</span></button></div>";
-  }
-  var beatPlayer = null;
-  function bindSpec() {
-    var b = $("#b-beats"); if (!b) return;
-    var cells = $$("#beats .beat[data-t0]"), ph = $("#beat-ph");
-    var reset = function () { cells.forEach(function (c) { c.classList.remove("on"); }); ph.style.opacity = 0; b.innerHTML = ICON.play + "<span>" + esc(tr("play")) + "</span>"; b.setAttribute("aria-pressed", "false"); beatPlayer = null; };
-    b.addEventListener("click", function () {
-      if (beatPlayer) { beatPlayer.stop(); return; }
-      b.innerHTML = ICON.stop + "<span>" + esc(tr("stop")) + "</span>"; b.setAttribute("aria-pressed", "true");
-      beatPlayer = SN.playBeats(vl.spec.beats, function (ms, plan) {
-        ph.style.opacity = 1; ph.style.left = (ms / plan.total * 100) + "%";
-        cells.forEach(function (c) { c.classList.toggle("on", ms >= +c.getAttribute("data-t0") && ms < +c.getAttribute("data-t1")); });
-      }, reset);
-    });
-  }
-
-  /* ------------------------------------------- engine: live LaunchFrame stage */
-  // One composition, rendered three times in real DOM/CSS. Change a prop and every ratio
-  // wipes and re-renders together; the spring prop is an analytic spring turned into a CSS easing.
-  var LF = { custom: "", theme: "paper", brand: "lime", spring: "snappy", copy: 0, played: false };
-  var LF_BRAND = { lime: "#d4ff3a", vir: "#00775f", cobalt: "#3d5afe" };
-  var LF_SPRING = { snappy: [420, 38], soft: [140, 24], bouncy: [300, 11] };
-  var LF_FALLBACK = { snappy: "cubic-bezier(.2,.9,.25,1)", soft: "cubic-bezier(.3,.7,.2,1)", bouncy: "cubic-bezier(.34,1.56,.64,1)" };
-  var LF_AR = [["169", "16:9", "1920×1080"], ["11", "1:1", "1080×1080"], ["916", "9:16", "1080×1920"]];
-  var HAS_LINEAR = !!(window.CSS && CSS.supports && CSS.supports("animation-timing-function", "linear(0, 1)"));
-  function springCurve(k, c) {
-    var w0 = Math.sqrt(k), z = c / (2 * w0), wd = w0 * Math.sqrt(Math.max(1e-6, 1 - z * z));
-    var x = function (t) {
-      if (z < 1) return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + (z * w0 / wd) * Math.sin(wd * t));
-      return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
-    };
-    var settle = 0.1;
-    for (var t = 0; t < 3; t += 1 / 240) if (Math.abs(1 - x(t)) > 0.003) settle = t;
-    settle = Math.min(2.4, settle + 1 / 60);
-    var pts = [], peak = 0;
-    for (var i = 0; i <= 48; i++) { var v = x(settle * i / 48); peak = Math.max(peak, v); pts.push(+v.toFixed(4)); }
-    pts[0] = 0; pts[48] = 1;
-    return { ease: "linear(" + pts.join(", ") + ")", ms: Math.round(settle * 1000), zeta: z, over: Math.max(0, peak - 1) };
-  }
-  function lfLines() {
-    if (LF.custom.trim()) return [LF.custom.trim()];
-    var o = SN.offers[0], pts = (o && o.points) || [];
-    var s = T(pts[LF.copy % Math.max(1, pts.length)] || (o ? o.title : ""));
-    var parts = s.split(/\s*(?:→|,|，)\s*/).filter(Boolean);
-    return parts.length > 2 ? [parts[0], parts.slice(1).join(" ")] : parts;
-  }
-  function rigShell() {
-    var o = SN.offers[0], seg = function (key, label, opts) {
-      return '<div class="seg" role="group" aria-label="' + esc(label) + '"><span class="seg__k">' + esc(label) + "</span>" + opts + "</div>";
-    };
-    var pill = function (key, v, label, sw) { return '<button type="button" data-lf="' + key + '" data-v="' + v + '" aria-pressed="false"' + (sw ? ' aria-label="' + esc(label) + '"' : "") + ">" + (sw ? '<i class="sw" style="background:' + sw + '"></i>' : "") + (sw ? '<span class="seg__sw">' + esc(label) + "</span>" : esc(label)) + "</button>"; };
-    return '<div class="rig__h"><span class="k">' + esc(tr("rigK")) + "</span></div>" +
-      '<div class="rig__props">' +
-      seg("theme", tr("theme"), ["paper", "ink"].map(function (v) { return pill("theme", v, tr("themes")[v]); }).join("")) +
-      seg("brand", tr("brand"), Object.keys(LF_BRAND).map(function (v) { return pill("brand", v, tr("brands")[v], LF_BRAND[v]); }).join("")) +
-      seg("spring", tr("spring"), Object.keys(LF_SPRING).map(function (v) { return pill("spring", v, tr("springs")[v]); }).join("")) +
-      seg("copy", tr("copy"), ((o && o.points) || []).map(function (p, i) { return pill("copy", String(i), "0" + (i + 1)); }).join("")) +
-      '</div><div class="rig__input"><input id="lf-title" autocomplete="off" maxlength="32" aria-label="' + esc(tr("titleHint")) +
-      '" placeholder="' + esc(tr("titleHint")) + '" value="' + esc(LF.custom) + '"><button type="button" id="lf-replay">' + esc(tr("replay")) + ' ↻</button></div>' +
-      '<div class="rig__stage" id="rig-stage"></div><p class="rig__note">' + esc(tr("rigNote")) + "</p>";
-  }
-  function bindRig() {
-    var input = $("#lf-title");
-    input.addEventListener("input", function () {
-      LF.custom = input.value;
-      renderRig(false);
-    });
-    input.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" && !e.isComposing) renderRig(true);
-    });
-    $("#lf-replay").addEventListener("click", function () { renderRig(true); });
-  }
-  function fitRig() {
-    // Fit the actual typeset lines, including CJK and unbroken product names.
-    $$(".lf__h").forEach(function (title) {
-      var box = title.closest(".lf");
-      if (!box.offsetHeight) return;
-      title.style.fontSize = "";
-      var size = parseFloat(getComputedStyle(title).fontSize);
-      while (title.offsetHeight > box.offsetHeight * .49 && size > 4) {
-        size *= .92;
-        title.style.fontSize = size.toFixed(2) + "px";
-      }
-    });
-  }
-  function renderRig(play) {
-    var stage = $("#rig-stage"); if (!stage) return;
-    var sp = LF_SPRING[LF.spring], curve = springCurve(sp[0], sp[1]);
-    var ease = HAS_LINEAR ? curve.ease : LF_FALLBACK[LF.spring];
-    var col = LF_BRAND[LF.brand], lines = lfLines(), name = T(SN.person.name);
-    $$("[data-lf]").forEach(function (b) { b.setAttribute("aria-pressed", String(!(LF.custom.trim() && b.getAttribute("data-lf") === "copy") && String(LF[b.getAttribute("data-lf")]) === b.getAttribute("data-v"))); });
-    stage.innerHTML = LF_AR.map(function (a, i) {
-      return '<figure class="lfw lfw--' + a[0] + '" style="--i:' + i + '"><div class="lf lf--' + LF.theme + '" style="--acc:' + col + ";--lf-ease:" + ease + ";--lf-dur:" + curve.ms + 'ms">' +
-        '<div class="lf__hud"><span>' + a[1] + "</span><span>60 FPS</span></div>" +
-        '<div class="lf__safe"><p class="lf__k"><i></i>' + esc(name) + '</p><p class="lf__h">' + lines.map(function (l, k) { return '<span class="lf__ln" style="--l:' + k + '"><span>' + esc(l) + "</span></span>"; }).join("") + "</p>" +
-        '<div class="lf__ui"><span class="lf__bar"><i></i></span><span class="lf__f"></span></div></div>' +
-        '<i class="lf__wipe" aria-hidden="true"></i></div><figcaption><b>' + a[1] + "</b><span>" + esc(tr("arUse")[a[0]] || a[2]) + "</span></figcaption></figure>";
-    }).join("");
-    fitRig();
-    stage.classList.remove("play");
-    if (play && !REDUCED) { void stage.offsetWidth; stage.classList.add("play"); LF.played = true; }
-  }
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("[data-lf]");
-    if (!b) return;
-    var key = b.getAttribute("data-lf"), v = b.getAttribute("data-v");
-    if (key === "copy") { LF.custom = ""; $("#lf-title").value = ""; }
-    LF[key] = key === "copy" ? +v : v;
-    renderRig(true);
-  });
-
-  /* ------------------------------------------------ figures under the lens */
-  var PLATE = null;
-  function figAct(x) {
-    return x.reel ? { room: 0, label: tr("watchReel") } : { room: x.room, label: roomLabel(x.room) };
-  }
-  function plateHTML() {
-    var base = "", notes = "";
-    FIGS.forEach(function (x, i) {
-      var f = x.fact, v = figValue(f.value), gist = T(f.gist || f.label), means = T(f.means || f.label), act = figAct(x);
-      base += '<button type="button" class="fg fg--' + x.id + '" data-fig="' + i + '" aria-label="' + esc(f.value + " — " + gist + ". " + means) + '"><span class="fg__v">' + v + '</span><span class="fg__l">' + esc(gist) + "</span></button>";
-      notes += '<div class="fg fg--' + x.id + '"><span class="fg__v">' + v + '</span><span class="fg__l">' + esc(gist) + '</span><span class="fg__n"><span class="fg__means">' + esc(means) + '</span><span class="fg__act" data-go="' + act.room + '">→ ' + esc(act.label) + "</span></span></div>";
-    });
-    return '<div class="plate__h">' + eyebrow(RM.nums, "r7.k") + "<h2>" + nb(esc(tr("r7.h"))) + '</h2><div class="plate__tools"><p id="lens-hint"></p><button type="button" class="pill pill--lens" id="b-inspect" aria-pressed="false"><i></i>' + esc(tr("showAll")) + "</button></div></div>" +
-      '<div class="figs" id="figs"><div class="layer layer--base">' + base + '</div><div class="layer layer--notes" aria-hidden="true">' + notes + '<div class="figs__note" id="lens-note"></div></div>' +
-      '<i class="figs__lens" aria-hidden="true"><i class="figs__handle" id="lens-handle"></i></i></div>' +
-      '<div class="figs__now" id="figs-now"></div>';
-  }
-  var LENS = { x: 0, y: 0, r: 0, tx: 0, ty: 0, tr: 0, vx: 0, vy: 0, fig: -1, shown: -2, mode: "park", raf: 0, rects: null, hover: false, cx: 0, cy: 0, drag: null };
-  function lensBox() { return $("#figs"); }
-  function lensR() {
-    var f = lensBox(), w = f ? f.offsetWidth : 1000;
-    return w >= 860 ? clamp(w * 0.148, 96, 152) : clamp(w * 0.3, 84, 118);
-  }
-  function lensMeasure() {
-    var figs = lensBox(); if (!figs) return null;
-    var r = figs.getBoundingClientRect(), k = figs.offsetWidth / (r.width || 1);
-    LENS.rects = $$(".layer--base .fg__v", figs).map(function (v) {
-      var b = v.getBoundingClientRect();
-      return { x: (b.left - r.left) * k, y: (b.top - r.top) * k, w: b.width * k, h: b.height * k };
-    });
-    LENS.W = figs.offsetWidth; LENS.H = figs.offsetHeight; LENS.nfig = -2;
-    return LENS.rects;
-  }
-  function rects() { return LENS.rects || lensMeasure() || []; }
-  function figCenter(i) { var b = rects()[i]; return b ? [b.x + b.w / 2, b.y + b.h / 2] : [0, 0]; }
-  function nearestFig(x, y, lim) {
-    var best = -1, bd = Infinity;
-    rects().forEach(function (b, i) {
-      var dx = Math.max(b.x - x, 0, x - (b.x + b.w)), dy = Math.max(b.y - y, 0, y - (b.y + b.h)), d = Math.sqrt(dx * dx + dy * dy);
-      if (d < bd) { bd = d; best = i; }
-    });
-    return bd <= (lim == null ? Infinity : lim) ? best : -1;
-  }
-  function lensWrite() {
-    var figs = lensBox(); if (!figs) return;
-    figs.style.setProperty("--lx", LENS.x.toFixed(1) + "px");
-    figs.style.setProperty("--ly", LENS.y.toFixed(1) + "px");
-    figs.style.setProperty("--r", Math.max(0, LENS.r).toFixed(1) + "px");
-    // keep the touch handle inside the plate
-    var W = LENS.W || figs.offsetWidth, Hh = LENS.H || figs.offsetHeight, R = LENS.r;
-    var side = (LENS.x > W - R - 70 ? "l" : "r") + (LENS.y > Hh - R - 70 ? "t" : "b");
-    if (figs.getAttribute("data-hs") !== side) figs.setAttribute("data-hs", side);
-    var under = nearestFig(LENS.x, LENS.y, R * 0.55);
-    if (under !== LENS.fig) { LENS.fig = under; }
-    // the proof note is pinned to its figure, not to the pointer, so the cursor can travel onto its link
-    if (LENS.fig >= 0 && LENS.fig !== LENS.nfig) {
-      var np = snapPoint(LENS.fig); LENS.nfig = LENS.fig;
-      figs.style.setProperty("--nx", np[0].toFixed(1) + "px"); figs.style.setProperty("--ny", np[1].toFixed(1) + "px");
-    }
-    if (LENS.fig !== LENS.shown && !html.classList.contains("inspect-all")) figNow(LENS.fig);
-  }
-  function lensAnimate() {
-    if (LENS.raf) return;
-    var step = function () {
-      LENS.raf = 0;
-      var dx = LENS.tx - LENS.x, dy = LENS.ty - LENS.y, dr = LENS.tr - LENS.r;
-      if (REDUCED) { LENS.x = LENS.tx; LENS.y = LENS.ty; LENS.r = LENS.tr; lensWrite(); return; }
-      if (LENS.mode === "snap" || LENS.mode === "park") {
-        LENS.vx = LENS.vx * 0.68 + dx * 0.2; LENS.vy = LENS.vy * 0.68 + dy * 0.2;
-        LENS.x += LENS.vx; LENS.y += LENS.vy;
-      }
-      LENS.r += dr * 0.22;
-      var done = Math.abs(dx) < 0.3 && Math.abs(dy) < 0.3 && Math.abs(LENS.vx) < 0.05 && Math.abs(LENS.vy) < 0.05 && Math.abs(dr) < 0.3;
-      if (done) { LENS.r = LENS.tr; if (LENS.mode === "snap" || LENS.mode === "park") { LENS.x = LENS.tx; LENS.y = LENS.ty; } }
-      lensWrite();
-      if (!done) LENS.raf = requestAnimationFrame(step);
-    };
-    LENS.raf = requestAnimationFrame(step);
-  }
-  function snapPoint(i) {   // the figure's centre, pulled in so the whole loupe stays on the plate
-    var c = figCenter(i), R = lensR(), figs = lensBox(), Wf = figs.offsetWidth, Hf = figs.offsetHeight, m = R + 3;
-    return [Wf > 2 * m ? clamp(c[0], m, Wf - m) : Wf / 2, Hf > 2 * m ? clamp(c[1], m, Hf - m) : Hf / 2];
-  }
-  function lensSnap(i, instant) {
-    if (i < 0 || !rects()[i]) return;
-    var c = snapPoint(i), R = lensR();
-    LENS.mode = "snap"; LENS.tx = c[0]; LENS.ty = c[1]; LENS.tr = R;
-    if (instant) { LENS.x = c[0]; LENS.y = c[1]; LENS.r = LENS.tr; LENS.vx = LENS.vy = 0; lensWrite(); }
-    else lensAnimate();
-  }
-  function lensLocal(cx, cy) {
-    var figs = lensBox(), r = figs.getBoundingClientRect(), k = figs.offsetWidth / (r.width || 1);
-    return [(cx - r.left) * k, (cy - r.top) * k];
-  }
-  function lensFollow() {   // re-project the pointer each frame while the camera drifts
-    if (!LENS.hover || LENS.mode !== "pointer") return;
-    var p = lensLocal(LENS.cx, LENS.cy); LENS.x = LENS.tx = p[0]; LENS.y = LENS.ty = p[1]; lensWrite();
-  }
-  function lensNote(i) {
-    var n = $("#lens-note"); if (!n) return;
-    if (i < 0) { n.innerHTML = ""; return; }
-    var x = FIGS[i], act = figAct(x);
-    n.innerHTML = '<span class="fg__means">' + esc(T(x.fact.means || x.fact.label)) + '</span><span class="fg__act" data-go="' + act.room + '">→ ' + esc(act.label) + "</span>";
-  }
-  function figNow(i) {
-    LENS.shown = i;
-    lensNote(html.classList.contains("inspect-all") ? -1 : i);
-    var host = $("#figs-now"); if (!host) return;
-    if (html.classList.contains("inspect-all") || i < 0) {
-      host.innerHTML = '<p class="now__ask">' + esc(tr("nowAsk")) + '</p><div class="now__a"><button type="button" class="btn btn--ink" data-go="' + RM.contact + '">' + esc(tr("nowGo")) + " →</button></div>";
-      host.setAttribute("data-fig", "");
-      return;
-    }
-    var x = FIGS[i], p = x.p, f = x.fact, act = figAct(x);
-    host.setAttribute("data-fig", x.id);
-    host.innerHTML = '<p class="now__v">' + figValue(f.value) + '</p><div class="now__b"><p class="now__g">' + esc(T(f.gist || f.label)) + '</p><p class="now__m">' + esc(T(f.means || "")) + "</p></div>" +
-      '<div class="now__a"><button type="button" class="go" data-go="' + act.room + '">→ ' + esc(act.label) + "</button>" +
-      ((p.links || []).slice(0, 1).map(function (l) { return link(l.href, T(l.label)); }).join("")) +
-      '<button type="button" class="insp" data-inspect="' + esc(p.id) + '">' + ICON.lens + "<span>" + esc(tr("inspect")) + "</span></button></div>";
-  }
-  function mirror(i) {   // keyboard focus stays visible while the obsidian layer covers the buttons
-    $$(".layer--notes .fg").forEach(function (n, k) { n.classList.toggle("is-focus", k === i); });
-  }
-  function setInspectAll(on) {
-    html.classList.toggle("inspect-all", on);
-    var b = $("#b-inspect"); if (b) b.setAttribute("aria-pressed", String(on));
-    LENS.shown = -2; figNow(on ? -1 : LENS.fig);
-  }
-  function bindLens() {
-    var figs = lensBox(); if (!figs) return;
-    LENS.rects = null; LENS.shown = -2;
-    $("#lens-hint").textContent = COARSE.matches ? tr("lensHintTouch") : tr("lensHint");
-    var b = $("#b-inspect");
-    b.setAttribute("aria-pressed", String(html.classList.contains("inspect-all")));
-    b.addEventListener("click", function () { setInspectAll(!html.classList.contains("inspect-all")); });
-    // park the lens on the first figure (or wherever it was) so the X-ray is visible on arrival
-    requestAnimationFrame(function () { lensMeasure(); lensSnap(LENS.fig >= 0 ? LENS.fig : 0, true); figNow(html.classList.contains("inspect-all") ? -1 : LENS.fig); });
-
-    // desktop pointer: zero-lag tracking; on leave, glide to the nearest figure and stay
-    figs.addEventListener("pointermove", function (e) {
-      if (e.pointerType === "touch" || LENS.drag) return;
-      LENS.hover = true; LENS.cx = e.clientX; LENS.cy = e.clientY; LENS.mode = "pointer";
-      if (LENS.raf) { cancelAnimationFrame(LENS.raf); LENS.raf = 0; }
-      var p = lensLocal(e.clientX, e.clientY); LENS.x = LENS.tx = p[0]; LENS.y = LENS.ty = p[1];
-      LENS.tr = lensR(); if (Math.abs(LENS.r - LENS.tr) > 0.5) lensAnimate();
-      lensWrite();
-    });
-    figs.addEventListener("pointerleave", function (e) {
-      if (e.pointerType === "touch") return;
-      LENS.hover = false;
-      var i = nearestFig(LENS.x, LENS.y); if (i >= 0) lensSnap(i);
-    });
-    // touch: swipe sideways anywhere on the figures to scrub (vertical swipes still scroll the page)
-    var sw = null;
-    figs.addEventListener("pointerdown", function (e) {
-      if (e.pointerType !== "touch" || e.target.closest(".figs__handle")) return;
-      sw = { x: e.clientX, y: e.clientY, on: false };
-    });
-    figs.addEventListener("pointermove", function (e) {
-      if (!sw || e.pointerType !== "touch") return;
-      if (!sw.on && Math.abs(e.clientX - sw.x) > 8 && Math.abs(e.clientX - sw.x) > Math.abs(e.clientY - sw.y)) { sw.on = true; LENS.mode = "drag"; html.classList.add("is-lensing"); }
-      if (!sw.on) return;
-      var p = lensLocal(e.clientX, e.clientY);
-      LENS.x = LENS.tx = p[0]; LENS.y = LENS.ty = p[1] - LENS.r * 0.35; LENS.tr = lensR(); lensWrite();
-    });
-    var swEnd = function () {
-      if (sw && sw.on) { html.classList.remove("is-lensing"); var i = nearestFig(LENS.x, LENS.y, LENS.r * 1.2); if (i >= 0) lensSnap(i); figs.setAttribute("data-swiped", "1"); setTimeout(function () { figs.removeAttribute("data-swiped"); }, 60); }
-      sw = null;
-    };
-    figs.addEventListener("pointerup", swEnd); figs.addEventListener("pointercancel", function () { sw = null; html.classList.remove("is-lensing"); });
-    // the lime handle: free 2-D drag of the loupe
-    var hd = $("#lens-handle");
-    hd.addEventListener("pointerdown", function (e) {
-      e.preventDefault(); e.stopPropagation();
-      hd.setPointerCapture(e.pointerId);
-      var p = lensLocal(e.clientX, e.clientY);
-      LENS.drag = { dx: LENS.x - p[0], dy: LENS.y - p[1] }; LENS.mode = "drag";
-      if (LENS.raf) { cancelAnimationFrame(LENS.raf); LENS.raf = 0; }
-      html.classList.add("is-lensing");
-    });
-    hd.addEventListener("pointermove", function (e) {
-      if (!LENS.drag) return;
-      var p = lensLocal(e.clientX, e.clientY), W = LENS.W || figs.offsetWidth, Hh = LENS.H || figs.offsetHeight;
-      LENS.x = LENS.tx = clamp(p[0] + LENS.drag.dx, 0, W); LENS.y = LENS.ty = clamp(p[1] + LENS.drag.dy, 0, Hh); lensWrite();
-    });
-    var hdEnd = function () {
-      if (!LENS.drag) return;
-      LENS.drag = null; html.classList.remove("is-lensing");
-      var i = nearestFig(LENS.x, LENS.y, LENS.r * 1.2); if (i >= 0) lensSnap(i);
-    };
-    hd.addEventListener("pointerup", hdEnd); hd.addEventListener("pointercancel", hdEnd);
-    // tap / click / keyboard: magnetic snap onto the figure
-    $$(".layer--base .fg", figs).forEach(function (btn) {
-      var i = +btn.getAttribute("data-fig");
-      btn.addEventListener("click", function () { if (figs.hasAttribute("data-swiped")) return; if (html.classList.contains("inspect-all")) setInspectAll(false); LENS.hover = false; lensSnap(i); figNow(i); });
-      btn.addEventListener("focus", function () { mirror(i); if (!LENS.hover) { lensSnap(i); figNow(i); } });
-      btn.addEventListener("blur", function () { mirror(-1); });
-    });
-  }
-  // jump actions from the lens, the readout and the drawer
-  document.addEventListener("click", function (e) {
-    var g = e.target.closest && e.target.closest("[data-go]");
-    if (!g) return;
-    e.preventDefault();
-    if (!drawer.hidden) closeWork(true);
-    if (g.hasAttribute("data-offer")) chooseOffer(+g.dataset.offer);
-    if (!MODE3D && g.closest(".reel__head")) {
-      var rig = $(".o-rig");
-      glideTo(docTop(rig) - Math.max(72, (H - rig.offsetHeight) / 2));
-      return;
-    }
-    goRoom(+g.getAttribute("data-go"));
-  });
-
-  /* -------------------------------------------------------- inspection drawer */
-  var drawer = $("#drawer"), lastFocus = null, curWork = -1;
-  function workHTML(i) {
-    var p = SN.projects[i], d = tr("d"), s = "", room = PROJ_ROOM[p.id];
-    s += '<p class="dr__no" aria-hidden="true">0' + (i + 1) + '</p><p class="k dr__kind">' + esc(tr("kinds")[p.kind] || p.kind) + (p.status ? " · " + esc(T(p.status)) : "") + "</p>";
-    s += '<h2 class="dr__h" id="dr-h">' + hz(T(p.title)) + "</h2>";
-    if (p.client) s += '<p class="dr__client"><span class="k">' + esc(d.client) + "</span> " + esc(T(p.client)) + "</p>";
-    s += '<p class="dr__p">' + esc(T(p.summary)) + "</p>";
-    var offer = p === me ? 0 : p === vl ? 2 : 1;
-    s += '<div class="work-actions"><button type="button" class="btn btn--ink" data-go="' + RM.contact + '" data-offer="' + offer + '">' +
-      esc(tr("start")) + ' ↗</button><button type="button" class="brief__copy" id="share-work">' + ICON.copy +
-      '<span aria-live="polite">' + esc(tr("share")) + '</span></button></div>';
-    if (p.facts && p.facts.length) s += '<section class="dr__sec"><h3 class="k">' + esc(d.facts) + '</h3><ul class="dr__facts">' + p.facts.map(function (f) { return '<li><b>' + figValue(f.value) + "</b><span>" + esc(T(f.means || f.label)) + "</span></li>"; }).join("") + "</ul></section>";
-    if (p.surfaces) s += '<section class="dr__sec"><h3 class="k">' + esc(d.surfaces) + '</h3><ul class="dr__list">' + p.surfaces.map(function (x) { return "<li>" + esc(T(x)) + "</li>"; }).join("") + "</ul></section>";
-    if (p.features) s += '<section class="dr__sec"><h3 class="k">' + esc(d.features) + '</h3><ul class="dr__list">' + p.features.map(function (x) { return "<li>" + esc(T(x)) + "</li>"; }).join("") + "</ul></section>";
-    if (p.indexes) s += '<section class="dr__sec"><h3 class="k">' + esc(d.indexes) + '</h3><ul class="dr__list">' + p.indexes.map(function (x) { return "<li><b>" + esc(T(x.name)) + "</b>" + (lang === "zh" ? "：" : ": ") + esc(T(x.holds)) + "</li>"; }).join("") + "</ul></section>";
-    if (p.retro) s += '<section class="dr__sec"><h3 class="k">' + esc(d.retro) + '</h3><ol class="dr__retro"><li><span class="k">01 · ' + esc(tr("shipped")) + "</span><p>" + esc(T(p.retro.shipped)) + '</p></li><li><span class="k">02 · ' + esc(tr("observed")) + "</span><p>" + esc(T(p.retro.observed)) + '</p></li><li class="les"><span class="k">03 · ' + esc(tr("lesson")) + "</span><p>" + esc(T(p.retro.lesson)) + "</p></li></ol></section>";
-    if (p.spec) s += '<section class="dr__sec"><h3 class="k">' + esc(T(p.spec.label)) + '</h3><p class="dr__p dr__p--s">' + esc(T(p.spec.note)) + "</p></section>";
-    if (p.stack) s += '<section class="dr__sec"><h3 class="k">' + esc(d.stack) + '</h3><div class="dr__stack">' + p.stack.map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") + "</div></section>";
-    var reel = p.media && p.media.video, live = (p.links || []).map(function (l) { return link(l.href, T(l.label)); }).join("");
-    if (reel) live = (evLevel(p) === "public" && p.evidence ? '<p class="dr__p dr__p--s">' + esc(T(p.evidence.how)) + "</p>" : "") + '<button type="button" class="go" data-go="' + RM.entry + '">→ ' + esc(tr("watchReel")) + "</button>" + live;
-    if (live) s += '<section class="dr__sec"><h3 class="k">' + esc(d.links) + '</h3><div class="dr__links">' + live + "</div></section>";
-    s += '<div class="dr__nav"><button type="button" data-step="-1">' + esc(d.prev) + "</button>" + (room != null ? '<button type="button" class="dr__room" data-go="' + room + '">' + esc(d.go) + " " + pad2(room) + " →</button>" : "") + '<button type="button" data-step="1">' + esc(d.next) + "</button></div>";
-    return s;
-  }
-  function renderWork(i) {
-    var n = SN.projects.length;
-    curWork = (i + n) % n;
-    $("#dr-k").textContent = tr("d").work + " 0" + (curWork + 1) + " / 0" + n;
-    $("#dr-x").textContent = tr("d").close + " ✕";
-    var body = $("#dr-body"); body.innerHTML = workHTML(curWork); body.scrollTop = 0;
-    $("#share-work").addEventListener("click", function () {
-      // Share the public permalink even when previewing a file from disk.
-      var url = new URL("./", $('link[rel="canonical"]').href);
-      url.searchParams.set("lang", lang);
-      url.hash = "work/" + SN.projects[curWork].id;
-      var fallback = $(".share-url", body);
-      if (fallback) fallback.remove();
-      copyText(this, url.href, tr("shared"), tr("share"));
-    });
-    $$("[data-step]", body).forEach(function (b) { b.addEventListener("click", function () { renderWork(curWork + +b.getAttribute("data-step")); }); });
-  }
-  function openWork(i, from) {
-    lastFocus = from || document.activeElement;
-    cancelGlide();
-    renderWork(i);
-    drawer.hidden = false;
-    html.classList.add("has-drawer");
-    requestAnimationFrame(function () { drawer.classList.add("is-open"); $(".drawer__panel").focus(); });
-  }
-  function closeWork(noFocus) {
-    if (drawer.hidden) return;
-    drawer.classList.remove("is-open");
-    html.classList.remove("has-drawer");
-    setTimeout(function () { if (!drawer.classList.contains("is-open")) drawer.hidden = true; }, REDUCED ? 0 : 460);
-    curWork = -1;
-    if (location.hash.indexOf("#work/") === 0) replaceURL("");
-    if (!noFocus && lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
-  }
-  $$("[data-close]", drawer).forEach(function (el) { el.addEventListener("click", function () { closeWork(); }); });
-  function trap(e, root) {
-    var f = $$("button, a[href], [tabindex='0']", root).filter(function (x) { return x.offsetParent !== null; });
-    if (!f.length) return;
-    if (e.shiftKey && (document.activeElement === f[0] || document.activeElement === root)) { e.preventDefault(); f[f.length - 1].focus(); }
-    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
-  }
-  drawer.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") { e.preventDefault(); closeWork(); return; }
-    if (e.key === "Tab") trap(e, $(".drawer__panel"));
-    if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); renderWork(curWork + (e.key === "ArrowRight" ? 1 : -1)); }
-  });
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("[data-inspect]");
-    if (!b) return;
-    var id = b.getAttribute("data-inspect"), i = -1;
-    SN.projects.forEach(function (p, k) { if (p.id === id) i = k; });
-    if (i >= 0) { closeMenu(true); openWork(i, b); }
-  });
-
-  /* --------------------------------------------------------- projection */
-  var OBJS = [], W = 0, H = 0, U = 1, UP = 1, CX = 0, CY = 0, MODE = "3d", MODE3D = false, DOF = !REDUCED;
-  var cam = { z: 0, x: 0, y: 0, v: 0, tx: 0, ty: 0 }, running = false, nFrame = 0, curRoom = -1;
-  var ROOMTOP = [], DOCH = 0;
-  function pref(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
-  function setPref(key, v) { try { localStorage.setItem(key, v); } catch (e) { /* ignore */ } }
-  function wantMode() {
-    if (WIDE.matches) return pref("sn4-view") === "flat" ? "flat" : "3d";
-    return pref("sn4-mview") === "flat" ? "flat" : "pocket";
-  }
-  function docTop(el) { var y = 0; while (el) { y += el.offsetTop; el = el.offsetParent; } return y; }
-  function measure() {
-    W = window.innerWidth; H = window.innerHeight;
-    U = Math.min(W / 1440, H / 900);
-    UP = W / 820;
-    CX = W / 2 + 64 * U; CY = H / 2 + 16 * U;
-    OBJS.forEach(function (o) {
-      if (MODE3D) {
-        o.el.style.width = o.w ? o.w + "px" : "";
-        if (!o.w) o.el.style.whiteSpace = "nowrap";
-      } else { o.el.style.width = ""; o.el.style.whiteSpace = ""; }
-      o.ow = o.el.offsetWidth; o.h = o.el.offsetHeight; o.st = {};
-      if (!MODE3D) o.top = docTop(o.el);
-    });
-    if (MODE3D) {
-      // Treat the two entry labels as one centred column in both languages.
-      var name = OBJS[0], intro = OBJS[2], gap = 24;
-      name.y = -(intro.h + gap) / 2;
-      intro.y = (name.h + gap) / 2;
-    }
-    ROOMTOP = $$("#world .room").map(function (r) { return MODE3D ? 0 : docTop(r); });
-    var sp = $("#spacer"); if (sp) sp.style.height = MODE3D ? (LAST / K + H) + "px" : "0px";
-    fitRig();
-    DOCH = document.documentElement.scrollHeight;
-    LENS.rects = null;
-    buildSegs();
-  }
-  function maxScroll() { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
-  function roomScrollY(k) {
-    if (MODE3D) return Math.round(k * S / K);
-    var top = ROOMTOP[k] || 0;
-    return k === 0 ? 0 : Math.max(0, top - (MODE === "pocket" ? 0 : 56));
-  }
-  function setMode(m, keepRoom) {
-    var room = curRoom < 0 ? 0 : curRoom;
-    MODE = m; MODE3D = m === "3d";
-    html.classList.toggle("is-3d", MODE3D);
-    html.classList.toggle("is-pocket", m === "pocket");
-    html.classList.toggle("is-flat", m === "flat");
-    OBJS.forEach(function (o) { var s = o.el.style; s.transform = ""; s.opacity = ""; s.filter = ""; s.zIndex = ""; o.el.classList.remove("is-on", "is-live"); o.on = null; o.live = null; });
-    measure();
-    syncViewButtons();
-    if (MODE3D) reelVis = -1;
-    else if (mv && reelObserver) { reelObserver.disconnect(); reelObserver.observe($("#reel-v")); }
-    if (keepRoom) goRoom(room, true);
-    curRoom = -1; LENS.rects = null; ACT = -1;
-    observeAnims();
-    requestAnimationFrame(function () { lensMeasure(); if (LENS.mode !== "pointer") lensSnap(LENS.fig >= 0 ? LENS.fig : 0, true); });
-    kick();
-  }
-  function syncViewButtons() {
-    $$("#mseg [data-mv]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-mv") === (MODE === "flat" ? "flat" : "pocket"))); });
-  }
-  function goRoom(k, instant) {
-    k = clamp(k, 0, ROOMS - 1);
-    var y = roomScrollY(k);
-    if (instant || REDUCED) { cancelGlide(); window.scrollTo(0, y); if (MODE3D) { cam.z = clamp(y * K, 0, LAST); cam.v = 0; GL.anchor = k; } }
-    else glideTo(y);
-    kick();
-  }
-
-  function apply(o, key, val) { if (o.st[key] !== val) { o.st[key] = val; o.el.style[key] = val; } }
-  // The focal plane locks onto the nearest room while you are within a comfortable reading range of it,
-  // so a whole room stays razor-sharp; between rooms it follows the camera (the focus pull).
-  var PLAT0 = 460, PLAT1 = 980;
-  function project() {
-    var warp = REDUCED ? 0 : clamp((Math.abs(cam.v) - 4) / 66, 0, 1);
-    var f = F * (1 - 0.2 * warp);
-    var kf = Math.round(cam.z / S), off = cam.z - kf * S, lock = 1 - smooth(PLAT0, PLAT1, Math.abs(off));
-    var focusZ = cam.z - off * lock;
-    var reelOn = false;
-    for (var i = 0; i < OBJS.length; i++) {
-      var o = OBJS[i], d = o.z - cam.z;
-      var a = d < NEAR0 || d > FAR1 ? 0 : smooth(NEAR0, NEAR1, d) * (1 - smooth(FAR0, FAR1, d));
-      // Leave clean negative space behind the opening typography until the camera moves.
-      if (o.room === 1 && cam.z < 520) a *= smooth(0, 520, cam.z);
-      var s = f / Math.max(1, d), sc = s * U;
-      var sx = CX + (o.x - cam.x) * sc, sy = CY + (o.y - cam.y) * sc;
-      var half = o.ow * sc / 2, halfh = o.h * sc / 2;
-      if (a < 0.01 || sx + half < -40 || sx - half > W + 40 || sy + halfh < -40 || sy - halfh > H + 40) {
-        if (o.on !== false) { o.on = false; o.el.classList.remove("is-on", "is-live"); }
-        continue;
-      }
-      if (o.on !== true) { o.on = true; o.el.classList.add("is-on"); }
-      apply(o, "transform", "translate3d(" + (sx - o.ow / 2).toFixed(1) + "px," + (sy - o.h / 2).toFixed(1) + "px,0) scale(" + sc.toFixed(4) + ")");
-      apply(o, "opacity", a > 0.995 ? "1" : a.toFixed(2));
-      apply(o, "zIndex", String(100000 - Math.round(d)));
-      var dd = Math.abs(o.z - focusZ - F), slack = o.room === kf ? 340 : 240;
-      var blur = DOF ? Math.min(7, Math.max(0, dd - slack) / F * 6 + warp * 2.5) : 0;
-      apply(o, "filter", blur < 0.35 ? "none" : "blur(" + (Math.round(blur * 2) / 2) + "px)");
-      var live = a > 0.75 && sc > 0.55 * U && sc < 1.9 * U;
-      if (o.live !== live) { o.live = live; o.el.classList.toggle("is-live", live); }
-      if (o.el.classList.contains("o-reel")) reelOn = a > 0.15;
-    }
-    setReelVisible(reelOn);
-    return f;
-  }
-  // Pocket mode: the camera's z follows the column, one room per room — the field stays in sync.
-  function pocketZ(y) {
-    var probe = y + H * 0.45, k = 0;
-    for (var i = 0; i < ROOMTOP.length; i++) if (ROOMTOP[i] <= probe) k = i;
-    var a = ROOMTOP[k] || 0, b = k < ROOMTOP.length - 1 ? ROOMTOP[k + 1] : Math.max(a + 1, DOCH - H * 0.55);
-    return clamp((k + clamp((probe - a) / Math.max(1, b - a), 0, 1)) * S, 0, LAST + S * 0.6);
-  }
-  function pocketFrame() {
+  // Small screens: native scroll. Sheets come up out of the depth, the plate shows through the gaps.
+  function pocket() {
+    var y = window.scrollY, z = 0;
+    for (var k = 1; k < N; k++) { var gapEnd = ROOMS[k].top, u = clamp((y + H * .62 - (gapEnd - H * .30)) / (H * .55), 0, 1); z = k - 1 + u; if (u < 1) break; }
+    cam.z = z; cam.i = Math.min(LAST, Math.floor(z)); cam.f = z - cam.i;
     if (REDUCED) return;
-    var y = window.scrollY;
-    for (var i = 0; i < OBJS.length; i++) {
-      var o = OBJS[i], top = o.top - y, bot = top + o.h;
-      if (bot < -H * 0.3 || top > H * 1.25) continue;
-      var c = top + o.h / 2 - H / 2;
-      var e = clamp((H * 1.02 - top) / (H * 0.4), 0, 1), ee = 1 - Math.pow(1 - e, 3);
-      var ty, sc, op;
-      if (o.kind === "num") {
-        ty = c * 0.24; sc = 0.86 + 0.14 * ee; op = 0.2 + 0.8 * ee;
-      } else {
-        var par = c * clamp(o.dz / 900, -0.35, 1) * 0.05;
-        ty = (1 - ee) * 46 + par; sc = 0.9 + 0.1 * ee; op = ee;
-      }
-      var rest = ee > 0.999 && Math.abs(ty) < 0.75;
-      apply(o, "transform", rest ? "none" : "translate3d(0," + ty.toFixed(1) + "px,0) scale(" + sc.toFixed(4) + ")");
-      apply(o, "opacity", op > 0.995 ? "1" : op.toFixed(3));
-    }
-  }
-
-  /* ------------------------------------------------------------ atmosphere */
-  var TONE = { d: 0, p: 0, dark: null };
-  function toneAt() {
-    var d = TV[0].d, p = TV[0].p;
-    for (var j = 1; j < ROOMS; j++) {
-      var m;
-      if (MODE3D) { var u = cam.z / S; m = smooth(j - 1 + 0.4, j - 1 + 0.84, u); }
-      else { var band = H * 0.22, probe = window.scrollY + H * 0.5; m = smooth(-band, band, probe - (ROOMTOP[j] || 0)); }
-      d += (TV[j].d - TV[j - 1].d) * m; p += (TV[j].p - TV[j - 1].p) * m;
-    }
-    return { d: clamp(d, 0, 1), p: clamp(p, 0, 1) };
-  }
-  var metaTheme = $('meta[name="theme-color"]');
-  function toneUpdate() {
-    var t = toneAt();
-    if (Math.abs(t.d - TONE.d) > 0.002 || TONE.dark === null) { TONE.d = t.d; $("#atmos-ink").style.opacity = t.d.toFixed(3); }
-    if (Math.abs(t.p - TONE.p) > 0.002 || TONE.dark === null) { TONE.p = t.p; $("#atmos-paper").style.opacity = (t.p * (1 - t.d)).toFixed(3); }
-    var dark = t.d > 0.5;
-    if (dark !== TONE.dark) {
-      TONE.dark = dark;
-      html.setAttribute("data-tone", dark ? "dark" : "light");
-      if (metaTheme) metaTheme.setAttribute("content", dark ? "#111315" : "#e9ece8");
-    }
-  }
-
-  /* --------------------------------------------------------- dust field */
-  var cv = $("#field"), cx2 = cv.getContext("2d"), DPR = 1, DUST = [], RAG = [];
-  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  (function seedField() {
-    var r = rng(42);
-    for (var i = 0; i < 900; i++) {
-      var x = (r() * 2 - 1) * 3200, y = (r() * 2 - 1) * 1900;
-      if (Math.abs(x) < 820 && Math.abs(y) < 520) x += x < 0 ? -820 : 820;
-      DUST.push([x, y, r() * (LAST + F + 3600)]);
-    }
-    var nPts = rag && rag.facts && rag.facts[0] ? lead(rag.facts[0].value) : 0, q = rng(531), zr = roomZ(RM.rag);
-    for (var j = 0; j < nPts; j++) RAG.push([560 + (q() * 2 - 1) * 330, 60 + (q() * 2 - 1) * 300, zr + 120 + q() * 900]);
-  })();
-  function sizeCanvas() {
-    DPR = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-  }
-  function mixc(a, b, t) { return "rgb(" + Math.round(a[0] + (b[0] - a[0]) * t) + "," + Math.round(a[1] + (b[1] - a[1]) * t) + "," + Math.round(a[2] + (b[2] - a[2]) * t) + ")"; }
-  var C_INK = [17, 19, 21], C_PAPER = [226, 230, 224], C_VIR = [0, 119, 95], C_LIME = [212, 255, 58];
-  function drawField(f) {
-    var c = cx2; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, W, H);
-    if (MODE === "flat") return;
-    var P3 = MODE3D, td = TONE.d;
-    var camz = cam.z, fl = P3 ? f : F, uu = P3 ? U : UP, cxx = P3 ? CX : W / 2, cyy = P3 ? CY : H * 0.44;
-    var camx = P3 ? cam.x : 0, camy = P3 ? cam.y : 0, xs = P3 ? 1 : 0.5;
-    var streak = REDUCED ? 0 : clamp(cam.v * 9, -900, 900);
-    var proj = function (x, y, z) { var d = z - camz; if (d < NEAR0) return null; var s = fl / d * uu; return [cxx + (x - camx) * s, cyy + (y - camy) * s, s, d]; };
-    var fog = function (d) { return smooth(NEAR0, NEAR1 + 200, d) * (1 - smooth(FAR0 - 400, FAR1 + 1200, d)); };
-    var line = mixc(C_INK, C_PAPER, td), accent = mixc(C_VIR, C_LIME, td);
-    c.lineWidth = 1; c.strokeStyle = line;
-    // floor grid: cross lines every 400 units, plus rails converging on the vanishing point
-    var z0 = Math.floor(camz / 400) * 400 + 400;
-    for (var zz = z0; zz < camz + FAR1 + 1000; zz += 400) {
-      var p0 = proj(-3200, 1150, zz), p1 = proj(3200, 1150, zz);
-      if (!p0) continue;
-      c.globalAlpha = (0.16 + 0.05 * td) * fog(p0[3]); c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.stroke();
-    }
-    [-2600, -1400, 1400, 2600].forEach(function (x) {
-      var a = proj(x, 1150, camz + NEAR1), b = proj(x, 1150, camz + FAR1 + 1200);
-      if (a && b) { c.globalAlpha = 0.1 + 0.05 * td; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
-      var a2 = proj(x, -1150, camz + NEAR1), b2 = proj(x, -1150, camz + FAR1 + 1200);
-      if (a2 && b2) { c.globalAlpha = 0.05 + 0.04 * td; c.beginPath(); c.moveTo(a2[0], a2[1]); c.lineTo(b2[0], b2[1]); c.stroke(); }
-    });
-    // room portals, receding — each labelled with its room
-    var hw = P3 ? 1500 : 1300, hh = P3 ? 880 : 1900;
-    var park = smooth(0.06, 0.2, Math.abs(camz / S - Math.round(camz / S)));
-    for (var k = 1; k < ROOMS; k++) {
-      var zp = roomZ(k) - 520, a1 = proj(-hw, -hh, zp), b1 = proj(hw, hh, zp);
-      if (!a1) continue;
-      var al = fog(a1[3]); if (al < 0.01) continue;
-      c.globalAlpha = (0.14 + 0.08 * td) * al; c.strokeStyle = line;
-      c.strokeRect(a1[0], a1[1], b1[0] - a1[0], b1[1] - a1[1]);
-      // in the pocket the near portal's corner slides under the ghost numerals: fade its label out there
-      var la = P3 ? park : clamp((a1[1] - 170) / 90, 0, 1); if (la < 0.02) continue;
-      c.globalAlpha = 0.85 * al * la; c.fillStyle = accent;
-      c.font = "500 " + Math.max(9, Math.min(P3 ? 40 : 22, 13 * a1[2] / (P3 ? 1 : 0.55))).toFixed(1) + "px 'IBM Plex Mono', monospace";
-      c.fillText(pad2(k) + " · " + tr("rooms")[k].toUpperCase(), a1[0] + 8 * a1[2] + 6, a1[1] + 20 * a1[2] + (P3 ? 0 : 16));
-    }
-    // dust (velocity streaks on fast moves)
-    c.fillStyle = line; c.strokeStyle = line;
-    var step = P3 ? 1 : 2;
-    for (var i = 0; i < DUST.length; i += step) {
-      var p = DUST[i], q = proj(p[0] * xs, p[1], p[2]);
-      if (!q || q[0] < -20 || q[0] > W + 20 || q[1] < -20 || q[1] > H + 20) continue;
-      var al2 = fog(q[3]) * (0.5 + 0.15 * td); if (al2 < 0.02) continue;
-      c.globalAlpha = al2;
-      if (Math.abs(streak) > 30) {
-        var t = proj(p[0] * xs, p[1], p[2] + streak);
-        if (t) { c.lineWidth = Math.max(0.6, 1.6 * q[2] / (P3 ? 1 : 0.6)); c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(t[0], t[1]); c.stroke(); continue; }
-      }
-      var r = Math.max(0.6, 2.2 * q[2] / (P3 ? 1 : 0.6));
-      c.fillRect(q[0] - r / 2, q[1] - r / 2, r, r);
-    }
-    // the fact chunks, one point each
-    if (RAG.length && Math.abs(camz - RM.rag * S) < S * 1.6) {
-      var vir = mixc(C_VIR, [40, 190, 150], td), lime = mixc([120, 200, 40], C_LIME, 0.5 + 0.5 * td);
-      for (var j = 0; j < RAG.length; j++) {
-        var g = RAG[j], gx = P3 ? g[0] : (g[0] - 560) * 0.62, gy = P3 ? g[1] : g[1] * 0.9;
-        var h2 = proj(gx, gy, g[2]);
-        if (!h2 || h2[0] < -10 || h2[0] > W + 10 || h2[1] < -10 || h2[1] > H + 10) continue;
-        var al3 = fog(h2[3]); if (al3 < 0.02) continue;
-        var rr = Math.max(1, 5 * h2[2] / (P3 ? 1 : 0.6));
-        if (rr > 3.2) { c.globalAlpha = al3 * 0.18; c.fillStyle = lime; c.fillRect(h2[0] - rr * 1.1, h2[1] - rr * 1.1, rr * 2.2, rr * 2.2); }
-        c.globalAlpha = al3 * 0.9; c.fillStyle = j % 7 === 0 ? lime : vir;
-        c.fillRect(h2[0] - rr / 2, h2[1] - rr / 2, rr, rr);
-      }
-    }
-    c.globalAlpha = 1;
-  }
-
-  /* --------------------------------------------------------------- HUD */
-  function buildHUD() {
-    $("#gauge").innerHTML = '<i class="gauge__needle" id="needle"></i>' + tr("rooms").map(function (r, k) { return '<button type="button" data-room="' + k + '" data-tone="' + TONES[k] + '"><b>' + pad2(k) + "</b><span>" + esc(r) + "</span></button>"; }).join("");
-    $$("#gauge [data-room]").forEach(function (b) { b.addEventListener("click", function () { goRoom(+b.getAttribute("data-room")); }); });
-    $("#mseg").setAttribute("aria-label", tr("mView"));
-    $('#mseg [data-mv="pocket"]').textContent = tr("mSpatial"); $('#mseg [data-mv="flat"]').textContent = tr("mRead");
-    syncViewButtons();
-    $("#hint").textContent = tr("hint");
-    var dk = tr("dock");
-    $("#dock").setAttribute("aria-label", dk.rail);
-    $("#dock-rail").setAttribute("aria-label", dk.rail);
-    $("#dock-prev").setAttribute("aria-label", dk.prev); $("#dock-next").setAttribute("aria-label", dk.next);
-    $("#dock-now").setAttribute("aria-label", dk.menu);
-    $("#dmenu-h").textContent = dk.menu; $("#dmenu-x").textContent = dk.close + " ✕";
-    $("#dmenu-list").innerHTML = tr("rooms").map(function (r, k) { return '<li><button type="button" data-room="' + k + '" data-tone="' + TONES[k] + '"><b>' + pad2(k) + "</b><span>" + esc(r) + '</span><i aria-hidden="true"></i></button></li>'; }).join("");
-    $$("#dmenu-list [data-room]").forEach(function (b) { b.addEventListener("click", function () { closeMenu(true); goRoom(+b.getAttribute("data-room")); }); });
-    $("#dmenu-foot").innerHTML = '<button type="button" class="pill" data-inspect="' + esc(SN.projects[0].id) + '">' + ICON.lens + esc(dk.works) + "</button>";
-    buildSegs();
-    curRoom = -1;
-  }
-  function buildSegs() {
-    var host = $("#dock-segs"); if (!host) return;
-    var hs = ROOMTOP.map(function (t, k) { return (k < ROOMTOP.length - 1 ? ROOMTOP[k + 1] : DOCH) - t; });
-    if (MODE3D || !hs.length) hs = TONES.map(function () { return 1; });
-    host.innerHTML = TONES.map(function (t, k) { return '<i class="dock__seg" data-tone="' + t + '" style="flex:' + Math.max(1, hs[k] || 1) + ' 1 0"><i></i></i>'; }).join("");
-  }
-  function roomNow() {
-    if (MODE3D) return clamp(Math.round(cam.z / S), 0, ROOMS - 1);
-    var k = 0, probe = window.scrollY + H * 0.45;
-    for (var i = 0; i < ROOMTOP.length; i++) if (ROOMTOP[i] <= probe) k = i;
-    return k;
-  }
-  function hud(f) {
-    var k = roomNow();
-    if (k !== curRoom) {
-      curRoom = k;
-      $$("#gauge [data-room], #dmenu-list [data-room]").forEach(function (b) { b.setAttribute("aria-current", String(+b.getAttribute("data-room") === k)); });
-      $("#dock-no").textContent = pad2(k) + "/" + pad2(ROOMS);
-      $("#dock-name").textContent = tr("rooms")[k];
-      $("#dock-rail").setAttribute("aria-valuenow", k); $("#dock-rail").setAttribute("aria-valuetext", pad2(k) + " · " + tr("rooms")[k]);
-      $$(".dock__seg").forEach(function (s, i) { s.classList.toggle("is-on", i === k); });
-    }
-    if (MODE3D) {
-      var g = $("#gauge"), first = g.children[1], last = g.children[g.children.length - 1];
-      if (first && last) { var t = clamp(cam.z / LAST, 0, 1), y0 = first.offsetTop + first.offsetHeight / 2, y1 = last.offsetTop + last.offsetHeight / 2; $("#needle").style.top = (y0 + (y1 - y0) * t - 3.5).toFixed(1) + "px"; }
-      // moving figures start once the camera has settled into their room
-      var kk = clamp(Math.round(cam.z / S), 0, ROOMS - 1);
-      actRoom(Math.abs(cam.z - kk * S) < S * 0.24 ? kk : -1);
-      return;
-    }
-    // dock: playhead, per-room fill, live z
-    var ms = maxScroll(), pos = ms > 0 ? window.scrollY / ms : 0, rail = $("#dock-rail"), rw = rail.clientWidth;
-    $("#dock-head").style.transform = "translate3d(" + (pos * rw).toFixed(1) + "px,0,0)";
-    var probe = window.scrollY + H * pos;
-    $$(".dock__seg").forEach(function (s, i) {
-      var a = ROOMTOP[i] || 0, b = i < ROOMTOP.length - 1 ? ROOMTOP[i + 1] : DOCH;
-      s.firstChild.style.transform = "scaleX(" + clamp((probe - a) / Math.max(1, b - a), 0, 1).toFixed(3) + ")";
+    ROOMS.forEach(function (r) {
+      if (r.top > y + H * 1.3 || r.top + r.h < y - H * .3) return;
+      r.objs.forEach(function (o) {
+        var e = clamp((y + H * 1.02 - o.top) / (H * .26), 0, 1);
+        if (e >= 1) { if (!o.rest) rest(o); return; }
+        var q = 1 - Math.pow(1 - e, 3), st = o.el.style; o.rest = false;
+        st.transform = "translate3d(0," + ((1 - q) * 40).toFixed(1) + "px,0) scale(" + (.93 + .07 * q).toFixed(4) + ")"; st.opacity = q.toFixed(3);
+      });
     });
   }
-  var ACT = -1;
-  function actRoom(k) {
-    if (k === ACT) return;
-    if (ACT === RM.client) playSurf(false);
-    ACT = k;
-    if (k === RM.client) { runGate(); runSurf(); playSurf(true); }
-    if (k === RM.engine) { if (!LF.played) renderRig(true); runCount(); }
+
+  /* ----------------------------------------------------------------- loop */
+  var lastZ = 0, lastT = 0, det = 0, shown = {}, moving = 0;
+  function put(id, v) { if (shown[id] !== v) { shown[id] = v; var e = document.getElementById(id); if (e) e.textContent = v; } }
+  function lens() { // breathing: focus travel and speed both change the angle of view
+    var b = 1 - .055 * cam.breath - .5 * cam.hunt * .12; return b;
   }
-  // In the column views the same figures start when their card is on screen.
-  var IO = "IntersectionObserver" in window ? new IntersectionObserver(function (es) {
-    if (MODE3D) return;
-    es.forEach(function (en) {
-      var el = en.target, on = en.isIntersecting && en.intersectionRatio >= 0.3;
-      if (el.classList.contains("o-gate")) { if (on) runGate(); }
-      else if (el.classList.contains("o-surf")) { if (on) runSurf(); playSurf(en.isIntersecting); }
-      else if (el.classList.contains("o-fact--rows")) { if (on) runCount(); }
-      else if (el.id === "rig-stage" && on && !LF.played) renderRig(true);
-    });
-  }, { threshold: [0, 0.3] }) : null;
-  function observeAnims() {
-    if (!IO) { if (!MODE3D) { runGate(); runSurf(); runCount(); } return; }
-    IO.disconnect();
-    $$(".o-gate, .o-surf, .o-fact--rows, #rig-stage").forEach(function (el) { IO.observe(el); });
+  function frame(time, dms) {
+    if (mode !== "spatial") return;
+    var y = deep ? head.y : window.scrollY, dt = clamp((dms || 16) / 1000, .004, .1);
+    var pdx = cam.tx - cam.px, pdy = cam.ty - cam.py, par = Math.abs(pdx) + Math.abs(pdy) > .002;
+    if (y !== lastT) { dirty = true; lastT = y; }
+    if (!dirty && !par && Math.abs(cam.v) < .002 && !cam.tw) return;
+    dirty = false;
+    if (deep) project(); else pocket();
+    var inst = (cam.z - lastZ) / dt; lastZ = cam.z;
+    cam.v += (inst - cam.v) * (1 - Math.pow(.86, dt * 60)); if (Math.abs(cam.v) < .002) cam.v = 0;
+    var ease = 1 - Math.pow(.9, dt * 60); cam.px += pdx * ease; cam.py += pdy * ease;
+    cam.breath = REDUCED ? 0 : clamp(Math.abs(cam.v) / 1.8, 0, 1);
+    var near = clamp(Math.round(cam.z), 0, LAST);
+    if (near !== det) { det = near; UI.sfx.play("detent"); mark(near); }
+    var still = cam.z === Math.round(cam.z) && Math.abs(cam.v) < .25;
+    if (still && locked !== near) lock(near); else if (!still && locked >= 0 && Math.abs(cam.z - locked) > .02) unlock();
+    draw(); ringDraw();
+  }
+  function draw() {
+    var s = shotNow(), tone = s.tone > .5 ? "obs" : "mist";
+    if (html.getAttribute("data-tone") !== tone) { html.setAttribute("data-tone", tone); $('meta[name="theme-color"]').setAttribute("content", tone === "obs" ? "#0c0e13" : "#dde4e9"); }
+    var f = clamp((cam.afD != null && cam.z < .5 ? lerp(cam.afD, s.focus, clamp(cam.z * 2, 0, 1)) : s.focus) + cam.hunt, 0, 1); cam.focus = f;
+    var stop = lerp(s.N, 1.4, 1), mm = 85 * lens(), dist = 1 / ((1 - f) / 12 + f / .85);
+    put("t-mm", mm.toFixed(1)); put("t-f", stop.toFixed(1)); put("t-m", dist.toFixed(2)); put("t-z", (cam.z * SP / 1000).toFixed(2)); put("t-v", Math.abs(cam.v * SP / 1000).toFixed(1)); put("af-m", dist.toFixed(2) + " m");
+    if (!OPT) return;
+    var o = optState;
+    o.px = s.px; o.py = s.py; o.sx = s.sx; o.sy = s.sy; o.zoom = s.zoom * (1 + .10 * s.travel); o.breath = lens();
+    o.focus = f; o.aperture = 1.55 * (1.4 / stop) * (1 + .5 * cam.breath); o.scrim = s.scrim; o.foot = s.foot; o.tone = s.tone; o.expo = s.expo; o.fog = s.fog;
+    o.vel = cam.breath; o.peak = Math.max(cam.peak, peakOn ? .9 : 0); o.camZ = cam.z * SP; o.panX = cam.px * .020; o.panY = cam.py * .013; o.dolly = .10 * s.travel * (cam.v < 0 ? -1 : 1);
+    OPT.draw(o);
+  }
+  function tw(vars, to) { cam.tw = (cam.tw || 0) + 1; to.onComplete = to.onInterrupt = function () { cam.tw = Math.max(0, cam.tw - 1); dirty = true; }; return gsap.fromTo(cam, vars, to); }
+  function lock(k) {
+    var first = locked < 0 && !lock.ran; lock.ran = true; locked = k;
+    var r = ROOMS[k]; r.el.classList.add("is-lock");
+    if (r.w && r.w.enter) r.w.enter();
+    if (!first) UI.sfx.play("lock", .8);
+    if (!REDUCED && OPT) { gsap.killTweensOf(cam, "hunt,peak"); cam.tw = 0; tw({ hunt: -.14 }, { hunt: 0, duration: 1.0, ease: "focusPull" }); tw({ peak: .85 }, { peak: 0, duration: 1.25, ease: "power2.in" }); }
+    route(k);
+  }
+  function unlock() { var r = ROOMS[locked]; if (r) { r.el.classList.remove("is-lock"); if (r.w && r.w.leave) r.w.leave(); } locked = -1; }
+
+  /* ------------------------------------------------------------ navigation */
+  function hashOf(k) { var r = ROOMS[k]; return k === 0 ? "" : r.p ? "#work/" + r.id : "#" + r.id; }
+  function route(k) { try { history.replaceState(history.state, "", location.pathname + location.search + hashOf(k)); } catch (e) { /* file:// */ } }
+  // #work/<id>, #offers, #contact, plus the nine rooms of the first gallery (#room-0 … #room-8).
+  function parse(h) {
+    h = decodeURIComponent(h || location.hash).replace(/^#/, "");
+    var old = /^room-([0-8])$/.exec(h), id = old ? ["entry", "voice-edu-platform", "motion-engine", "voice-lab", "offers", "campus-meal", "dual-rag", "offers", "contact"][+old[1]] : h.replace(/^work\//, "") || "entry";
+    if (h === "projects") id = ROOMS[1].id; if (h === "about") id = "offers"; if (h === "top") id = "entry";
+    for (var k = 0; k < N; k++) if (ROOMS[k].id === id) return k;
+    return -1;
+  }
+  function yOf(k) { return mode === "spatial" && deep ? (k === 0 ? 0 : segs[k].a + 2) : k === 0 ? 0 : Math.max(0, ROOMS[k].el.offsetTop - (mode === "reader" ? TOP + 8 : TOP - 20)); }
+  function jump(y) { // land without playing the damped catch-up
+    gsap.killTweensOf(window); window.scrollTo(0, y); dirty = true;
+    if (!trig) return; ST.update(); var c = trig.scrollTrigger.getTween(); if (c) c.progress(1); trig.progress(total ? y / total : 0); head.y = y;
+  }
+  function go(k, instant) {
+    k = clamp(k, 0, LAST); var y = yOf(k), n = Math.abs(k - cam.z);
+    if (instant || REDUCED || Math.abs(y - window.scrollY) < 2) { jump(y); return; }
+    gsap.to(window, { scrollTo: { y: y, autoKill: true }, duration: mode === "reader" ? .7 : clamp(.85 + n * .32, .9, 2.4), ease: "dolly", overwrite: true });
+  }
+  function current() {
+    if (mode === "spatial") return clamp(Math.round(cam.z), 0, LAST);
+    var y = window.scrollY + H * .35, k = 0; ROOMS.forEach(function (r, i) { if (r.el.offsetTop <= y) k = i; }); return k;
   }
 
-  /* -------------------------------------------------- glide + idle room settle */
-  var GL = { raf: 0, timer: 0, active: false, anchor: 0 };
-  function easeIO(p) { return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
-  function glideTo(y, dur) {
-    cancelGlide();
-    y = clamp(Math.round(y), 0, maxScroll());
-    var y0 = window.scrollY; if (Math.abs(y - y0) < 1) return;
-    if (REDUCED) { window.scrollTo(0, y); kick(); return; }
-    dur = dur || clamp(380 + Math.abs(y - y0) * 0.3, 460, 1250);
-    var t0 = performance.now(); GL.active = true;
-    var step = function (now) {
-      var p = clamp((now - t0) / dur, 0, 1);
-      window.scrollTo(0, Math.round(y0 + (y - y0) * easeIO(p)));
-      if (p < 1) GL.raf = requestAnimationFrame(step);
-      else { GL.active = false; GL.raf = 0; if (MODE3D) GL.anchor = Math.round(y * K / S); }
-    };
-    GL.raf = requestAnimationFrame(step);
+  /* ------------------------------------------------------------- focus ring
+     The room index, engraved on a lens barrel. Drag it, click a mark, or let the scroll turn it. */
+  var ring = $("#ring"), cv = $("#ring-t"), STEP = 25 * Math.PI / 180, RW = 0, RH = 0, RR = 0, marks = [];
+  function ringBuild() {
+    $("#ring-m").innerHTML = ROOMS.map(function (r, k) { return '<button type="button" data-room="' + k + '"><b>' + pad(k) + "</b><span>" + L(r.name) + "</span></button>"; }).join("");
+    marks = $$("#ring-m button"); ringSize();
   }
-  function cancelGlide() { if (GL.raf) cancelAnimationFrame(GL.raf); GL.raf = 0; GL.active = false; clearTimeout(GL.timer); }
-  function userInput(e) {
-    if (e.type === "pointerdown" && e.target.closest && e.target.closest(".gauge, .dock, .dmenu, [data-go], [data-room]")) return;
-    if (GL.active) cancelGlide();
-    if (MODE3D) scheduleSettle();
+  function ringSize() {
+    RW = ring.clientWidth; RH = cv.clientHeight || 22; RR = RW / 2 / Math.sin(1.32); var d = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = RW * d; cv.height = RH * d; cv.getContext("2d").setTransform(d, 0, 0, d, 0, 0); shown.ring = null;
   }
-  ["wheel", "touchstart", "pointerdown", "keydown"].forEach(function (t) { window.addEventListener(t, userInput, { passive: true, capture: true }); });
-  // A short wheel gesture advances one room. Longer travel lands on the nearest
-  // focal plane. Reading and pocket views always use native continuous scrolling.
-  function scheduleSettle() {
-    clearTimeout(GL.timer);
-    GL.timer = setTimeout(trySettle, 200);
-  }
-  function trySettle() {
-    if (!MODE3D || GL.active || !drawer.hidden || LENS.drag || html.classList.contains("is-lensing")) return;
-    var pos = window.scrollY * K / S, k = Math.round(pos), offset = pos - k;
-    if (Math.abs(offset) < .002) { GL.anchor = k; return; }
-    if (k === GL.anchor && Math.abs(offset) > .075) k += Math.sign(offset);
-    glideTo(roomScrollY(clamp(k, 0, ROOMS - 1)), 410);
-  }
-
-  /* -------------------------------------------------------------- loop */
-  var lastTick = 0;
-  function kick() { if (!running) { running = true; lastTick = 0; requestAnimationFrame(loop); } }
-  function loop(now) {
-    // Normalise easing to elapsed time so slow GPUs and 120 Hz displays agree.
-    var dt = lastTick ? clamp((now - lastTick) * .06, .25, 6) : 1;
-    lastTick = now;
-    nFrame++;
-    var f = F, moving;
-    if (MODE3D) {
-      var target = clamp(window.scrollY * K, 0, LAST), pz = cam.z;
-      cam.z = REDUCED || GL.active ? target : cam.z + (target - cam.z) * (1 - Math.pow(.89, dt));
-      if (Math.abs(target - cam.z) < 0.05) cam.z = target;
-      var decay = Math.pow(.82, dt);
-      cam.v = REDUCED ? 0 : cam.v * decay + (cam.z - pz) * (1 - decay) / dt;
-      if (Math.abs(cam.v) < 0.01) cam.v = 0;
-      var follow = REDUCED ? 1 : 1 - Math.pow(.94, dt);
-      cam.x += (cam.tx - cam.x) * follow; cam.y += (cam.ty - cam.y) * follow;
-      f = project();
-      lensFollow();
-      moving = Math.abs(target - cam.z) > 0.05 || Math.abs(cam.v) > 0.01 || Math.abs(cam.tx - cam.x) > 0.1 || Math.abs(cam.ty - cam.y) > 0.1;
-    } else {
-      var tz = pocketZ(window.scrollY), pz2 = cam.z;
-      var hold = Math.pow(.8, dt);
-      cam.z = REDUCED || MODE === "flat" ? tz : cam.z + (tz - cam.z) * (1 - hold);
-      if (Math.abs(tz - cam.z) < 0.5) cam.z = tz;
-      cam.v = REDUCED || MODE === "flat" ? 0 : cam.v * hold + (cam.z - pz2) * (1 - hold) / dt;
-      if (Math.abs(cam.v) < 0.02) cam.v = 0;
-      if (MODE === "pocket") pocketFrame();
-      moving = MODE === "pocket" && (Math.abs(tz - cam.z) > 0.5 || Math.abs(cam.v) > 0.02);
+  function ringDraw() {
+    var key = cam.z.toFixed(4) + html.getAttribute("data-tone") + RW; if (shown.ring === key || !RW) return; shown.ring = key;
+    var c = cv.getContext("2d"), obs = html.getAttribute("data-tone") === "obs", ink = obs ? "226,232,240" : "20,24,31", sub = 10, step = RW < 500 ? STEP * 1.7 : STEP;
+    c.clearRect(0, 0, RW, RH);
+    for (var n = Math.floor((cam.z - 1.32 / step) * sub); n <= (cam.z + 1.32 / step) * sub; n++) {
+      var th = (n / sub - cam.z) * step; if (Math.abs(th) > 1.32 || n < -6 || n > LAST * sub + 6) continue;
+      var x = RW / 2 + Math.sin(th) * RR, co = Math.cos(th), major = n % sub === 0, mid = n % 5 === 0, h = major ? RH * .72 : mid ? RH * .46 : RH * .28;
+      c.fillStyle = "rgba(" + ink + "," + ((major ? .95 : mid ? .6 : .38) * co).toFixed(3) + ")"; c.fillRect(x - (major ? .9 : .5) * co, 0, (major ? 1.8 : 1) * Math.max(.4, co), h);
     }
-    toneUpdate(); drawField(f); hud(f);
-    if (moving) requestAnimationFrame(loop); else running = false;
-  }
-
-  window.addEventListener("scroll", function () {
-    var y = window.scrollY;
-    if (y > 160) $("#hint").classList.add("is-off");
-    if (MODE3D && !GL.active) scheduleSettle();
-    kick();
-  }, { passive: true });
-  window.addEventListener("pointermove", function (e) {
-    if (!MODE3D || REDUCED || e.pointerType === "touch") return;
-    cam.tx = (e.clientX / W - 0.5) * 60; cam.ty = (e.clientY / H - 0.5) * 40; kick();
-  }, { passive: true });
-  document.addEventListener("keydown", function (e) {
-    if (!drawer.hidden || !dmenu.hidden || e.altKey || e.ctrlKey || e.metaKey) return;
-    var t = e.target, tag = t && t.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "AUDIO" || tag === "VIDEO" || (t.getAttribute && t.getAttribute("role") === "slider")) return;
-    if (!MODE3D) {
-      if (e.key === "]" || e.key === "j") { e.preventDefault(); goRoom(roomNow() + 1); }
-      else if (e.key === "[" || e.key === "k") { e.preventDefault(); goRoom(roomNow() - 1); }
-      return;
-    }
-    var k = clamp(Math.round(cam.z / S), 0, ROOMS - 1);
-    if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === "j") { e.preventDefault(); goRoom(k + 1); }
-    else if (e.key === "ArrowUp" || e.key === "PageUp" || e.key === "k") { e.preventDefault(); goRoom(k - 1); }
-    else if (e.key === "Home") { e.preventDefault(); goRoom(0); }
-    else if (e.key === "End") { e.preventDefault(); goRoom(ROOMS - 1); }
-  });
-  // keyboard focus flies the camera to the room that holds the focused control
-  // belt and braces for engines without overflow: clip — the projected world must never scroll itself
-  $("#world").addEventListener("scroll", function () { var w = $("#world"); if (w.scrollLeft || w.scrollTop) { w.scrollLeft = 0; w.scrollTop = 0; } });
-  document.addEventListener("focusin", function (e) {
-    if (!MODE3D) return;
-    var o = e.target.closest && e.target.closest(".obj"); if (!o) return;
-    var k = +o.closest(".room").getAttribute("data-r");
-    if (k !== clamp(Math.round(cam.z / S), 0, ROOMS - 1)) goRoom(k, REDUCED);
-  });
-
-  // Spatial or reading: remembered separately for wide screens (depth view) and narrow ones (pocket).
-  $$("#mseg [data-mv]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      var flat = b.getAttribute("data-mv") === "flat";
-      if (WIDE.matches) setPref("sn4-view", flat ? "flat" : "depth"); else setPref("sn4-mview", flat ? "flat" : "pocket");
-      var m = flat ? "flat" : WIDE.matches ? "3d" : "pocket";
-      if (m !== MODE) setMode(m, true);
+    marks.forEach(function (b, k) {
+      var th = (k - cam.z) * step, co = Math.cos(th), off = Math.abs(th) > 1.3, st = b.style;
+      st.visibility = off ? "hidden" : "visible"; if (off) return;
+      st.transform = "translate(" + (RW / 2 + Math.sin(th) * RR).toFixed(1) + "px,0) translateX(-50%) scaleX(" + Math.max(.2, co).toFixed(3) + ")"; st.opacity = clamp(co * co * 1.1, .12, 1).toFixed(2);
     });
-  });
-
-  /* ------------------------------------------------------- dock transport */
-  var dmenu = $("#dmenu");
+  }
+  function mark(k) {
+    html.setAttribute("data-side", k === 0 || k === LAST ? "l" : k === LAST - 1 ? "all" : k % 2 ? "l" : "r");   // which half the still plate keeps quiet
+    marks.forEach(function (b, i) { if (i === k) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+    $$("#rail [data-room]").forEach(function (b) { if (+b.getAttribute("data-room") === k) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+  }
   (function () {
-    var rail = $("#dock-rail"), drag = false;
-    function at(e) { var r = rail.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * maxScroll(); }
-    rail.addEventListener("pointerdown", function (e) { e.preventDefault(); cancelGlide(); drag = true; rail.setPointerCapture(e.pointerId); rail.classList.add("is-drag"); window.scrollTo(0, at(e)); });
-    rail.addEventListener("pointermove", function (e) { if (drag) window.scrollTo(0, at(e)); });
-    var end = function (e) {
-      if (!drag) return; drag = false; rail.classList.remove("is-drag");
-      var y = at(e), best = 0, bd = Infinity;
-      for (var k = 0; k < ROOMS; k++) { var d = Math.abs(roomScrollY(k) - y); if (d < bd) { bd = d; best = k; } }
-      if (bd < H * 0.3) goRoom(best);
-    };
-    rail.addEventListener("pointerup", end);
-    rail.addEventListener("pointercancel", function () { drag = false; rail.classList.remove("is-drag"); });
-    rail.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); goRoom(roomNow() + 1); }
-      if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); goRoom(roomNow() - 1); }
-      if (e.key === "Home") { e.preventDefault(); goRoom(0); }
-      if (e.key === "End") { e.preventDefault(); goRoom(ROOMS - 1); }
+    var d = null;
+    ring.addEventListener("pointerdown", function (e) { if (e.button > 0) return; d = { x: e.clientX, z: cam.z, y: window.scrollY, on: false, id: e.pointerId }; });
+    ring.addEventListener("pointermove", function (e) {
+      if (!d) return; var dx = e.clientX - d.x;
+      if (!d.on && Math.abs(dx) > 5) { d.on = true; gsap.killTweensOf(window); ring.setPointerCapture(d.id); ring.classList.add("is-drag"); if (trig) trig.scrollTrigger.disable(false); }
+      if (!d.on) return;
+      var z = clamp(d.z - dx / (RR * (RW < 500 ? STEP * 1.7 : STEP)), 0, LAST), i = Math.min(LAST - 1, Math.floor(z)), u = z - i, y;
+      if (deep) { y = u < .001 ? segs[i].a + 2 : u > .999 ? segs[i + 1].a + 2 : lerp(segs[i].b, segs[i + 1].a, u); head.y = y; } else y = lerp(yOf(i), yOf(i + 1), u);
+      window.scrollTo(0, y); dirty = true;
     });
-    $("#dock-prev").addEventListener("click", function () { var k = roomNow(), y = window.scrollY; goRoom(y > roomScrollY(k) + 40 ? k : k - 1); });
-    $("#dock-next").addEventListener("click", function () { goRoom(roomNow() + 1); });
-    $("#dock-now").addEventListener("click", function () { if (dmenu.hidden) openMenu(); else closeMenu(); });
-    $$("[data-dclose]", dmenu).forEach(function (el) { el.addEventListener("click", function () { closeMenu(); }); });
-    dmenu.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") { e.preventDefault(); closeMenu(); }
-      if (e.key === "Tab") trap(e, $(".dmenu__panel"));
-    });
+    function end() { if (!d) return; var was = d.on; d = null; ring.classList.remove("is-drag"); if (!was) return; ring.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); }, { capture: true, once: true }); setTimeout(function () { ring.dispatchEvent(new Event("click")); }, 0); if (trig) { trig.scrollTrigger.enable(false); } go(Math.round(cam.z)); }
+    ring.addEventListener("pointerup", end); ring.addEventListener("pointercancel", end);
   })();
-  function openMenu() {
-    dmenu.hidden = false; $("#dock-now").setAttribute("aria-expanded", "true");
-    requestAnimationFrame(function () { dmenu.classList.add("is-open"); var cur = $('#dmenu-list [aria-current="true"]') || $("#dmenu-list button"); if (cur) cur.focus(); });
-  }
-  function closeMenu(noFocus) {
-    if (dmenu.hidden) return;
-    dmenu.classList.remove("is-open"); $("#dock-now").setAttribute("aria-expanded", "false");
-    setTimeout(function () { if (!dmenu.classList.contains("is-open")) dmenu.hidden = true; }, REDUCED ? 0 : 260);
-    if (!noFocus) $("#dock-now").focus({ preventScroll: true });
-  }
 
-  var rz = 0;
-  window.addEventListener("resize", function () {
-    cancelAnimationFrame(rz);
-    rz = requestAnimationFrame(function () {
-      var m = wantMode();
-      if (m !== MODE) setMode(m, true); else measure();
-      sizeCanvas(); kick();
-      requestAnimationFrame(function () { lensMeasure(); if (LENS.mode !== "pointer" && LENS.fig >= 0) lensSnap(LENS.fig, true); });
+  /* ------------------------------------------------------------------ modes */
+  function store(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } }
+  function setMode(m, k, quiet) {
+    if (k == null) k = current();
+    var r = ROOMS[k], els = !quiet && !REDUCED ? r.objs.map(function (o) { return { el: o.el, b: o.el.getBoundingClientRect() }; }) : [];
+    gsap.killTweensOf(window); unlock();
+    mode = m; deep = m === "spatial" && canDeep(); store("sn-view", m);
+    html.classList.toggle("is-spatial", m === "spatial"); html.classList.toggle("is-reader", m === "reader"); html.classList.toggle("is-deep", deep); html.classList.toggle("is-pocket", m === "spatial" && !deep);
+    $$("[data-mode]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-mode") === m)); });
+    ROOMS.forEach(function (x) { x.vis = x.here = x.ped = null; x.moved = false; x.el.inert = false; x.el.style.zIndex = ""; x.el.classList.remove("is-vis", "is-here"); });
+    if (m === "reader") html.setAttribute("data-tone", "mist");
+    measure(); ringSize(); makeTrigger(); ST.refresh();
+    ROOMS.forEach(function (x) { if (x.w && x.w.resize) x.w.resize(); });
+    jump(yOf(k));
+    det = k; lastZ = cam.z = k; cam.v = 0; mark(k); dirty = true;
+    if (m === "spatial") frame(0, 16);
+    if (m === "reader") { route(k); watch(); }
+    // carry the visible room from one layout to the other
+    els.forEach(function (x, i) {
+      var a = x.b, b = x.el.getBoundingClientRect(); if (!b.width || !a.width || b.top > H || a.top > H) return;
+      gsap.from(x.el, { x: a.left - b.left, y: a.top - b.top, scale: a.width / b.width, transformOrigin: "0 0", duration: .7, ease: "dolly", delay: i * .03, clearProps: "transform,transformOrigin" });
     });
+  }
+  // Reader: run a widget only while its row is on screen, and keep the side rail in step.
+  var io = null;
+  function watch() {
+    if (io) io.disconnect(); if (!("IntersectionObserver" in window)) return;
+    io = new IntersectionObserver(function (es) { if (mode !== "reader") return; es.forEach(function (e) { var r = ROOMS[+e.target.getAttribute("data-k")]; if (r.w && r.w[e.isIntersecting ? "enter" : "leave"]) r.w[e.isIntersecting ? "enter" : "leave"](); }); }, { threshold: .15 });
+    ROOMS.forEach(function (r) { io.observe(r.el); });
+  }
+
+  /* --------------------------------------------------------------- palette */
+  var pal = $("#pal"), pin = $("#pal-i"), pls = $("#pal-l"), pitems = [], psel = 0;
+  function commands() {
+    var a = ROOMS.map(function (r, k) { var c = r.p && CASE[r.id]; return { n: pad(k), v: r.p ? r.p.title : r.name, s: r.p ? r.p.short : null, k: r.id + " " + (c ? c.keywords : "home start offers contact email wechat 首页 合作 联系 邮箱 微信") + " " + (r.p ? words(r.p) : "") + " " + r.name.en + " " + r.name.zh, run: function () { go(k); } }; });
+    var other = mode === "reader" ? "spatial" : "reader";
+    return a.concat([
+      { v: other === "reader" ? { en: "Switch to flat reader", zh: "切换到平铺速读" } : { en: "Switch to spatial depth", zh: "切换到空间景深" }, k: "mode view reader flat spatial depth 模式 速读 平铺 景深 空间", run: function () { setMode(other); } },
+      { v: UI.lang === "en" ? { en: "切换到中文", zh: "切换到中文" } : { en: "Switch to English", zh: "Switch to English" }, k: "language english chinese 语言 中文 英文 en zh", run: function () { UI.setLang(UI.lang === "en" ? "zh" : "en"); } },
+      { v: UI.sfx.on ? { en: "Turn sound off", zh: "关闭声音" } : { en: "Turn sound on", zh: "打开声音" }, k: "sound audio mute sfx 声音 静音", run: function () { UI.sfx.set(!UI.sfx.on); } },
+      { v: peakOn ? { en: "Hide focus peaking", zh: "关闭峰值对焦" } : { en: "Show focus peaking", zh: "开启峰值对焦" }, k: "focus peaking lens shader 对焦 峰值 镜头", run: togglePeak },
+      { v: { en: "Open the résumé", zh: "打开履历" }, k: "resume cv pdf print 简历 履历 打印", run: function () { location.href = "resume.html?lang=" + UI.lang; } },
+      { v: { en: "Copy my email address", zh: "复制我的邮箱" }, k: "email mail copy contact 邮箱 复制 联系", run: function () { UI.copy(MAIL).then(function (ok) { toast(ok ? t("Email copied", "邮箱已复制") : MAIL); }); } }
+    ]);
+  }
+  function palDraw() {
+    var q = pin.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    pitems = commands().filter(function (c) { var hay = (c.v.en + " " + c.v.zh + " " + (c.s ? c.s.en + c.s.zh : "") + " " + c.k).toLowerCase(); return q.every(function (x) { return hay.indexOf(x) >= 0; }); });
+    psel = clamp(psel, 0, Math.max(0, pitems.length - 1));
+    pls.innerHTML = pitems.map(function (c, i) { return '<li id="pal-' + i + '" role="option" data-i="' + i + '" aria-selected="' + (i === psel) + '"><b>' + (c.n || "") + "</b><span>" + esc(t(c.v)) + (c.s ? "<small>" + esc(t(c.s)) + "</small>" : "") + "</span></li>"; }).join("") || '<li class="is-none">' + esc(t("No match. Try “video”, “RAG” or “contact”.", "没有结果，试试“视频”“检索”或“联系”。")) + "</li>";
+    pin.setAttribute("aria-activedescendant", pitems.length ? "pal-" + psel : "");
+    var s = $('[aria-selected="true"]', pls); if (s) s.scrollIntoView({ block: "nearest" });
+  }
+  function palOpen() { if (pal.open) return pal.close(); pin.value = ""; psel = 0; palDraw(); pal.showModal(); pin.focus(); UI.sfx.play("tap"); }
+  function palRun(i) { var c = pitems[i]; pal.close(); if (c) c.run(); }
+  pin.addEventListener("input", function () { psel = 0; palDraw(); });
+  pin.addEventListener("keydown", function (e) {
+    if (e.isComposing) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); psel = (psel + (e.key === "ArrowDown" ? 1 : -1) + pitems.length) % Math.max(1, pitems.length); palDraw(); UI.sfx.play("detent", .6); }
+    else if (e.key === "Enter") { e.preventDefault(); palRun(psel); }
   });
-  if ("ResizeObserver" in window) {
-    var roT = 0;
-    new ResizeObserver(function () { if (MODE3D) return; clearTimeout(roT); roT = setTimeout(function () { measure(); kick(); }, 120); }).observe($("#world"));
-  }
+  pls.addEventListener("click", function (e) { var li = e.target.closest("[data-i]"); if (li) palRun(+li.getAttribute("data-i")); });
+  pal.addEventListener("click", function (e) { if (e.target === pal) pal.close(); });
 
-  /* -------------------------------------------------------------- boot */
-  function renderAll() {
-    document.title = T(SN.person.name) + " · " + T(SN.person.role);
-    $$("[data-i18n]").forEach(function (el) { var v = tr(el.getAttribute("data-i18n")); if (typeof v === "string") el.textContent = v; });
-    $$("[data-sn]").forEach(function (el) { el.textContent = T(SN.person[el.getAttribute("data-sn")]); });
-    if (beatPlayer) beatPlayer.stop();
-    var t = mv ? mv.currentTime : 0, open = curWork;
-    if (mv) mv.pause();
-    buildWorld(); buildHUD();
-    if (mv && t) { try { mv.currentTime = t; } catch (e) { /* ignore */ } }
-    OBJS.forEach(function (o) { o.on = null; o.live = null; });
-    if (open >= 0) renderWork(open);
-    TONE.dark = null;
-    kick();
-  }
-  function setLang(next, persist) {
-    var anchor = !MODE3D && ROOMTOP.length ? roomNow() : -1;
-    var offset = anchor >= 0 ? window.scrollY - roomScrollY(anchor) : 0;
-    lang = next;
-    html.lang = lang === "zh" ? "zh-Hans" : "en";
-    $$(".lang button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
-    if (persist) {
-      SN.saveLang(lang);
-      replaceURL(curWork >= 0 ? "#work/" + SN.projects[curWork].id : location.hash);
-    }
-    renderAll();
-    if (anchor >= 0) window.scrollTo(0, roomScrollY(anchor) + offset);
-  }
-  $$(".lang button").forEach(function (b) { b.addEventListener("click", function () { setLang(b.getAttribute("data-lang"), true); }); });
-  SN.onExternalLang(function (l) { if (l !== lang) setLang(l, false); });
-
-  function replaceURL(hash) {
-    var url = new URL(location.href);
-    url.hash = hash;
-    url.searchParams.set("lang", lang);
-    try { history.replaceState(null, "", url.href); } catch (_) { /* Local files may block History. */ }
-  }
-  function visitLink() {
-    var match = /^#(?:room-([0-8])|work\/([a-z0-9-]+))$/.exec(location.hash);
-    if (!match) return;
-    if (match[1]) {
-      closeWork(true);
-      goRoom(+match[1], true);
-      return;
-    }
-    var i = SN.projects.findIndex(function (p) { return p.id === match[2]; });
-    if (i < 0) return;
-    var room = PROJ_ROOM[match[2]];
-    goRoom(room, true);
-    openWork(i, $("#room-" + room + " [data-inspect]") || $("#mark"));
-  }
-  $("#mark").addEventListener("click", function () {
-    this.href = "index.html?lang=" + lang;
+  /* ---------------------------------------------------------------- chrome */
+  function toast(s) { var o = $("#toast"); o.textContent = s; o.classList.add("is-on"); clearTimeout(toast.t); toast.t = setTimeout(function () { o.classList.remove("is-on"); }, 2200); }
+  function togglePeak() { peakOn = !peakOn; $("#peak").setAttribute("aria-pressed", String(peakOn)); dirty = true; UI.sfx.play("tap"); }
+  function sndUI(on) { var b = $("#snd"); b.innerHTML = on ? IC.volOn : IC.volOff; b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? t("Turn sound off", "关闭声音") : t("Turn sound on", "打开声音")); b.title = b.getAttribute("aria-label"); }
+  UI.sfx.onChange(function (on) { sndUI(on); if (on) setTimeout(function () { UI.sfx.play("lock"); }, 60); });
+  function resumeLinks() { $$(".js-resume").forEach(function (a) { a.href = "resume.html?lang=" + UI.lang; }); }
+  var offer = 0, drafts = {};
+  function brief(i) { offer = i; var b = $("#brief"); b.value = drafts[i] != null ? drafts[i] : t(SN.offers[i].message); $$("[data-of]").forEach(function (x) { x.setAttribute("aria-pressed", String(+x.getAttribute("data-of") === i)); }); }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-room],[data-mode],[data-lang],[data-case],[data-offer],[data-of],#snd,#cmd,#peak,#wx,#brief-copy"); if (!b) return;
+    if (b.hasAttribute("data-room")) { e.preventDefault(); go(+b.getAttribute("data-room")); }
+    else if (b.hasAttribute("data-mode")) { if (b.getAttribute("data-mode") !== mode) { UI.sfx.play("settle"); setMode(b.getAttribute("data-mode")); } }
+    else if (b.hasAttribute("data-lang")) { UI.sfx.play("tap"); UI.setLang(b.getAttribute("data-lang")); }
+    else if (b.hasAttribute("data-case")) { UI.sfx.play("settle"); setMode("reader", parse("work/" + b.getAttribute("data-case"))); }
+    else if (b.hasAttribute("data-offer")) { brief(+b.getAttribute("data-offer")); go(LAST); }
+    else if (b.hasAttribute("data-of")) { UI.sfx.play("detent"); brief(+b.getAttribute("data-of")); }
+    else if (b.id === "snd") UI.sfx.set(!UI.sfx.on);
+    else if (b.id === "cmd") palOpen();
+    else if (b.id === "peak") togglePeak();
+    else if (b.id === "wx") UI.copy(WX).then(function (ok) { toast(ok ? t("WeChat ID copied", "微信号已复制") : WX); });
+    else if (b.id === "brief-copy") UI.copy($("#brief").value).then(function (ok) { if (!ok) $("#brief").select(); toast(ok ? t("Message copied", "消息已复制") : t("Selected. Copy it manually.", "已选中，请手动复制。")); });
   });
-  window.addEventListener("hashchange", visitLink);
+  document.addEventListener("input", function (e) { if (e.target.id === "brief") drafts[offer] = e.target.value; });
+  document.addEventListener("keydown", function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palOpen(); return; }
+    if (e.metaKey || e.ctrlKey || e.altKey || pal.open || mode !== "spatial" || !deep) return;
+    var tg = e.target, tag = tg.tagName; if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || tg.getAttribute("role") === "slider" || tg.id === "af" || tag === "PRE") return;
+    var k = clamp(Math.round(cam.z), 0, LAST), d = 0;
+    if (e.key === "PageDown" || e.key === "ArrowDown" || (e.key === " " && !e.shiftKey && tag !== "BUTTON" && tag !== "A")) d = 1;
+    else if (e.key === "PageUp" || e.key === "ArrowUp" || (e.key === " " && e.shiftKey && tag !== "BUTTON")) d = -1;
+    else if (e.key === "Home") { e.preventDefault(); go(0); return; } else if (e.key === "End") { e.preventDefault(); go(LAST); return; }
+    if (!d) return;
+    if (/^Arrow/.test(e.key) && ROOMS[k].over > 4) { var y = window.scrollY; if (d > 0 ? y < segs[k].b - 8 : y > segs[k].a + 8) return; } // read down a tall room first
+    e.preventDefault(); go(k + d);
+  });
 
-  MODE = wantMode(); MODE3D = MODE === "3d";
-  html.classList.toggle("is-3d", MODE3D); html.classList.toggle("is-pocket", MODE === "pocket"); html.classList.toggle("is-flat", MODE === "flat");
-  setLang(lang, false);
-  measure(); sizeCanvas();
-  cam.z = MODE3D ? clamp(window.scrollY * K, 0, LAST) : pocketZ(window.scrollY);
-  GL.anchor = Math.round(cam.z / S);
-  visitLink();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measure(); OBJS.forEach(function (o) { o.st = {}; }); lensMeasure(); if (LENS.mode !== "pointer") lensSnap(LENS.fig >= 0 ? LENS.fig : 0, true); kick(); });
-  kick();
+  /* ---------------------------------------------------- tap to focus (entry) */
+  var af0 = { x: 0, y: 0 };
+  function afPlace(x, y, quiet) {
+    af0.x = x; af0.y = y; var a = $("#af"), h = ROOMS[0].el.getBoundingClientRect(), inn = $("#pull").getBoundingClientRect();
+    a.style.left = x - inn.left + "px"; a.style.top = y - inn.top + "px";
+    if (!OPT) return; var d = OPT.depthUnder(x, y); if (d == null) return;
+    cam.tw = 1; gsap.killTweensOf(cam, "afD,peak"); if (cam.afD == null) cam.afD = cam.focus;
+    gsap.to(cam, { afD: d, duration: REDUCED ? .01 : .9, ease: "focusPull", onComplete: function () { cam.tw = 0; dirty = true; UI.sfx.play(quiet ? "" : "lock"); } });
+    gsap.fromTo(cam, { peak: 0 }, { peak: .9, duration: REDUCED ? .01 : .45, yoyo: true, repeat: 1, repeatDelay: .35, ease: "power1.inOut" });
+    a.classList.remove("is-lock"); void a.offsetWidth; a.classList.add("is-lock");
+  }
+  function afHome() { var s = SHOTC[0], inn = $("#pull").getBoundingClientRect(), a = $("#af"); a.style.left = s.sx * W - inn.left + "px"; a.style.top = s.sy * H - (deep ? inn.top : ROOMS[0].el.getBoundingClientRect().top + ($("#pull").offsetTop || 0)) + "px"; af0 = { x: s.sx * W, y: s.sy * H }; }
+
+  /* ----------------------------------------------------------------- start */
+  function onResize() { var k = current(), d = canDeep(); if (mode === "spatial" && d !== deep) { setMode("spatial", k, true); afHome(); return; } var w0 = W; measure(); ringSize(); ROOMS.forEach(function (r) { if (r.w && r.w.resize) r.w.resize(); }); if (deep || w0 !== W) { makeTrigger(); ST.refresh(); if (deep) go(k, true); } afHome(); shown = {}; dirty = true; }
+  build(); ringBuild();
+  $("#rail").innerHTML = ROOMS.map(function (r, k) { return '<a href="' + (hashOf(k) || "#") + '" data-room="' + k + '"><b>' + pad(k) + "</b>" + L(r.name) + "</a>"; }).join("");
+  brief(0);
+  UI.onLang(function () { pin.placeholder = t("Search projects, stack, actions", "搜索项目、技术或操作"); sndUI(UI.sfx.on); brief(offer); resumeLinks(); if (pal.open) palDraw(); document.title = t("Sun Ning 孙柠 · AI-native products & 60fps visual engineering", "孙柠 Sun Ning · AI 原生产品与 60fps 视觉工程"); });
+  UI.onLang(function () { if (!onReady.done) return; var k = current(); measure(); makeTrigger(); ST.refresh(); go(k, true); ringSize(); dirty = true; });
+  SN.onExternalLang(function (l) { if (l !== UI.lang) UI.setLang(l); });
+  (function () { var b = $("#cmd"), k = $("kbd", b); if (!/Mac|iP(hone|ad|od)/.test(navigator.platform || navigator.userAgent)) k.textContent = "Ctrl K"; b.setAttribute("aria-label", k.textContent + " · " + b.getAttribute("aria-label")); })();
+  UI.setLang(UI.lang, true); if (/[?&]lang=/.test(location.search)) SN.saveLang(UI.lang);
+
+  function onReady() {
+    if (onReady.done) return; onReady.done = true;
+    var q = new URLSearchParams(location.search).get("view"), m = q === "reader" || q === "spatial" ? q : store("sn-view") === "reader" ? "reader" : "spatial", k = parse();
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    setMode(m, Math.max(0, k), true); afHome();
+    html.classList.add("is-ready");
+    gsap.ticker.add(frame);
+    var rt = 0; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(onResize, 120); });
+    window.addEventListener("hashchange", function () { var i = parse(); if (i >= 0) go(i); });
+    window.addEventListener("scroll", function () { if (mode === "reader") { var c = current(); if (c !== det) { det = c; mark(c); route(c); } } else if (!deep) dirty = true; }, { passive: true });
+    if (!REDUCED) window.addEventListener("pointermove", function (e) { if (e.pointerType === "touch" || mode !== "spatial") return; cam.tx = (e.clientX / W - .5) * 2; cam.ty = (e.clientY / H - .5) * -2; }, { passive: true });
+    $("#pull").addEventListener("click", function (e) { if (e.target.closest("a,.btn")) return; if (e.detail === 0) return; afPlace(e.clientX, e.clientY); });
+    $("#af").addEventListener("keydown", function (e) { var d = { ArrowLeft: [-40, 0], ArrowRight: [40, 0], ArrowUp: [0, -40], ArrowDown: [0, 40] }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); afPlace(clamp(af0.x + d[0], W * .5, W - 40), clamp(af0.y + d[1], TOP + 40, H - BOT - 20)); });
+    document.addEventListener("visibilitychange", function () { var r = ROOMS[locked]; if (!r || !r.w) return; if (document.hidden) r.w.leave && r.w.leave(); else r.w.enter && r.w.enter(); });
+    startOptics();
+  }
+  async function startOptics() {
+    if (location.protocol === "file:") return;
+    try {
+      var mod = await import(SN.resolve("js/optics.js"));
+      var cs = getComputedStyle(html), o = await mod.createOptics($("#lens"), { plate: SN.resolve("arsenal/plates/cycles-85mm-color.jpg"), depth: SN.resolve("arsenal/plates/cycles-85mm-depth.jpg"), rooms: N, spacing: SP, mist: cs.getPropertyValue("--mist").trim(), obsidian: cs.getPropertyValue("--obs").trim(), peak: "#4f86ff", onLost: function () { html.classList.remove("has-optics"); OPT = null; } });
+      OPT = SN.optics = o; dirty = true; frame(0, 16); html.classList.add("has-optics");
+    } catch (e) { if (window.console) console.warn("Optical backdrop unavailable, using the still plate.", e); }
+  }
+  // Fonts change line breaks, so measure after they load, but never wait more than a moment.
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(onReady); setTimeout(onReady, 1200); } else onReady();
+  SN.app = { go: go, setMode: setMode, cam: cam, rooms: ROOMS };
 })();

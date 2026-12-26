@@ -1,22 +1,20 @@
 /*
- * Shared identity, contact information, evidence and the original spatial gallery.
- * The AI portfolio’s editorial order and case studies live in data/portfolio.js.
+ * Shared identity, contact information, projects and evidence: the single source of truth.
+ * Longer case-study copy for each project id lives in data/portfolio.js.
  *
  * Rules for this file (keep them — they are the point of the site):
  *   1. Facts only. No invented numbers, stars, testimonials or links.
  *   2. Every text field is bilingual: { en: "...", zh: "..." }.
  *   3. Client work stays anonymous: no company legal names, server IPs or personal names.
  *      (Say it by leaving them out — visitors don't need a sentence about what is withheld.)
- *   4. Media slots are empty strings until a real file exists. An empty slot never shows a
- *      debug notice: each concept renders a designed fallback (the voice "direction sheet"
- *      below), and switches to the real <video>/<audio> as soon as a path is filled in.
- *      Paths are relative to the site root, e.g. "media/motion-reel.mp4".
+ *   4. Media slots are empty strings until a real file exists. Paths are relative to the
+ *      site root, e.g. "media/motion-reel.mp4".
  *
  * Positioning (how the copy is weighted):
- *   ~85% — AI-native product & programmatic video builder: finds the real bottleneck, holds a
- *          demanding bar on rhythm, feel and automated gates, orchestrates frontier AI agents.
- *   ~15% — the edge: a Broadcasting & Hosting Arts major → a trained ear for timing,
- *          pacing and Mandarin prosody, pointed at 60fps media and synthetic speech.
+ *   90% — AI-native full-stack plus 60fps and ray-traced visual engineering: finds the real
+ *         bottleneck, directs frontier AI agents, and lets automated gates decide what ships.
+ *   10% — a broadcast-trained ear for millisecond timing and Mandarin prosody.
+ *   Never lead with "student"; never use microphone, lectern or recording-booth imagery.
  *
  * Writing for visitors: every line should answer one of their questions — who is this,
  * what can they do for me, what have they shipped, why them. A figure may carry `gist`
@@ -42,16 +40,16 @@
       nameAlt: { en: "孙柠", zh: "Sun Ning" },
       age: 19,
       role: {
-        en: "Product development & motion design",
-        zh: "产品开发与动效设计"
+        en: "AI-native full-stack & visual engineering",
+        zh: "AI 原生全栈与视觉工程"
       },
       headline: {
-        en: "I build apps with AI and make launch videos with code.",
-        zh: "我用 AI 开发产品，用代码制作发布视频。"
+        en: "I build AI-native products, and the 60fps films that launch them.",
+        zh: "我做 AI 原生产品，也用代码渲染它们的 60fps 发布片。"
       },
       hook: {
-        en: "Explore six projects, from a dual-index writing assistant to a client platform for practice and feedback.",
-        zh: "从双库检索的写作助手，到为客户开发的课后听评平台，沿着展厅看看我的六个项目。"
+        en: "Full-stack apps, programmatic video and ray-traced visuals, built with AI agents and gated by tests. A broadcast-trained ear sets the timing, down to the millisecond.",
+        zh: "全栈应用、代码化视频、光线追踪视觉，由我调度 AI 智能体完成，用自动化测试把关。节奏精确到毫秒，靠的是一双播音主持训练过的耳朵。"
       },
       study: {
         en: "Second-year undergraduate · Broadcasting & Hosting Arts",
@@ -160,64 +158,22 @@
       }
     ],
 
+    // Six slots, shown in this order everywhere (ring, reader, search, résumé, llms.txt).
+    // Append a seventh object and it gets its own room, ring mark and reader row with no layout code.
+    // `proof` names an interactive widget in js/proofs.js; leave it out and the room shows
+    // `facts`, `features` and `retro` as an evidence sheet instead.
     projects: [
-      {
-        id: "voice-edu-platform",
-        kind: "client",
-        title: { en: "Practice & Feedback Platform", zh: "课后听评平台" },
-        short: { en: "Paid: brand site + Mini Program + teacher console", zh: "付费项目：官网 + 小程序 + 教师后台" },
-        status: { en: "Contract signed", zh: "已签约" },
-        client: {
-          en: "An education studio",
-          zh: "一家教育机构"
-        },
-        summary: {
-          en: "A teaching studio needed a way to review practice between lessons. I built a WeChat Mini Program for students, a listening and grading console for teachers, and the studio’s website.",
-          zh: "学生课后练习，老师怎么听到、怎么跟进？我为一家教育机构做了微信小程序、听评后台和官网。学生提交录音，老师听评，下一次练习还能回看上次的反馈。"
-        },
-        surfaces: [
-          { en: "Brand website", zh: "品牌官网" },
-          { en: "WeChat Mini Program", zh: "微信小程序" },
-          { en: "Teacher review console", zh: "教师多维听评后台" }
-        ],
-        facts: [
-          {
-            value: "149/149", label: { en: "Mini Program workflow checks passed", zh: "项小程序流程测试通过" },
-            gist: { en: "Feedback stays with the right take", zh: "每条评语都对应那一次练习" },
-            means: { en: "All 149 checks passed in the December 2026 local simulation. They cover cases such as a new recording waiting for review while the previous grade stays visible.", zh: "2026 年 12 月，本地模拟的 149 项流程测试全部通过。其中一项检查复练提交后，旧评级仍可查看，新录音单独等待听评。" }
-          },
-          {
-            value: "<50MB", label: { en: "resident memory on a lightweight cloud host", zh: "轻量云主机上的常驻内存" },
-            gist: { en: "Cheap to keep running", zh: "跑得轻，养得起" },
-            means: { en: "The whole back end stays under 50 MB of memory, so a low-cost cloud host is enough.", zh: "整个后端常驻内存不到 50MB，一台低配云主机就够用。" }
-          },
-          {
-            value: "3", label: { en: "surfaces: brand site · Mini Program · teacher console", zh: "个端：品牌站 · 小程序 · 教师后台" },
-            gist: { en: "One person, end to end", zh: "一个人，三个端" },
-            means: { en: "I built the brand site, WeChat Mini Program and teacher console.", zh: "品牌官网、微信小程序、教师后台，三个端由我负责开发。" }
-          }
-        ],
-        stack: ["Node.js (native)", "SQLite · WAL", "WeChat Mini Program", "Static site"],
-        links: [
-          { label: { en: "Visit the brand site", zh: "访问品牌官网" }, href: "https://yueyin-shengmei.netlify.app" }
-        ],
-        evidence: {
-          level: "partial",
-          how: {
-            en: "The brand site is public; the Mini Program and teacher console are built for the studio's own students and teachers.",
-            zh: "品牌官网公开可访问；小程序与教师后台面向机构内部的学员和老师。"
-          }
-        }
-      },
       {
         id: "motion-engine",
         kind: "engine",
+        proof: "motion",
+        nav: { en: "Motion engine", zh: "视频引擎" },
         title: { en: "Programmatic Motion & Voice-Sync Engine", zh: "60fps 代码化音视频引擎" },
         short: { en: "Video as code: one edit, every format", zh: "代码写视频：改一处，全画幅更新" },
-        status: { en: "In daily use — my most-used tool", zh: "高频自用中" },
+        status: { en: "In daily use", zh: "高频自用中" },
         summary: {
-          en: "A parametric motion component library built on Remotion — motion blur, spring-timed rhythm and a kit of standard camera moves — plus a cloud speech pipeline that aligns voice-over phrasing to the timeline at millisecond resolution. One source re-renders to 16:9, 1:1 and 9:16; it also powers my own AI and tech videos.",
-          zh: "基于 Remotion 的参数化动效组件库——动态模糊、弹簧节奏与多套镜头标准件——外加一条云端语音管线，把配音的断句与停顿以毫秒级精度对齐到时间轴。同一份源文件可重新渲染为 16:9、1:1 与 9:16；我的个人 AI 科技视频也由它驱动。"
+          en: "A parametric motion library built on Remotion, with motion blur, spring-timed rhythm and a kit of standard camera moves. A cloud speech pipeline aligns voice-over phrasing to the timeline at millisecond resolution. One source renders to 16:9, 1:1 and 9:16.",
+          zh: "基于 Remotion 的参数化动效组件库，含动态模糊、弹簧节奏与多套镜头标准件。云端语音管线把配音的断句与停顿以毫秒级精度对齐到时间轴。同一份源文件可渲染 16:9、1:1 与 9:16。"
         },
         facts: [
           {
@@ -227,12 +183,12 @@
           },
           {
             value: "10+", label: { en: "versions of the motion library, iterated on feel", zh: "版动效库迭代，只为手感" },
-            gist: { en: "Tuned for feel", zh: "为手感反复打磨" },
+            gist: { en: "Library versions, tuned for feel", zh: "版动效库，为手感反复打磨" },
             means: { en: "The motion library has been through more than ten versions, each one tuned for how it feels.", zh: "动效库迭代了 10 多版，每一版都只为手感。" }
           },
           {
-            value: "9,198", label: { en: "organic plays on one early explainer video about knowledge bases", zh: "次自然播放——早期一条知识库科普视频" },
-            gist: { en: "Made to be watched", zh: "做的视频有人看" },
+            value: "9,198", label: { en: "organic plays on one early explainer video about knowledge bases", zh: "次自然播放，来自早期一条知识库科普视频" },
+            gist: { en: "Organic plays on one early explainer", zh: "早期一条科普视频的自然播放" },
             means: { en: "One early explainer about knowledge bases reached 9,198 plays with no paid promotion.", zh: "早期一条知识库科普视频，没有付费推广，自然播放 9,198 次。" }
           }
         ],
@@ -243,7 +199,7 @@
           { en: "Voice-over alignment", zh: "配音对齐" },
           { en: "16:9 · 1:1 · 9:16 from one source", zh: "一份源文件 → 16:9 · 1:1 · 9:16" }
         ],
-        stack: ["Remotion (React)", "Cloud speech timing"],
+        stack: ["Remotion", "React", { en: "Spring physics", zh: "弹簧物理" }, { en: "Cloud speech timing", zh: "云端语音对时" }],
         evidence: {
           level: "public",
           how: {
@@ -253,6 +209,8 @@
         },
         media: {
           video: "media/motion-reel.mp4",
+          // Same 18 seconds, 1280×720, every frame a keyframe: used only while scrubbing.
+          scrub: "arsenal/video/motion-reel-scrub.mp4",
           poster: "media/motion-reel-poster.jpg",
           // Normalised RMS of 152 equal windows from this reel's first audio channel.
           waveform: [29,9,0,0,1,100,6,1,0,42,21,9,28,37,34,61,30,16,0,0,4,32,0,0,0,32,6,0,0,37,11,0,0,43,45,19,9,4,2,0,0,0,0,2,1,50,100,69,14,9,7,78,51,55,60,51,63,48,65,50,49,15,0,36,25,31,0,1,1,28,54,31,7,4,4,3,2,2,1,1,1,1,1,1,72,68,40,11,27,4,1,0,0,0,0,0,1,2,18,81,98,26,24,8,6,5,4,3,2,2,2,1,1,25,43,49,31,3,0,0,0,0,0,0,0,0,33,39,50,27,1,0,0,0,0,0,1,38,43,53,59,15,6,55,41,13,10,8,6,5,3,2],
@@ -264,7 +222,7 @@
             height: 1080,
             chapters: [
               { f: 0, title: { en: "Kinetic type", zh: "动态字体" } },
-              { f: 360, title: { en: "Live render telemetry", zh: "实时渲染遥测" } },
+              { f: 360, title: { en: "Live telemetry", zh: "实时遥测" } },
               { f: 720, title: { en: "Parametric system", zh: "参数化系统" } },
               { f: 1005, title: { en: "End card", zh: "片尾" } }
             ]
@@ -272,82 +230,71 @@
         }
       },
       {
-        id: "campus-meal",
-        kind: "shipped",
-        title: { en: "Campus Meal Picker", zh: "校园减脂选餐" },
-        short: { en: "Shipped web app + honest retro", zh: "上线网页工具 + 诚实复盘" },
-        status: { en: "Live", zh: "在线" },
-        summary: {
-          en: "A lightweight web app I built for myself to choose canteen meals during a fat-loss phase.",
-          zh: "为减脂期的自己做的轻量网页工具，帮我在食堂快速选餐。"
+        id: "voice-edu-platform",
+        kind: "client",
+        proof: "grading",
+        nav: { en: "Practice platform", zh: "听评平台" },
+        title: { en: "Practice & Feedback Platform", zh: "课后听评平台" },
+        short: { en: "In production: brand site + Mini Program + grading console", zh: "已上线：官网 + 小程序 + 听评后台" },
+        status: { en: "Live in production", zh: "已正式上线" },
+        client: {
+          en: "An education studio",
+          zh: "一家教育机构"
         },
+        summary: {
+          en: "A teaching studio needed a way to review practice between lessons. It now runs in production: an official HTTPS brand site, a live WeChat Mini Program where students submit takes, and a console where teachers grade them. Every review is bound to one take.",
+          zh: "学生课后练习，老师怎么听到、怎么跟进？我为一家教育机构做了整套平台，现已正式上线：HTTPS 官网、学生提交练习的微信小程序，以及老师听评打分的后台。每条评语都绑定到当次练习。"
+        },
+        surfaces: [
+          { en: "Official HTTPS brand site", zh: "HTTPS 品牌官网" },
+          { en: "Live WeChat Mini Program", zh: "已上线的微信小程序" },
+          { en: "Teacher grading console", zh: "教师听评后台" }
+        ],
         facts: [
           {
-            value: "7", label: { en: "deploys in one week", zh: "次部署迭代，一周之内" },
-            gist: { en: "Fast iteration", zh: "改得快" },
-            means: { en: "Used it myself and kept fixing what got in the way: seven deploys in one week.", zh: "自己边用边改，哪里别扭改哪里：一周部署 7 次。" }
-          }
-        ],
-        stack: ["Web app", "Vercel"],
-        links: [
-          { label: { en: "Live app", zh: "在线体验" }, href: "https://my-campus-meal.vercel.app" }
-        ],
-        evidence: {
-          level: "public",
-          how: { en: "Live app — try it yourself.", zh: "在线可用——可以直接试。" }
-        },
-        retro: {
-          shipped: {
-            en: "Shipped and live, iterated through seven deploys in a single week.",
-            zh: "已上线，一周内部署迭代 7 次。"
+            value: "163/163", label: { en: "automated smoke tests passed", zh: "项自动化冒烟测试通过" },
+            gist: { en: "Automated smoke tests passed", zh: "自动化冒烟测试全部通过" },
+            means: { en: "All 163 automated smoke tests pass. They cover cases such as a new take waiting for review while the previous grade stays visible.", zh: "163 项自动化冒烟测试全部通过。其中一项检查：复练提交后，旧评级仍可查看，新练习单独等待听评。" }
           },
-          observed: {
-            en: "In real use, pulling out a browser and tapping filters right before a meal is one step too many. Retention came in below what I expected.",
-            zh: "实测发现：饭前掏出浏览器、再点筛选，交互摩擦偏高；留存不如预期。"
-          },
-          lesson: {
-            en: "A high-frequency tool has to be one step from intent to answer.",
-            zh: "高频工具必须一步直达。"
-          }
-        }
-      },
-      {
-        id: "dual-rag",
-        kind: "experiment",
-        title: { en: "Dual-Index Personal RAG", zh: "双库分离个人 RAG" },
-        short: { en: "AI writing with style and facts kept apart", zh: "文风与事实分库的 AI 写作" },
-        summary: {
-          en: "My own AI writing knowledge base, split into two physically separate indexes: one holds my writing style, built from my revision history; the other holds 531 passages of fact. Style and facts are retrieved separately, so neither contaminates the other.",
-          zh: "我给自己搭的 AI 写作知识库，拆成两个物理隔离的库：一个存写作风格（来自我的改稿记录），一个存 531 段事实资料。写作时文风和事实分开检索，互不污染。"
-        },
-        facts: [
           {
-            value: "531", label: { en: "passages of fact, in their own index", zh: "段事实资料，单独成库" },
-            gist: { en: "Facts kept apart", zh: "事实单独存放" },
-            means: { en: "531 passages of fact live in their own index, apart from writing style, so neither contaminates the other.", zh: "531 段事实资料单独建库，与文风库物理隔离，两者互不污染。" }
+            value: "<50MB", label: { en: "resident memory in production", zh: "生产环境常驻内存" },
+            gist: { en: "Resident memory, whole back end", zh: "整个后端的常驻内存" },
+            means: { en: "The whole back end stays under 50 MB of resident memory, so a low-cost cloud host is enough.", zh: "整个后端常驻内存不到 50MB，一台低配云主机就够用。" }
           },
-          { value: "2", label: { en: "physically separate indexes", zh: "个物理隔离的索引" } }
+          {
+            value: "3", label: { en: "live surfaces: brand site · Mini Program · teacher console", zh: "个已上线的端：官网 · 小程序 · 教师后台" },
+            gist: { en: "Live surfaces, one builder", zh: "个端同时在线，一人开发" },
+            means: { en: "I built the brand site, the WeChat Mini Program and the teacher console.", zh: "品牌官网、微信小程序、教师后台，三个端由我负责开发。" }
+          }
         ],
-        indexes: [
-          { id: "style", name: { en: "Style index", zh: "风格库" }, holds: { en: "my revision history — how I write", zh: "改稿记录——我怎么写" } },
-          { id: "fact", name: { en: "Fact index", zh: "事实库" }, holds: { en: "531 passages — what is true", zh: "531 段——什么是真的" } }
-        ],
-        stack: ["Qdrant", "bge-m3"],
+        stack: ["Node.js", "SQLite WAL", { en: "WeChat Mini Program", zh: "微信小程序" }, { en: "HTTPS static site", zh: "HTTPS 静态站" }],
         evidence: {
-          level: "private",
-          how: { en: "Personal system: architecture described, data not shown.", zh: "个人系统：只描述架构，不展示数据。" }
+          level: "partial",
+          how: {
+            en: "In production with the studio’s own students and teachers. The sandbox here applies the same version-binding rule to sample data.",
+            zh: "平台由机构的学员和老师实际使用。这里的沙盒用示例数据演示同一条版本绑定规则。"
+          }
         }
       },
       {
         id: "voice-lab",
         kind: "experiment",
+        proof: "cadence",
+        nav: { en: "Voice timing", zh: "语音节奏" },
         title: { en: "Mandarin Prosody × Synthetic Voice", zh: "普通话韵律 × 合成语音" },
-        short: { en: "Directing AI voices: pace, stress, pause", zh: "导演 AI 配音：节奏、重音、停顿" },
+        short: { en: "Directing cloud TTS in milliseconds", zh: "以毫秒为单位导演云端 TTS" },
         summary: {
-          en: "Directing synthetic speech with a trained ear: local voice cloning with GPT-SoVITS, plus prosody control on cloud TTS — pacing, stress and pause placement, judged line by line.",
-          zh: "用专业听感导演合成语音：本地 GPT-SoVITS 声音克隆，以及云端 TTS 的韵律控制——节奏、重音与停顿位置，逐句把关。"
+          en: "I direct cloud TTS the way an editor cuts film: where the pause goes, how long it holds, which word takes the stress. Every value is set in milliseconds, then judged line by line with a broadcast-trained ear.",
+          zh: "我像剪片子一样导演云端 TTS：停顿放在哪、停多久、重音落在哪个词。每个数值都精确到毫秒，再用播音主持训练出来的耳朵逐句把关。"
         },
-        stack: ["GPT-SoVITS", "Cloud TTS"],
+        facts: [
+          {
+            value: "240ms", label: { en: "the directed pause in the example line", zh: "示例台词里的那一次停顿" },
+            gist: { en: "One directed pause, one clear stress", zh: "一次停顿，让重音立住" },
+            means: { en: "In the example line, 240 ms of silence after 代码 gives the second half somewhere to land.", zh: "示例台词在“代码”后停 240 毫秒，后半句才有落点。" }
+          }
+        ],
+        stack: [{ en: "Cloud TTS", zh: "云端 TTS" }, { en: "SSML prosody", zh: "SSML 韵律" }, { en: "Millisecond timing", zh: "毫秒级节奏" }],
         evidence: {
           level: "private",
           how: { en: "Method shown as a direction sheet; recordings are not published.", zh: "以导演单展示方法；录音暂不公开。" }
@@ -358,15 +305,15 @@
           aLabel: { en: "A · Reference read (human)", zh: "A · 真人参考朗读" },
           bLabel: { en: "B · Synthesized take", zh: "B · 合成版本" }
         },
-        // Shown while media.a / media.b are empty: an example of how one line is directed
-        // before synthesis. Illustrative timing for one line, not a measurement.
+        // An example of how one line is directed before synthesis.
+        // Illustrative timing for one line, not a measurement.
         spec: {
           label: { en: "Direction sheet · example line", zh: "导演单 · 示例台词" },
           note: {
-            en: "How I direct one Mandarin line before synthesis: stress, pause length and pitch movement, in milliseconds. Play it to hear the timing as tones.",
-            zh: "合成之前，我如何导演一句普通话台词：重音、停顿时长与音高走向，精确到毫秒。点播放，用音调听这句话的节奏。"
+            en: "How I direct one Mandarin line before synthesis: stress, pause length and pitch movement, in milliseconds.",
+            zh: "合成之前，我如何导演一句普通话台词：重音、停顿时长与音高走向，精确到毫秒。"
           },
-          gloss: { en: "“One set of code, rendered for every screen.”", zh: "（一套代码，渲染到每一块屏幕。）" },
+          gloss: { en: "“One set of code, rendered for every screen.”", zh: "一套代码，渲染到每一块屏幕。" },
           // w: syllable group · d: duration ms · gap: pause after (ms) · s: stressed · p: pitch [start, end] 0–1
           beats: [
             { w: "一套", d: 340, gap: 0, s: false, p: [0.55, 0.62] },
@@ -380,16 +327,113 @@
       {
         id: "resilient-ops",
         kind: "experiment",
-        title: { en: "Roaming AI Workspace & Cost Breaker", zh: "AI 工作区漫游与账单熔断" },
-        short: { en: "Encrypted workspace sync + cloud-bill breaker", zh: "加密同步的 AI 工作区 + 云账单熔断" },
+        proof: "guardrail",
+        nav: { en: "Guardrails", zh: "护栏与熔断" },
+        title: { en: "Agent Guardrails, Roaming Workspace & Cost Breaker", zh: "智能体护栏、工作区漫游与账单熔断" },
+        short: { en: "Policy hooks, encrypted roaming, cloud-bill cutoff", zh: "策略护栏 + 加密漫游 + 云账单熔断" },
+        status: { en: "Personal infrastructure", zh: "个人基础设施" },
         summary: {
-          en: "A restic-based kit, AES-256 encrypted, that lets my AI development environment roam between computers — plus an automatic circuit breaker for cloud bills, drilled rather than just configured.",
-          zh: "基于 restic（AES-256 加密）的跨电脑 AI 开发环境漫游套件，以及云账单自动熔断——不止配置好，还实际演练过。"
+          en: "Three safety layers around my AI agents. Deterministic pre-tool and stop policies judge every command before it runs. restic roams the workspace between computers under AES-256 encryption. A billing cutoff stops runaway cloud spend, and I drill it instead of trusting the config.",
+          zh: "给 AI 智能体加的三层保险。工具执行前与任务收尾时，由确定性策略逐条审查命令；restic 以 AES-256 加密，让工作区在几台电脑间漫游；云账单超限自动熔断，并且实际演练过，不只是配置好。"
         },
-        stack: ["restic", "AES-256"],
+        facts: [
+          {
+            value: "34/34", label: { en: "policy guardrail self-tests passed", zh: "项策略护栏自测通过" },
+            gist: { en: "Policy guardrail self-tests passed", zh: "策略护栏自测全部通过" },
+            means: { en: "34 deterministic self-tests cover the pre-tool and stop policies: same input, same verdict, every run.", zh: "34 项确定性自测覆盖工具执行前与收尾两类策略：同样的输入，每次都得到同样的判定。" }
+          },
+          {
+            value: "AES-256", label: { en: "restic-encrypted workspace snapshots", zh: "restic 加密的工作区快照" },
+            gist: { en: "Encrypted workspace roaming", zh: "工作区加密漫游" },
+            means: { en: "The development workspace moves between computers as encrypted restic snapshots.", zh: "开发环境以加密的 restic 快照在几台电脑之间迁移。" }
+          }
+        ],
+        stack: [{ en: "Pre-tool and stop hooks", zh: "执行前与收尾钩子" }, "restic", "AES-256", { en: "Billing cutoff", zh: "账单熔断" }],
         evidence: {
           level: "private",
-          how: { en: "Personal infrastructure: described, not shown.", zh: "个人基础设施：只描述，不展示。" }
+          how: { en: "Personal infrastructure. The bench here runs a sample policy set live in your browser.", zh: "个人基础设施。这里的试验台会在你的浏览器里实时运行一组示例策略。" }
+        }
+      },
+      {
+        id: "dual-rag",
+        kind: "experiment",
+        proof: "retrieval",
+        nav: { en: "Dual-index RAG", zh: "双库检索" },
+        title: { en: "Dual-Index Personal RAG", zh: "双库分离个人 RAG" },
+        short: { en: "AI writing with style and facts kept apart", zh: "文风与事实分库的 AI 写作" },
+        status: { en: "Personal writing tool", zh: "个人写作工具" },
+        summary: {
+          en: "My AI writing knowledge base is split into two physically separate indexes. One holds how I phrase things, built from my revision history. The other holds 531 passages of fact. Each is queried on its own, so an old turn of phrase can’t pass itself off as evidence.",
+          zh: "我给自己搭的 AI 写作知识库，拆成两个物理隔离的索引：一个存我的措辞习惯，来自改稿记录；另一个存 531 段事实资料。两边分开检索，旧稿里的句子就没法冒充事实依据。"
+        },
+        facts: [
+          {
+            value: "531", label: { en: "passages of fact, in their own index", zh: "段事实资料，单独成库" },
+            gist: { en: "Factual passages, in their own index", zh: "段事实资料，单独成库" },
+            means: { en: "531 passages of fact live in their own index, apart from writing style, so neither contaminates the other.", zh: "531 段事实资料单独建库，与文风库物理隔离，两者互不污染。" }
+          },
+          {
+            value: "2", label: { en: "physically separate indexes", zh: "个物理隔离的索引" },
+            gist: { en: "Indexes, physically separate", zh: "个索引，物理隔离" },
+            means: { en: "Style and facts sit in two separate Qdrant indexes and are never searched in one query.", zh: "文风与事实存在两个独立的 Qdrant 索引里，不会混在一次检索中。" }
+          }
+        ],
+        indexes: [
+          { id: "style", name: { en: "Style index", zh: "风格库" }, holds: { en: "my revision history: how I write", zh: "改稿记录：我怎么写" } },
+          { id: "fact", name: { en: "Fact index", zh: "事实库" }, holds: { en: "531 passages: what is true", zh: "531 段资料：什么是真的" } }
+        ],
+        stack: ["Qdrant", "bge-m3", { en: "Split retrieval", zh: "分库检索" }],
+        evidence: {
+          level: "private",
+          how: { en: "The private indexes stay offline. The inspector here searches public sample notes in your browser.", zh: "私人索引不上线。这里的检视器在你的浏览器里检索公开的示例笔记。" }
+        }
+      },
+      {
+        id: "campus-meal",
+        kind: "shipped",
+        proof: "postmortem",
+        nav: { en: "Meal picker", zh: "选餐工具" },
+        title: { en: "Campus Meal Picker", zh: "校园减脂选餐" },
+        short: { en: "Shipped web app + honest retro", zh: "上线网页工具 + 诚实复盘" },
+        status: { en: "Live", zh: "在线" },
+        summary: {
+          en: "A lightweight web app I built for myself to choose canteen meals during a fat-loss phase. I deployed it seven times in one week, then took it to the counter and found where the real friction was.",
+          zh: "减脂期给自己做的轻量网页工具，帮我在食堂快速选餐。一周里部署了七次，拿到窗口前一试，才发现真正费劲的是打开它。"
+        },
+        facts: [
+          {
+            value: "7", label: { en: "deploys in one week", zh: "次部署迭代，一周之内" },
+            gist: { en: "Deploys in one week", zh: "次部署，一周之内" },
+            means: { en: "Used it myself and kept fixing what got in the way: seven deploys in one week.", zh: "自己边用边改，哪里别扭改哪里：一周部署 7 次。" }
+          }
+        ],
+        stack: [{ en: "Web app", zh: "网页应用" }, "Vercel"],
+        links: [
+          { label: { en: "Open the live app", zh: "打开在线应用" }, href: "https://my-campus-meal.vercel.app" }
+        ],
+        evidence: {
+          level: "public",
+          how: { en: "Live app: try it yourself.", zh: "在线可用，可以直接试。" }
+        },
+        // Seven deploys, then the field test. Add `note: { en, zh }` to a deploy to describe that release.
+        deploys: [{ n: 1 }, { n: 2 }, { n: 3 }, { n: 4 }, { n: 5 }, { n: 6 }, { n: 7 }],
+        retro: {
+          shipped: {
+            en: "Shipped and live, iterated through seven deploys in a single week.",
+            zh: "已上线，一周内部署迭代 7 次。"
+          },
+          observed: {
+            en: "In real use, pulling out a browser and tapping filters right before a meal is one step too many. Retention came in below what I expected.",
+            zh: "实测发现：饭前掏出浏览器、再点筛选，交互摩擦偏高；留存不如预期。"
+          },
+          lesson: {
+            en: "A high-frequency tool has to be one step from intent to answer.",
+            zh: "高频工具必须一步直达。"
+          },
+          next: {
+            en: "If I build the next version, the first screen opens with a recommendation.",
+            zh: "如果再做一版，打开的第一屏就是推荐。"
+          }
         }
       }
     ],
@@ -502,39 +546,19 @@
     }
     return { items: items, total: t };
   };
-  // Voice the beats as soft tones (pitch follows each beat's contour, stress is louder).
-  // Starts only from a user gesture. onFrame(ms, plan) runs every animation frame.
-  SN.playBeats = function (beats, onFrame, onEnd) {
-    var plan = SN.beatPlan(beats), AC = window.AudioContext || window.webkitAudioContext;
-    var ctx = null, raf = 0, done = false, t0 = 0, start = performance.now() + 60;
-    try { ctx = AC ? new AC() : null; } catch (e) { ctx = null; }
-    if (ctx) {
-      t0 = ctx.currentTime + 0.06;
-      var hz = function (p) { return 140 * Math.pow(2, p * 1.5); };
-      plan.items.forEach(function (it) {
-        var o = ctx.createOscillator(), g = ctx.createGain();
-        var s = t0 + it.t0 / 1000, e = t0 + it.t1 / 1000, peak = it.b.s ? 0.2 : 0.1;
-        o.type = "triangle";
-        o.frequency.setValueAtTime(hz(it.b.p[0]), s);
-        o.frequency.linearRampToValueAtTime(hz(it.b.p[1]), e);
-        g.gain.setValueAtTime(0.0001, s);
-        g.gain.exponentialRampToValueAtTime(peak, s + 0.03);
-        g.gain.setValueAtTime(peak, Math.max(s + 0.04, e - 0.07));
-        g.gain.exponentialRampToValueAtTime(0.0001, e);
-        o.connect(g); g.connect(ctx.destination);
-        o.start(s); o.stop(e + 0.03);
-      });
-    }
-    function now() { return ctx ? (ctx.currentTime - t0) * 1000 : performance.now() - start; }
+  // Run the beats as a silent millisecond clock. onFrame(ms, plan) runs every animation frame
+  // and onBeat(item) once per syllable group, so the caller can attach recorded foley.
+  SN.playBeats = function (beats, onFrame, onEnd, onBeat) {
+    var plan = SN.beatPlan(beats), raf = 0, done = false, next = 0, start = performance.now() + 60;
     function finish() {
       if (done) return;
       done = true; cancelAnimationFrame(raf);
-      if (ctx && ctx.close) setTimeout(function () { try { ctx.close(); } catch (e) { /* ignore */ } }, 250);
       if (onEnd) onEnd();
     }
     (function step() {
       if (done) return;
-      var ms = Math.max(0, now());
+      var ms = Math.max(0, performance.now() - start);
+      while (next < plan.items.length && plan.items[next].t0 <= ms) { if (onBeat) onBeat(plan.items[next]); next++; }
       if (onFrame) onFrame(Math.min(ms, plan.total), plan);
       if (ms < plan.total) raf = requestAnimationFrame(step); else finish();
     })();
