@@ -34,7 +34,7 @@
   function off() { dark = true; $$(".win__v").forEach(function (v) { v.classList.add("is-off"); var i = $(".win__still", v); if (i && !i.src) i.src = SN.resolve(i.dataset.src); }); tell(); }
   function on() { dark = false; $$(".win__v").forEach(function (v) { v.classList.remove("is-off"); }); tell(); }
   function tell() { cards.forEach(function (c) { c.say(); c.read(); }); }
-  function onState(s) { if (s === state && s !== "ready") return; state = s; if (host) host.state(s); clearInterval(readTimer); if (s === "draw") readTimer = setInterval(function () { if (host) host.read(); }, 400); if (s === "rest" && ctx.onRest) ctx.onRest(); }
+  function onState(s) { if (s === state && s !== "ready") return; var first = state === "boot"; state = s; if (first) tell(); if (host) host.state(s); clearInterval(readTimer); if (s === "draw") readTimer = setInterval(function () { if (host) host.read(); }, 400); if (s === "rest" && ctx.onRest) ctx.onRest(); }
 
   /* ---------------------------------------------------------------- one card */
   function card(c, project) {
