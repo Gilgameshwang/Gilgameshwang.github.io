@@ -1,18 +1,47 @@
-# Sun Ning (孙柠) — AI Builder
+# Sun Ning (孙柠)
 
-> A personal collection of AI tools, client work and experiments. Project descriptions and evidence are provided by Sun Ning.
+> AI-native full-stack · 60fps visual engineering. I build apps with AI and make launch videos with code.
 
 - [Résumé](https://sunning.dev/resume.html?lang=en)
 - [中文履历](https://sunning.dev/resume.html?lang=zh)
-- [18-second motion reel](https://sunning.dev/media/motion-reel.mp4)
+- [18-second motion reel, 1080p60](https://sunning.dev/media/motion-reel.mp4)
 - [GitHub](https://github.com/Gilgameshwang)
 - [LinkedIn](https://www.linkedin.com/in/ning-sun-b05a90454)
 
-## Selected projects
+## Projects
 
-- [Dual-Index RAG / 双库检索系统](https://sunning.dev/#work/dual-rag) — I split my writing archive into two Qdrant indexes. One retrieves phrasing from edits I’ve made. The other searches 531 reference passages with BGE-M3. That lets me change the voice of a draft while keeping its sources in view. The interactive example uses public project notes and local keyword matching. My private indexes and source texts stay offline. 我用 Qdrant 建了两个独立索引。一个从改稿记录里找措辞和句式，另一个用 BGE-M3 检索 531 段参考资料。改语气时，我可以单独核对内容依据。 这里用公开项目笔记做本地关键词匹配，演示两路检索的分工。私人索引和原文未接入此页。
-- [Motion Engine / 代码化视频引擎](https://sunning.dev/#work/motion-engine) — I wrote reusable titles, transitions and camera moves in React and Remotion. My speech pipeline supplies phrase and pause timings for the edit. The same composition can render for three screens. This 18-second video is an actual 1920 × 1080 render at 60 fps. The three-format title editor is a browser preview. 我把标题、转场、运镜写成可复用的 React 和 Remotion 组件，再把语音合成给出的分句与停顿时长对到时间轴上。三种画幅共用同一份内容。 下方是引擎实际渲染的 18 秒成片，1920 × 1080，60 fps。三画幅标题编辑器提供浏览器内预览。
-- [Practice Studio / 课后听评平台](https://sunning.dev/#work/voice-edu-platform) — I worked with a teaching studio to map the handoff between students and teachers. I directed AI coding agents across a Mini Program, a teacher console and a website. I tied each review to a specific take so a new upload can’t hide the previous grade. 149 of 149 checks passed in the December 2026 local workflow simulation. The example below uses sample data. A teacher chooses the grade. 我为一家教育机构梳理学生与老师之间的听评流程，借助 AI 编程工具开发了微信小程序、教师后台和官网。我把每条评语绑定到当次录音，让学生在等待复评时依然能查看上次的评级。 2026 年 12 月的本地流程模拟通过了全部 149 项检查。下方使用示例数据，由老师选定评级。
-- [Roaming Workspace / AI 工作区漫游](https://sunning.dev/#work/resilient-ops) — I used restic to encrypt and move the state of my development workspace. For cloud spending I built a separate automatic cutoff and ran a drill to check that it triggered. Personal infrastructure. The drill checked the cutoff mechanism. I have no measured cost savings to report. 我用 restic 加密、迁移开发环境，另做了云支出自动熔断，并通过演练验证触发流程。 这套设施用于个人开发。演练验证了熔断机制，尚未统计节省金额。
-- [Campus Meal Picker / 校园选餐工具](https://sunning.dev/#work/campus-meal) — I built a lightweight web app and deployed seven iterations in a week. Using it at the counter revealed the bigger problem. By the time I opened a browser and chose the filters I could have picked lunch myself. Retention fell short of my expectations. If I build the next version, the first screen will open with a recommendation. 我给自己做了个轻量选餐工具，一周里部署了七次。到窗口前一试才发现，等打开网页、选完筛选条件，我自己都能想好吃什么了。 留存低于我的预期。如果再做一版，我会把推荐放在打开应用的第一屏。
-- [Speech Timing Lab / 合成语音节奏实验](https://sunning.dev/#work/voice-lab) — I tested local synthesis with GPT-SoVITS and timing controls on cloud TTS. For each phrase I marked duration, pause, pitch and emphasis so I could vary one choice at a time. Adjust the pause after 代码 and play the five tones. This timing sketch uses synthesized notes. The voice recordings are private. 我试过本地 GPT-SoVITS 和云端 TTS，给每组词标注时长、停顿、音高与重音，再逐项调整听感。 调节“代码”后的停顿，听五个音调的变化。这里播放合成音调示意，原始录音未公开。
+### [Programmatic Motion & Voice-Sync Engine / 60fps 代码化音视频引擎](https://sunning.dev/#work/motion-engine)
+
+A parametric motion component library built on Remotion: motion blur, spring-timed rhythm and a kit of standard camera moves. A cloud speech pipeline aligns voiceover phrasing to the timeline at millisecond resolution. One source renders to 16:9, 1:1 and 9:16, and the engine powers my own AI and tech videos. (60fps render target for every component; 10+ versions of the motion library; 9,198 organic plays on one early explainer.)
+
+基于 Remotion 的参数化动效组件库，包含动态模糊、弹簧节奏和多套镜头标准件，外加一条云端语音管线，把配音的断句与停顿以毫秒级精度对齐到时间轴。同一份源文件可渲染为 16:9、1:1 与 9:16，我自己的 AI 科技视频也由它驱动。（60fps 所有组件的渲染帧率；10+ 版动效库迭代；9,198 次自然播放，来自早期一条科普视频）
+
+### [Practice & Feedback Platform / 课后听评平台](https://sunning.dev/#work/voice-edu-platform)
+
+A teaching studio needed to hear practice between lessons. I built three surfaces that share one record: the studio’s brand site, a WeChat Mini Program where students submit takes, and a grading console for teachers. All three are live in production over HTTPS. Each grade is bound to one take, so a new submission never hides the feedback on the last one. (163/163 automated smoke tests passing; <50 MB resident memory in production; 3 surfaces live: brand site, Mini Program, console.)
+
+一家教育机构想在两节课之间听到学生的练习。我做了共用一份记录的三个端：品牌官网、学生提交练习的微信小程序、老师打分的听评后台，三端都已通过 HTTPS 上线运行。每条评级绑定到某一次练习，新的提交不会盖住上一次的反馈。（163/163 项自动化冒烟测试全部通过；<50 MB 生产环境常驻内存；3 个端已上线：官网、小程序、后台）
+
+### [Mandarin Prosody for Synthetic Voice / 普通话韵律 × 合成语音](https://sunning.dev/#work/voice-lab)
+
+Directing cloud text-to-speech with a markup sheet instead of hoping for a good take. Each phrase gets a duration and a pause in milliseconds, a pitch shift and a stress mark, so one choice changes at a time and the difference can be heard.
+
+用标注单来导演云端语音合成，而不是反复生成碰运气。每个词组都写明以毫秒计的时长和停顿，再加上音高偏移与重音。每次只改一个选择，差别就听得出来。
+
+### [Agent Guardrails & Roaming Workspace / 智能体护栏与工作区漫游](https://sunning.dev/#work/resilient-ops)
+
+Three safeguards around an AI development workspace. A deterministic policy gate checks every agent command against fixed rules, with 34 of 34 checks passing. A circuit breaker cuts cloud spending off at a cap, and I drilled it to confirm it trips. The workspace itself roams between computers through restic, encrypted with AES-256. (34/34 agent policy checks passing; AES-256 encryption on every workspace snapshot.)
+
+围绕 AI 开发工作区的三道保障。确定性的策略门禁用固定规则检查智能体的每条命令，34 项检查全部通过；云支出达到上限会自动熔断，并实际演练确认过；工作区通过 restic 以 AES-256 加密后，在不同电脑之间漫游。（34/34 项智能体策略检查全部通过；AES-256 每一份工作区快照都加密）
+
+### [Dual-Index Personal RAG / 双库分离个人 RAG](https://sunning.dev/#work/dual-rag)
+
+My own AI writing knowledge base, split into two physically separate indexes. One holds my writing style, built from revision history. The other holds 531 passages of fact, embedded with BGE-M3. They are searched separately, so an old draft can lend its phrasing without its outdated facts. (531 passages of fact in their own index; 2 physically separate indexes.)
+
+我给自己搭的 AI 写作知识库，拆成两个物理隔离的库：一个存写作风格，来自改稿记录；一个存 531 段事实资料，用 BGE-M3 向量化。两边分开检索，旧稿可以借出句式，但不会带进过时的事实。（531 段事实资料，单独成库；2 个物理隔离的索引）
+
+### [Campus Meal Picker / 校园减脂选餐](https://sunning.dev/#work/campus-meal)
+
+A lightweight web app I built to choose canteen meals during a fat-loss phase. It shipped, went through seven deploys in one week, and taught me that a tool used at a counter has to answer in one step. (7 deploys in one week.)
+
+为减脂期的自己做的轻量网页工具，帮我在食堂快速选餐。上线后一周部署七次，也让我明白：站在窗口前用的工具，必须一步给出答案。（7 次部署，一周之内）

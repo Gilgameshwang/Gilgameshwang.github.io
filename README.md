@@ -1,49 +1,70 @@
 # sunning.dev
 
-Sun Ning’s bilingual AI portfolio. Open `index.html` directly or serve this directory locally. The homepage, case studies and résumé work without a database, API key, package installation or external fonts.
-
-## Main pages
-
-- `index.html` loads the AI portfolio and projects. Drag the layer stack, click a plate to open a case, or press Ctrl/Cmd + K to search.
-- `resume.html?lang=en` and `resume.html?lang=zh` are one-page résumés with print styles and a copyable bio.
-- `?lang=en&focus=motion-engine,dual-rag,voice-edu-platform` moves up to three cases to the front. Their order controls the illustration, introduction and project sequence. Unknown and duplicate IDs are ignored.
-- `?lang=zh#work/dual-rag` opens the retrieval case directly. The demo uses sample text and local keyword matching. Private indexes stay offline.
-- `practice-demo.html` is an isolated, silent, sample workflow. It never accesses the microphone.
-- `gallery.html` preserves the nine-room presentation. Historic `#room-0` through `#room-8` links still work.
-- The homepage hero plays the real 18-second 60 fps render (`media/motion-reel.mp4`, muted, paused off-screen and under reduced motion). `stack.js` (the projected layer stack) is kept but no longer loaded. `covers.js` generates the six covers. They respond to display size and require no WebGL driver.
-
-## Adding a case
-
-Copy a row in `data/portfolio.js`. Give it a stable lowercase, hyphenated ID, an existing group (`ai`, `product`, `lab`) and English/Chinese pairs for title, category, role, pitch, built and evidence. Use the actual scope and outcome. Supply a local `cover` path (around 960 × 658), `stack` array and optional HTTPS `url`. Omit `demo` for a standard case. `draft: true` hides an entry from the visible list, but all deployed code is public. Keep private drafts outside the repository.
-
-After changes run
+Sun Ning’s portfolio: a corridor of rooms you move through with the wheel, a finger, the keyboard or the focus ring. Each project hangs in its own room with a bench you can use. Static files, no build step, no requests to other hosts.
 
 ```sh
-node scripts/portfolio.mjs
-node scripts/portfolio.mjs --check
+python3 -m http.server 8000 --bind 127.0.0.1   # then open http://localhost:8000/
 ```
 
-This refreshes the readable HTML fallback, Schema.org profile and `llms.txt` from the same public entries. The check validates required translations, assets, IDs and résumé links. The résumé is a deliberate four-case selection and can be edited separately. The main sharing card is `media/builder.png`. Review page previews before publishing.
+Serve the folder over HTTP. Opened as a plain file, the page still works, but the browser blocks the WebGL module and a simpler corridor is drawn instead.
 
-## Spatial gallery
+## Pages
 
-- **Hand-projected Z-axis spatial gallery (`app.js`, `style.css`)**: Zero runtime dependencies, zero 3D libraries, zero build step. Every placard and stage is projected per frame (`scale = focal / distance`, atmospheric fog, focal-plane reading plateaus, velocity-driven dust streaks), gracefully adapting into a pocket spatial mode below `1024px` and honoring `prefers-reduced-motion` / flat reading mode.
-- **Live multi-aspect preview & verification lens**: Interactive `16:9 / 1:1 / 9:16` parametric launch-frame sketch powered by analytical spring curves (`CSS linear()`), paired with an inspection lens that maps every headline metric to its engineering significance and proof.
-- **Gallery data** — `data/profile.js` contains shared contact details, the gallery catalog, figures, media, and language controls.
-- **Privacy & performance first**: 100% static, self-hosted `woff2` typefaces (`Instrument Sans` & `IBM Plex Mono`, SIL OFL), real `1920×1080 @ 60fps` Remotion showreel (`media/motion-reel.mp4`), zero trackers, zero third-party network requests.
+| Address | What it is |
+|---|---|
+| `/` | The corridor. `?lang=zh` or `?lang=en` sets the language. |
+| `/#room-3` | Opens at a room. Numbers follow the order below. |
+| `/#work/dual-rag` | Opens a project’s details. Use these for links that must last, because room numbers move when a project is added. |
+| `/gallery.html` | Redirects to `/` and keeps the query and hash. |
+| `/resume.html` | One A4 page in either language, with print styles. |
+| `/?perf` | Adds a small readout of frame pacing, GPU time and draw calls on the current machine. |
 
-## Local Preview
+Rooms: 00 entry, 01–06 projects in the order of `SN.projects`, then the numbers, work with me, and contact.
+
+## Files
+
+| File | Job |
+|---|---|
+| `data/profile.js` | All facts and copy, in both languages. The only file to edit for content. |
+| `data/samples.js` | Sample data for the benches: waveforms, policy rules and cases, retrieval passages. |
+| `app.js` | Rooms, camera, header, gauge, focus ring, drawer, reading view, language. |
+| `field.js` | The WebGL2 corridor (Three.js from `arsenal/vendor/three`). |
+| `benches.js` | The six benches. |
+| `loupe.js` | The two lenses: over the reel, and over the numbers. |
+| `style.css` | Everything visual on the page. |
+| `perf.js` | The `?perf` readout. Not loaded otherwise. |
+| `scripts/portfolio.mjs` | Checks the data and writes the HTML fallback, JSON-LD and `llms.txt`. |
+| `scripts/subset-cjk.py` | Rebuilds the small Chinese font from the characters the site uses. |
+
+## Adding a project
+
+1. Copy an object in `SN.projects` in `data/profile.js` and give it a new lowercase `id`. Only `id`, `title` and `summary` are required. The comment at the top of the file lists the rest.
+2. Its room, gauge stop, portal, reading section, drawer and index row are generated in array order. Without a `bench` it gets a proof sheet built from its facts, features and media.
+3. Refresh the generated files:
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1
-# open http://localhost:8000/
+node scripts/portfolio.mjs           # writes index.html sections and llms.txt
+node scripts/portfolio.mjs --check   # verifies only
 ```
 
-## Portfolio links and controls
+4. If the copy uses new Chinese characters, rebuild the font. Until then those characters use the visitor’s system font. The script’s header explains how to get the two source files.
 
-- `?lang=zh#room-2` opens the motion studio. Type up to 32 characters and press Enter to replay all three formats.
-- `?lang=en#work/motion-engine` opens a case study. Keep the six project IDs stable. The drawer copies public URLs using the canonical domain in `index.html`.
-- Focus the reel waveform and use ← or → to step one frame, Shift + arrow to step one second, or Space to play or pause. Reduced-motion and data-saving preferences disable autoplay.
-- Contact drafts live in memory for the current page only. Visitors can copy the draft and contact Sun Ning via email, WeChat or LinkedIn. If clipboard access is blocked, the WeChat button offers a selectable ID in place.
-- The example project’s 149 checks refer to a December 2026 local workflow simulation. The counter replays that snapshot.
-- Keep the waveform samples and chapter frame numbers in `data/profile.js` in sync with the reel. Refresh `media/social-preview.png` (1200 × 630) when changing the spatial gallery.
+The résumé is a separate, deliberate selection. Edit `resume.html` by hand.
+
+## How the corridor stays smooth
+
+- Cards and WebGL share one projection. While the camera moves, a card changes only `transform` and `opacity`. No blur, filter or `z-index` is written per frame. At rest the transform is removed, so text sits on whole pixels.
+- The wheel feeds a critically damped camera. It settles on a room only after 480 ms without wheel input and once it has almost stopped.
+- Depth of field is drawn in WebGL. Rooms further than the next one appear as soft plates in the shader.
+- The frame loop stops when the camera, the pointer and the benches are at rest.
+- Without WebGL2 a 2D canvas draws a simpler corridor. Reduced motion opens the reading view first.
+
+## Ground rules
+
+- Client work stays anonymous: no company or personal names, domains or addresses, including in links.
+- Sounds are recorded foley from `arsenal/sfx/`, off until the visitor turns them on. Nothing is synthesized.
+- Fonts are self-hosted under the SIL Open Font License. Licences sit next to the files.
+- `media/motion-reel.mp4` is the 1080p60 master. `arsenal/video/motion-reel-scrub.mp4` is an all-intra 720p proxy at 30 fps, used only while the scrubber is being dragged.
+- Refresh `media/social-preview.png` (1200 × 630) when the entry room changes.
+
+`portfolio.js`, `portfolio.css`, `covers.js`, `stack.js`, `practice-demo.html`, `data/portfolio.js` and `media/builder.png` belong to the earlier homepage. Nothing links to them now.

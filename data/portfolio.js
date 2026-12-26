@@ -30,8 +30,8 @@ window.PORTFOLIO = [
     role:['Paid client · Product & full-stack development','付费客户 · 产品设计与全栈开发'],
     pitch:['When a student submits a second recording, what happens to the feedback on their first?', '如果学生再交一次录音，上次的评语还能找到吗？'],
     built:['I worked with a teaching studio to map the handoff between students and teachers. I directed AI coding agents across a Mini Program, a teacher console and a website. I tied each review to a specific take so a new upload can’t hide the previous grade.', '我为一家教育机构梳理学生与老师之间的听评流程，借助 AI 编程工具开发了微信小程序、教师后台和官网。我把每条评语绑定到当次录音，让学生在等待复评时依然能查看上次的评级。'],
-    evidence:['149 of 149 checks passed in the December 2026 local workflow simulation. The example below uses sample data. A teacher chooses the grade.', '2026 年 12 月的本地流程模拟通过了全部 149 项检查。下方使用示例数据，由老师选定评级。'],
-    keywords:'AI assisted development Node.js SQLite client paid full stack real project 微信 教育 付费 商业 客户 网站 全栈 测试 149'
+    evidence:['Live in production over HTTPS. All 163 automated smoke tests pass. The example below uses sample data. A teacher chooses the grade.', '已通过 HTTPS 上线运行，163 项自动化冒烟测试全部通过。下方使用示例数据，由老师选定评级。'],
+    keywords:'AI assisted development Node.js SQLite client paid full stack real project 微信 教育 付费 商业 客户 网站 全栈 测试 163'
   },
   {
     id:'resilient-ops', group:'ai', art:'blocks',
@@ -59,8 +59,8 @@ window.PORTFOLIO = [
     category:['Speech synthesis · TTS','语音合成 · TTS'],
     role:['Personal experiment · Synthetic speech','个人实验 · 合成语音'],
     pitch:['Can 240 milliseconds change how a sentence lands?', '一句话里多停 240 毫秒，听起来会差多少？'],
-    built:['I tested local synthesis with GPT-SoVITS and timing controls on cloud TTS. For each phrase I marked duration, pause, pitch and emphasis so I could vary one choice at a time.', '我试过本地 GPT-SoVITS 和云端 TTS，给每组词标注时长、停顿、音高与重音，再逐项调整听感。'],
+    built:['I direct cloud TTS with timing controls. For each phrase I marked duration, pause, pitch and emphasis so I could vary one choice at a time.', '我用标注单导演云端 TTS，给每组词标注时长、停顿、音高与重音，再逐项调整听感。'],
     evidence:['Adjust the pause after 代码 and play the five tones. This timing sketch uses synthesized notes. The voice recordings are private.', '调节“代码”后的停顿，听五个音调的变化。这里播放合成音调示意，原始录音未公开。'],
-    keywords:'synthesis prosody TTS GPT SoVITS AI 语音 合成 实验'
+    keywords:'synthesis prosody TTS AI 语音 合成 实验'
   }
 ];

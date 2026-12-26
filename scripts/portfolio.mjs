@@ -19,44 +19,45 @@ function publish(name,str){
 const win={};
 win.self=win.top=win;
 const env={window:win,document:{currentScript:{src:base+'data/profile.js'}},URL};
-for(const file of ['data/profile.js','data/portfolio.js'])runInNewContext(read(file),env,{filename:file});
-const {SN,PORTFOLIO}=win;
-const list=PORTFOLIO.filter(p=>!p.draft),ids=new Set();
+for(const file of ['data/profile.js','data/samples.js'])runInNewContext(read(file),env,{filename:file});
+const {SN}=win;
+const list=SN.projects,ids=new Set(),figs=new Set();
 const target=id=>base+'#work/'+id;
 const html=v=>v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const both=(v,where)=>assert(v?.en?.trim()&&v?.zh?.trim(),'Needs EN + ZH: '+where);
 function local(file){
   const path=resolve(root,file);
   assert(path.startsWith(root+sep)&&existsSync(path),'Missing local asset '+file);
 }
+const benches=[...read('benches.js').matchAll(/^  B\.(\w+) = function/gm)].map(m=>m[1]);
+assert(list.length>0);
 for(const p of list){
   assert(/^[a-z0-9-]+$/.test(p.id)&&!ids.has(p.id),'Invalid or duplicate project id '+p.id);ids.add(p.id);
-  assert(['ai','product','lab'].includes(p.group),'Choose ai, product or lab for '+p.id);
-  for(const f of ['title','role','category','pitch','built','evidence']){
-    assert(p[f]?.length===2&&p[f].every(s=>typeof s==='string'&&s.trim()),p.id+' needs EN + ZH for '+f);
-  }
-  if(p.cover)local(p.cover);
-  if(p.url)assert.equal(new URL(p.url).protocol,'https:');
-  if(p.demo)assert(['retrieval','practice','reel','beats','app'].includes(p.demo),'Unknown demo for '+p.id);
+  for(const f of ['title','short','summary'])both(p[f],p.id+'.'+f);
+  if(p.bench)assert(benches.includes(p.bench),p.id+' asks for an unknown bench: '+p.bench);
+  if(p.room?.tone)assert(['mist','paper','ink'].includes(p.room.tone),p.id+' room tone must be mist, paper or ink');
+  for(const f of p.facts||[]){both(f.label,p.id+'.facts');if(f.fig){assert(!figs.has(f.fig),'Two facts use fig '+f.fig);figs.add(f.fig);both(f.means,p.id+'.facts.means');}}
+  for(const l of p.links||[])assert.equal(new URL(l.href).protocol,'https:');
 }
-assert(list.length>0);
-for(const p of SN.projects)assert(ids.has(p.id),'Keep legacy project link working for '+p.id);
 const reel=SN.project('motion-engine').media;
-for(const f of ['app.js','style.css','gallery.html','resume.html','portfolio.css','portfolio.js','practice-demo.html','covers.js','stack.js','assets/mark.svg',reel.video,reel.poster,'media/builder.png'])local(f);
-for(const match of read('resume.html').matchAll(/data-project="([^"]+)"/g))assert(ids.has(match[1]),'Broken résumé link '+match[1]);
-const person={'@type':'Person','@id':base+'#author',name:'Sun Ning',alternateName:'孙柠',url:base,sameAs:SN.links.map(l=>l.href)};
+for(const f of ['app.js','benches.js','field.js','loupe.js','style.css','gallery.html','resume.html','arsenal/vendor/three/build/three.module.js','arsenal/sfx/detent-click.mp3','arsenal/sfx/focus-lock.mp3','arsenal/sfx/paper-settle.mp3','arsenal/sfx/switch-tap.mp3',reel.video,reel.poster,reel.scrub.src,'media/social-preview.png'])local(f);
+for(const match of read('resume.html').matchAll(/#work\/([a-z0-9-]+)/g))assert(ids.has(match[1]),'Broken résumé link '+match[1]);
+const person={'@type':'Person','@id':base+'#author',name:'Sun Ning',alternateName:'孙柠',url:base,jobTitle:SN.person.role.en,sameAs:SN.links.map(l=>l.href)};
 const schema={'@context':'https://schema.org','@type':'ProfilePage',url:base,mainEntity:person,
-  hasPart:list.map(p=>({'@type':'CreativeWork',name:p.title[0],alternateName:p.title[1],url:target(p.id),creator:{'@id':person['@id']},description:p.built[0],inLanguage:['en','zh-Hans']}))};
+  hasPart:list.map(p=>({'@type':'CreativeWork',name:p.title.en,alternateName:p.title.zh,url:target(p.id),creator:{'@id':person['@id']},description:p.summary.en,inLanguage:['en','zh-Hans']}))};
+const facts=(p,l)=>(p.facts||[]).map(f=>f.value+' '+f.label[l]).join(l==='en'?'; ':'；');
 const text=[
-  '# Sun Ning (孙柠) — AI Builder','',
-  '> A personal collection of AI tools, client work and experiments. Project descriptions and evidence are provided by Sun Ning.','',
+  '# Sun Ning (孙柠)','',
+  '> '+SN.person.role.en+'. '+SN.person.headline.en,'',
   '- [Résumé]('+base+'resume.html?lang=en)',
   '- [中文履历]('+base+'resume.html?lang=zh)',
-  '- [18-second motion reel]('+base+reel.video+')',
+  '- [18-second motion reel, 1080p60]('+base+reel.video+')',
   ...SN.links.map(l=>'- ['+l.label+']('+l.href+')'),
-  '','## Selected projects','',
-  ...list.map(p=>'- ['+p.title.join(' / ')+']('+target(p.id)+') — '+p.built[0]+' '+p.evidence[0]+' '+p.built[1]+' '+p.evidence[1]),''
+  '','## Projects','',
+  ...list.flatMap(p=>['### ['+p.title.en+' / '+p.title.zh+']('+target(p.id)+')','',p.summary.en+(p.facts?' ('+facts(p,'en')+'.)':''),'',p.summary.zh+(p.facts?'（'+facts(p,'zh')+'）':''),''])
 ].join('\n');
-const rows=list.map(p=>'    <article><h3>'+p.title.map(html).join(' · ')+'</h3><p>'+html(p.built[0])+'</p><p lang="zh-Hans">'+html(p.built[1])+'</p><p>'+html(p.evidence[0])+'</p></article>');
+const rows='<section class="fallback">\n<h1>Sun Ning <span lang="zh-Hans">孙柠</span></h1>\n<p>'+html(SN.person.headline.en)+'</p>\n<p lang="zh-Hans">'+html(SN.person.headline.zh)+'</p>\n<p><a href="'+reel.video+'">Watch the reel · 观看样片</a> · <a href="resume.html">Résumé · 履历</a> · '+SN.links.map(l=>'<a href="'+l.href+'">'+html(l.label)+'</a>').join(' · ')+'</p>\n'+
+  list.map(p=>'<h2>'+html(p.title.en)+' · <span lang="zh-Hans">'+html(p.title.zh)+'</span></h2><p>'+html(p.summary.en)+'</p><p lang="zh-Hans">'+html(p.summary.zh)+'</p>').join('\n')+'\n</section>';
 let home=read('index.html');
 function replaceSection(id,body){
   const start='<!-- '+id+':start -->',end='<!-- '+id+':end -->';
@@ -64,7 +65,7 @@ function replaceSection(id,body){
   assert(i>=0&&j>i,'Missing markers for '+id);
   home=home.slice(0,i)+start+'\n'+body+'\n'+end+home.slice(j+end.length);
 }
-replaceSection('static',rows.join('\n'));
+replaceSection('static',rows);
 replaceSection('profile','<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>');
 publish('index.html',home);publish('llms.txt',text);
-console.log('Verified '+list.length+' case studies, bilingual data, résumé links, media and static exports.');
+console.log('Verified '+list.length+' projects, bilingual text, benches, media and static exports.');

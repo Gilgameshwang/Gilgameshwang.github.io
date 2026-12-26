@@ -4,20 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff">
-<title>Sun Ning · AI Builder</title>
-<meta name="description" content="Sun Ning’s work in AI-assisted product development, programmatic motion design and retrieval for writing. Selected projects and evidence.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23214bff'/%3E%3Cpath d='M7 16h18M16 7v18' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+<title>Sun Ning · Résumé</title>
+<meta name="description" content="Sun Ning’s résumé: AI-native full-stack development and 60fps programmatic visual engineering. Six projects, with evidence.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111315'/%3E%3Crect x='7' y='7' width='18' height='18' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Crect x='12' y='12' width='8' height='8' fill='%23d4ff3a'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:Instrument;src:url("assets/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2") format("woff2");font-style:normal;font-weight:400 700;font-display:swap}
 @font-face{font-family:Plex;src:url("assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2") format("woff2");font-style:normal;font-weight:500;font-display:swap}
-:root{--blue:#214bff;--ink:#101115;--muted:#535761;--rule:#ced1d8;--step:clamp(20px,3vw,38px)}
+@font-face{font-family:SunCJK;src:url("assets/fonts/noto-sans-sc/noto-sans-sc-site-400.woff2") format("woff2");font-weight:400 500;font-display:swap;unicode-range:U+2E80-2FFF,U+3000-303F,U+4E00-9FFF,U+FF00-FFEF}
+@font-face{font-family:SunCJK;src:url("assets/fonts/noto-sans-sc/noto-sans-sc-site-600.woff2") format("woff2");font-weight:600 700;font-display:swap;unicode-range:U+2E80-2FFF,U+3000-303F,U+4E00-9FFF,U+FF00-FFEF}
+:root{--acc:#00755b;--ink:#111315;--muted:#545b57;--rule:#cfd3ce;--step:clamp(20px,3vw,38px)}
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:var(--ink);font:450 16px/1.5 Instrument,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:#fff;color:var(--ink);font:450 16px/1.5 Instrument,SunCJK,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,ol,address{margin:0;padding:0}
 a,button{font:inherit;color:inherit;text-decoration:none}
-a:hover,button:hover{color:var(--blue)}
+a:hover,button:hover{color:var(--acc)}
 button{cursor:pointer;border:0;border-radius:0;background:none;padding:0}
-:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
 .shell{width:min(1080px,90vw);margin:auto}
 .tools,.tools div,.tools a,.tools button,footer,footer div{display:flex;align-items:center}
 .tools{min-height:82px;justify-content:space-between;gap:16px;padding-block:16px;border-bottom:1px solid var(--ink);font-size:14px;font-weight:570}
@@ -26,48 +28,51 @@ button{cursor:pointer;border:0;border-radius:0;background:none;padding:0}
 .tools .actions{gap:24px}
 .tools .langs{gap:4px}
 .langs button{padding:0 8px;color:var(--muted)}
-.langs button[aria-pressed=true]{color:var(--blue);font-weight:700;box-shadow:inset 0 -2px currentColor}
-.tools .primary{padding:0 16px;background:var(--blue);color:white}
-.tools .primary:hover{background:#1637cd}
+.langs button[aria-pressed=true]{color:var(--acc);font-weight:700;box-shadow:inset 0 -2px currentColor}
+.tools .primary{padding:0 16px;border-radius:4px;background:var(--ink);color:white}
+.tools .primary:hover{background:#26302c;color:#fff}
 .tools .primary:active{transform:translateY(1px)}
-.mono,.kicker,.scope,.stack{font:500 12px/1.5 Plex,"PingFang SC","Microsoft YaHei",monospace}
-.kicker{display:flex;align-items:center;gap:10px;color:var(--blue);letter-spacing:.07em;text-transform:uppercase}
-.kicker::before{content:"";display:inline-block;width:21px;height:21px;background:linear-gradient(var(--blue),var(--blue)) center/100% 4px no-repeat,linear-gradient(var(--blue),var(--blue)) center/4px 100% no-repeat}
+.mono,.stack{font:500 12px/1.5 Plex,SunCJK,"PingFang SC","Microsoft YaHei",monospace}
+.kicker{color:var(--acc);font-weight:600;font-size:17px}
 .mast{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--step);align-items:end;padding-block:clamp(36px,5.5vw,76px) var(--step)}
 h1{font-weight:680;font-size:clamp(70px,10.5vw,146px);letter-spacing:-.074em;line-height:1;margin:18px 0 0 -.055em;word-spacing:.02em}
-html:lang(zh) h1{letter-spacing:-.055em;font-weight:700;line-height:1.13}
+html:lang(zh) h1{letter-spacing:-.01em;margin-left:-.03em;font-weight:700;line-height:1.13}
 address{display:grid;justify-items:start;gap:4px;font-style:normal;font-weight:550;padding-bottom:5px}
 address a{display:block}
-address .mail{color:var(--blue);font-size:clamp(20px,2.2vw,28px);letter-spacing:-.035em}
+address .mail{color:var(--acc);font-size:clamp(20px,2.2vw,28px);letter-spacing:-.035em}
 .lead{max-width:36em;font-size:clamp(21px,2.35vw,29px);line-height:1.32;font-weight:505;letter-spacing:-.023em;text-wrap:pretty}
 html:lang(zh) .lead{line-height:1.55;letter-spacing:0}
-#copy-status{font-size:14px;color:var(--blue);font-weight:560}
+#copy-status{font-size:14px;color:var(--acc);font-weight:560}
 #copy-status:not(:empty){margin-top:12px}
-#manual{width:100%;margin-top:12px;padding:12px;border:1px solid var(--blue);resize:vertical;background:#fff;color:var(--ink);font:inherit}
+#manual{width:100%;margin-top:12px;padding:12px;border:1px solid var(--acc);resize:vertical;background:#fff;color:var(--ink);font:inherit}
 h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:clamp(40px,6vw,76px);padding-bottom:12px;border-bottom:2px solid var(--ink);font-size:21px;letter-spacing:-.025em;font-weight:650}
 h2 .mono{color:var(--muted);letter-spacing:0}
 ol{list-style:none}
 li{border-bottom:1px solid var(--rule)}
 article{display:grid;grid-template-columns:1fr 3fr;gap:var(--step);padding-block:clamp(23px,3vw,34px);break-inside:avoid}
-.scope{display:flex;align-items:baseline;gap:16px;padding-top:4px;letter-spacing:.01em}
-.scope b{color:var(--blue);font-weight:500}
+.scope{padding-top:5px;font-size:15px;color:var(--muted)}
+.brief{display:grid;grid-template-columns:1fr 3fr;gap:var(--step);padding-block:18px;border-bottom:1px solid var(--rule);break-inside:avoid}
+.brief p{max-width:68ch;text-wrap:pretty}
+.brief a{font-weight:640}
+.brief a::after{content:"↗";color:var(--acc);font-size:.72em;margin-left:.3em}
 h3{font-size:clamp(22px,2.5vw,31px);line-height:1.15;font-weight:640;letter-spacing:-.038em;text-wrap:balance}
 html:lang(zh) h3{letter-spacing:-.02em;line-height:1.35}
-h3 a::after,.evidence::after,footer .profile::after{content:"↗";display:inline-block;color:var(--blue);font-size:.72em;margin-left:.35em;vertical-align:.11em}
+h3 a::after,.evidence::after,footer .profile::after{content:"↗";display:inline-block;color:var(--acc);font-size:.72em;margin-left:.35em;vertical-align:.11em}
 article p{margin-top:10px;max-width:68ch;line-height:1.52;text-wrap:pretty}
 html:lang(zh) article p{line-height:1.72}
 .meta{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-top:14px}
 .stack{color:var(--muted)}
-.evidence{font-weight:600;font-size:14px;color:var(--blue);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.evidence{font-weight:600;font-size:14px;color:var(--acc);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 footer{border-top:1px solid var(--ink);justify-content:space-between;padding:22px 0 48px;gap:12px;flex-wrap:wrap;font-size:14px;font-weight:540}
 footer div{gap:20px}
-footer .home{color:var(--blue)}
+footer .home{color:var(--acc)}
 @media(max-width:760px){
   .tools .actions{gap:14px}
   .mast{grid-template-columns:1fr;gap:16px}
   address{display:flex;align-items:baseline;gap:2px 20px;flex-wrap:wrap}
   article{grid-template-columns:1fr;gap:10px}
-  .scope{padding:0;gap:10px}
+  .scope{padding:0}
+  .brief{grid-template-columns:1fr;gap:6px}
   .meta{align-items:start;flex-direction:column}
   h3{line-height:1.22}
 }
@@ -80,28 +85,31 @@ footer .home{color:var(--blue)}
   h2 .mono,.stack{font-size:11px}
   footer div{gap:14px}
 }
-@page{size:A4 portrait;margin:15mm 16mm}
+@page{size:A4 portrait;margin:14mm 16mm}
 @media print{
   :root{--step:7mm}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body{font-size:10.5pt;line-height:1.36}
+  body{font-size:9.8pt;line-height:1.36}
   .tools,#copy-status,#manual{display:none!important}
   .shell{width:100%;max-width:none}
-  .mast{padding:0 0 7mm;gap:5mm;grid-template-columns:1fr auto;border-top:1.5pt solid var(--ink);padding-top:6mm}
-  .mono,.kicker,.scope,.stack{font-size:8.3pt}
-  .kicker::before{width:14px;height:14px;background-size:100% 3px,3px 100%}
-  h1{font-size:57pt;margin-top:2.5mm}
+  .mast{padding:0 0 4.5mm;gap:5mm;grid-template-columns:1fr auto}
+  .mono,.stack{font-size:8.2pt}
+  .kicker{font-size:10.5pt}
+  .scope{font-size:9.5pt}
+  h1{font-size:46pt;margin-top:1.5mm}
   address{display:grid;gap:1mm;font-size:10pt;padding-bottom:0}
   address .mail{font-size:14pt}
-  .lead{font-size:14pt;max-width:100%;line-height:1.34}
-  h2{font-size:13pt;margin-top:9mm;padding-bottom:2.5mm}
-  article{grid-template-columns:38mm 1fr;gap:5mm;padding-block:5mm}
-  h3{font-size:15pt;line-height:1.2}
-  .scope{padding:0;gap:2.5mm}
-  article p,html:lang(zh) article p{max-width:none;line-height:1.42;margin-top:2mm}
-  .meta{margin-top:2.5mm;gap:1.5mm 3mm;flex-direction:row}
+  .lead{font-size:12.5pt;max-width:100%;line-height:1.34}
+  h2{font-size:12pt;margin-top:6.5mm;padding-bottom:1.8mm}
+  article,.brief{grid-template-columns:34mm 1fr;gap:5mm;padding-block:3.4mm}
+  .brief{padding-block:2.6mm}
+  .brief p{max-width:none}
+  h3,html:lang(zh) h3{font-size:12.5pt;line-height:1.2}
+  .scope{padding:.4mm 0 0}
+  article p,html:lang(zh) article p{max-width:none;line-height:1.4;margin-top:1.2mm}
+  .meta{margin-top:1.4mm;gap:1.5mm 3mm;flex-direction:row}
   .evidence{font-size:9pt}
-  footer{font-size:9.5pt;padding:4mm 0;break-inside:avoid}
+  footer{font-size:9.5pt;padding:3mm 0 0;border-top:0;break-inside:avoid}
 }
 </style>
 </head>
@@ -122,7 +130,7 @@ footer .home{color:var(--blue)}
     <header>
       <div class="mast">
         <div>
-          <p class="kicker" data-zh="AI Builder · 产品与工具开发">AI Builder · Products &amp; tools</p>
+          <p class="kicker" data-zh="AI 原生全栈 · 60fps 视觉工程">AI-native full-stack · 60fps visual engineering</p>
           <h1 id="name">Sun Ning</h1>
         </div>
         <address>
@@ -130,46 +138,49 @@ footer .home{color:var(--blue)}
           <a class="home" href="index.html?lang=en">sunning.dev</a>
         </address>
       </div>
-      <p class="lead" id="bio" data-zh="我用 AI 智能体开发网页应用和微信小程序。我负责梳理用户流程、拆分任务，并用实际场景验收功能。我也为自己的视频制作和写作开发工具。">I build web apps and WeChat Mini Programs with AI coding agents. I map user workflows, break the work into tasks and test the results against real scenarios. I also build tools for my own videos and writing.</p>
+      <p class="lead" id="bio" data-zh="我用 AI 开发产品，用代码制作发布视频。我先找到真正的瓶颈，再调度 AI 编程智能体完成开发，最后由自动化测试决定能不能上线。">I build apps with AI and make launch videos with code. I find the real bottleneck, direct AI coding agents through the build, and let automated tests decide what ships.</p>
       <p id="copy-status" role="status"></p>
       <textarea id="manual" rows="5" readonly hidden aria-label="Bio"></textarea>
     </header>
     <section aria-labelledby="work">
-      <h2 id="work"><span data-zh="项目经历">Selected projects</span><span class="mono" data-zh="客户委托 / 个人项目">Client / Personal</span></h2>
+      <h2 id="work"><span data-zh="项目经历">Selected projects</span></h2>
       <ol>
         <li><article>
-          <div class="scope"><b>01</b><span data-zh="商业委托">Paid client</span></div>
+          <div class="scope" data-zh="付费客户">Paid client</div>
           <div>
-            <h3><a data-project="voice-edu-platform" href="index.html?lang=en#work/voice-edu-platform" data-zh="课后录音听评平台">Voice practice &amp; feedback</a></h3>
-            <p data-zh="为一家教育机构开发官网、微信小程序和教师听评后台。我把评语与每次录音关联，学生复练待评时仍能查看上次反馈。2026 年 12 月，本地流程模拟通过全部 149 项检查。">I built a studio website, a student Mini Program and a teacher console. I tied feedback to each recording so students can see their previous grade while a new take awaits review. All 149 local workflow checks passed in December 2026.</p>
-            <div class="meta"><span class="stack">Node.js · SQLite · WeChat</span><a class="evidence" data-project="voice-edu-platform" href="index.html?lang=en#work/voice-edu-platform" data-zh="查看流程与测试范围">Workflow &amp; test scope</a></div>
+            <h3><a data-project="voice-edu-platform" href="index.html?lang=en#work/voice-edu-platform" data-zh="课后听评平台">Practice &amp; feedback platform</a></h3>
+            <p data-zh="为一家教育机构开发品牌官网、学生用的微信小程序和教师听评后台，三端均已通过 HTTPS 上线运行。每条评级绑定到某一次练习，新的提交不会盖住上一次的反馈。163 项自动化冒烟测试全部通过，后端常驻内存不到 50 MB。">An education studio’s brand site, the WeChat Mini Program students submit from, and the console teachers grade in. All three are live over HTTPS. Each grade is bound to one take, so a new submission never hides the last feedback. All 163 automated smoke tests pass, and the back end stays under 50 MB of memory.</p>
+            <div class="meta"><span class="stack">Node.js · SQLite WAL · WeChat Mini Program</span><a class="evidence" data-project="voice-edu-platform" href="index.html?lang=en#work/voice-edu-platform" data-zh="查看项目">See the project</a></div>
           </div>
         </article></li>
         <li><article>
-          <div class="scope"><b>02</b><span data-zh="个人制作工具">Personal tool</span></div>
+          <div class="scope" data-zh="个人工具">Personal tool</div>
           <div>
-            <h3><a data-project="motion-engine" href="index.html?lang=en#work/motion-engine" data-zh="产品视频渲染与配音对齐">Motion design &amp; voice timing</a></h3>
-            <p data-zh="我把字幕、转场和镜头运动做成可复用组件，把云端配音的断句和停顿对齐到视频时间轴。同一份代码可以渲染横屏、方屏和竖屏。">I built reusable components for titles, transitions and camera moves. I use speech timing data to align cuts with pauses in the voiceover. One source renders landscape, square and vertical video.</p>
+            <h3><a data-project="motion-engine" href="index.html?lang=en#work/motion-engine" data-zh="代码化视频与配音对齐">Programmatic motion &amp; voice sync</a></h3>
+            <p data-zh="标题、转场和镜头运动都是可复用的 React 组件，配音的停顿以毫秒精度落在时间轴上。同一份源文件以 1080p60 渲染横屏、方屏和竖屏。">Titles, transitions and camera moves are reusable React components, and voiceover pauses land on the timeline to the millisecond. One source renders landscape, square and vertical video at 1080p60.</p>
             <div class="meta"><span class="stack">Remotion · React · 60 fps</span><a class="evidence" id="reel" href="media/motion-reel.mp4" data-zh="观看 18 秒样片">Watch the 18-second reel</a></div>
           </div>
         </article></li>
         <li><article>
-          <div class="scope"><b>03</b><span data-zh="个人实验">Personal study</span></div>
+          <div class="scope" data-zh="个人实验">Personal study</div>
           <div>
-            <h3><a data-project="dual-rag" href="index.html?lang=en#work/dual-rag" data-zh="个人 AI 写作检索系统">Retrieval for AI writing</a></h3>
-            <p data-zh="我把改稿记录和 531 段参考资料存入两个独立索引。写作时分别检索措辞范例和事实依据，让模型区分个人文风与可引用的资料。">I indexed my revisions separately from 531 reference passages. The writing assistant retrieves examples of my phrasing and factual sources independently, giving the model a distinct role for each input.</p>
-            <div class="meta"><span class="stack">Qdrant · bge-m3 · RAG</span><a class="evidence" data-project="dual-rag" href="index.html?lang=en#work/dual-rag" data-zh="查看双库结构">How the indexes work</a></div>
+            <h3><a data-project="dual-rag" href="index.html?lang=en#work/dual-rag" data-zh="双库分离个人 RAG">Dual-index personal RAG</a></h3>
+            <p data-zh="写作助手查两个独立的库：一个存改稿记录，只提供措辞；另一个存 531 段事实资料，只提供依据。旧草稿因此不会被当成来源引用。">A writing assistant that searches two separate indexes: my revision history for phrasing, and 531 passages for fact. An old draft can never be cited as a source.</p>
+            <div class="meta"><span class="stack">Qdrant · BGE-M3</span><a class="evidence" data-project="dual-rag" href="index.html?lang=en#work/dual-rag" data-zh="查看项目">See the project</a></div>
           </div>
         </article></li>
         <li><article>
-          <div class="scope"><b>04</b><span data-zh="个人网页应用">Personal app</span></div>
+          <div class="scope" data-zh="个人应用">Personal app</div>
           <div>
-            <h3><a data-project="campus-meal" href="index.html?lang=en#work/campus-meal" data-zh="校园食堂选餐工具">Campus meal picker</a></h3>
-            <p data-zh="我做了一个在食堂选餐的网页工具，一周内迭代部署了七次。我在食堂试用时发现，临到窗口再打开浏览器、点筛选，操作还是太慢。">I built a meal picker for my campus canteen and deployed it seven times in a week. When I tried it in the lunch queue, opening a browser and setting filters took too long.</p>
+            <h3><a data-project="campus-meal" href="index.html?lang=en#work/campus-meal" data-zh="校园减脂选餐">Campus meal picker</a></h3>
+            <p data-zh="给食堂做的选餐网页，一周部署了七次。到窗口前实测才发现，打开浏览器再点筛选仍然太慢，留存低于预期。结论：每天都要用的工具，必须一步直达答案。">A meal picker for my campus canteen, deployed seven times in a week. At the counter, opening a browser and setting filters was still too slow, and retention fell short of what I expected. The lesson: a daily tool has to open on the answer.</p>
             <div class="meta"><span class="stack">Web · Vercel</span><a class="evidence" id="meal" data-zh="打开选餐工具" href="https://my-campus-meal.vercel.app">Try the app</a></div>
           </div>
         </article></li>
       </ol>
+      <div class="brief"><p class="scope" data-zh="个人基础设施">Infrastructure</p><p><a data-project="resilient-ops" href="index.html?lang=en#work/resilient-ops" data-zh="智能体护栏与工作区漫游">Agent guardrails &amp; roaming workspace</a> <span data-zh="确定性策略门禁（34/34 项检查通过）、云支出熔断，以及一个用 restic 加密漫游的工作区（AES⁠-⁠256）。">A deterministic policy gate (34/34 checks), a cloud-spend breaker, and a workspace that moves between computers through restic, encrypted with AES-256.</span></p></div>
+      <div class="brief"><p class="scope" data-zh="个人实验">Personal study</p><p><a data-project="voice-lab" href="index.html?lang=en#work/voice-lab" data-zh="合成语音的普通话韵律">Mandarin prosody for synthetic voice</a> <span data-zh="逐词组标注停顿、音高与重音，以毫秒计，用来导演云端语音合成。">Cloud text-to-speech directed with pause, pitch and stress marks for each phrase, in milliseconds.</span></p></div>
+      <div class="brief"><p class="scope" data-zh="背景">Background</p><p id="study"></p></div>
     </section>
   </main>
   <footer>
@@ -209,7 +220,8 @@ footer .home{color:var(--blue)}
     document.documentElement.lang = zh ? "zh-Hans" : "en";
     byId("tools").setAttribute("aria-label", zh ? "履历工具" : "Résumé controls");
     byId("name").textContent = SN.t(SN.person.name, lang);
-    document.title = byId("name").textContent + (zh ? " · AI Builder 履历" : " · AI Builder");
+    byId("study").textContent = SN.t(SN.person.study, lang) + (zh ? "。" : ". ") + SN.t(SN.person.ear, lang);
+    document.title = byId("name").textContent + (zh ? " · 履历" : " · Résumé");
     labels.forEach(([el, source]) => { el.textContent = zh ? el.dataset.zh : source; });
     langButtons.forEach(btn => btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang)));
     linkEntries(false);
@@ -227,7 +239,7 @@ footer .home{color:var(--blue)}
   }));
   copy.addEventListener("click", async () => {
     const source = lang;
-    const text = byId("name").textContent + " · AI Builder\n" + byId("bio").textContent + "\nsunning.dev";
+    const text = byId("name").textContent + " · " + SN.t(SN.person.role, lang) + "\n" + byId("bio").textContent + "\nsunning.dev";
     clearTimeout(messageTimer);
     manual.hidden = true;
     try {
