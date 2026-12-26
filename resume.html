@@ -4,250 +4,99 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff">
-<title>Sun Ning · AI Builder</title>
-<meta name="description" content="Sun Ning’s work in AI-assisted product development, programmatic motion design and retrieval for writing. Selected projects and evidence.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23214bff'/%3E%3Cpath d='M7 16h18M16 7v18' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+<title>Sun Ning · Résumé</title>
+<meta name="description" content="Sun Ning. AI-native full-stack and shader-driven visual engineering: six projects, the numbers behind them, and how to get in touch.">
+<link rel="icon" href="assets/mark.svg">
+<link rel="preload" href="assets/fonts/fraunces/fraunces-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:Instrument;src:url("assets/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2") format("woff2");font-style:normal;font-weight:400 700;font-display:swap}
-@font-face{font-family:Plex;src:url("assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2") format("woff2");font-style:normal;font-weight:500;font-display:swap}
-:root{--blue:#214bff;--ink:#101115;--muted:#535761;--rule:#ced1d8;--step:clamp(20px,3vw,38px)}
+/* One A4 page in either language. Every line of copy comes from data/profile.js and data/portfolio.js. */
+@font-face{font-family:Fraunces;src:url(assets/fonts/fraunces/fraunces-latin-standard-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(assets/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(assets/fonts/jetbrains-mono/jetbrains-mono-latin-wght-normal.woff2) format("woff2");font-weight:100 800;font-display:swap}
+@font-face{font-family:"Noto Serif SC Subset";src:url(assets/fonts/noto-serif-sc/noto-serif-sc-subset-500.woff2) format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+2014,U+2018-201D,U+2026,U+3000-303F,U+4E00-9FFF,U+FF00-FFEF}
+:root{--ink:#171b1e;--soft:#4c5458;--line:#c9cfcf;--red:#b32c10;--serif:Fraunces,"Noto Serif SC Subset","Songti SC","Noto Serif CJK SC",serif;--sans:"Instrument Sans",-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--mono:"JetBrains Mono","PingFang SC","Microsoft YaHei",monospace}
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:var(--ink);font:450 16px/1.5 Instrument,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
-h1,h2,h3,p,ol,address{margin:0;padding:0}
-a,button{font:inherit;color:inherit;text-decoration:none}
-a:hover,button:hover{color:var(--blue)}
-button{cursor:pointer;border:0;border-radius:0;background:none;padding:0}
-:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
-.shell{width:min(1080px,90vw);margin:auto}
-.tools,.tools div,.tools a,.tools button,footer,footer div{display:flex;align-items:center}
-.tools{min-height:82px;justify-content:space-between;gap:16px;padding-block:16px;border-bottom:1px solid var(--ink);font-size:14px;font-weight:570}
-.tools a,.tools button{gap:8px;min-height:42px}
-.tools svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
-.tools .actions{gap:24px}
-.tools .langs{gap:4px}
-.langs button{padding:0 8px;color:var(--muted)}
-.langs button[aria-pressed=true]{color:var(--blue);font-weight:700;box-shadow:inset 0 -2px currentColor}
-.tools .primary{padding:0 16px;background:var(--blue);color:white}
-.tools .primary:hover{background:#1637cd}
-.tools .primary:active{transform:translateY(1px)}
-.mono,.kicker,.scope,.stack{font:500 12px/1.5 Plex,"PingFang SC","Microsoft YaHei",monospace}
-.kicker{display:flex;align-items:center;gap:10px;color:var(--blue);letter-spacing:.07em;text-transform:uppercase}
-.kicker::before{content:"";display:inline-block;width:21px;height:21px;background:linear-gradient(var(--blue),var(--blue)) center/100% 4px no-repeat,linear-gradient(var(--blue),var(--blue)) center/4px 100% no-repeat}
-.mast{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--step);align-items:end;padding-block:clamp(36px,5.5vw,76px) var(--step)}
-h1{font-weight:680;font-size:clamp(70px,10.5vw,146px);letter-spacing:-.074em;line-height:1;margin:18px 0 0 -.055em;word-spacing:.02em}
-html:lang(zh) h1{letter-spacing:-.055em;font-weight:700;line-height:1.13}
-address{display:grid;justify-items:start;gap:4px;font-style:normal;font-weight:550;padding-bottom:5px}
-address a{display:block}
-address .mail{color:var(--blue);font-size:clamp(20px,2.2vw,28px);letter-spacing:-.035em}
-.lead{max-width:36em;font-size:clamp(21px,2.35vw,29px);line-height:1.32;font-weight:505;letter-spacing:-.023em;text-wrap:pretty}
-html:lang(zh) .lead{line-height:1.55;letter-spacing:0}
-#copy-status{font-size:14px;color:var(--blue);font-weight:560}
-#copy-status:not(:empty){margin-top:12px}
-#manual{width:100%;margin-top:12px;padding:12px;border:1px solid var(--blue);resize:vertical;background:#fff;color:var(--ink);font:inherit}
-h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:clamp(40px,6vw,76px);padding-bottom:12px;border-bottom:2px solid var(--ink);font-size:21px;letter-spacing:-.025em;font-weight:650}
-h2 .mono{color:var(--muted);letter-spacing:0}
-ol{list-style:none}
-li{border-bottom:1px solid var(--rule)}
-article{display:grid;grid-template-columns:1fr 3fr;gap:var(--step);padding-block:clamp(23px,3vw,34px);break-inside:avoid}
-.scope{display:flex;align-items:baseline;gap:16px;padding-top:4px;letter-spacing:.01em}
-.scope b{color:var(--blue);font-weight:500}
-h3{font-size:clamp(22px,2.5vw,31px);line-height:1.15;font-weight:640;letter-spacing:-.038em;text-wrap:balance}
-html:lang(zh) h3{letter-spacing:-.02em;line-height:1.35}
-h3 a::after,.evidence::after,footer .profile::after{content:"↗";display:inline-block;color:var(--blue);font-size:.72em;margin-left:.35em;vertical-align:.11em}
-article p{margin-top:10px;max-width:68ch;line-height:1.52;text-wrap:pretty}
-html:lang(zh) article p{line-height:1.72}
-.meta{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-top:14px}
-.stack{color:var(--muted)}
-.evidence{font-weight:600;font-size:14px;color:var(--blue);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
-footer{border-top:1px solid var(--ink);justify-content:space-between;padding:22px 0 48px;gap:12px;flex-wrap:wrap;font-size:14px;font-weight:540}
-footer div{gap:20px}
-footer .home{color:var(--blue)}
-@media(max-width:760px){
-  .tools .actions{gap:14px}
-  .mast{grid-template-columns:1fr;gap:16px}
-  address{display:flex;align-items:baseline;gap:2px 20px;flex-wrap:wrap}
-  article{grid-template-columns:1fr;gap:10px}
-  .scope{padding:0;gap:10px}
-  .meta{align-items:start;flex-direction:column}
-  h3{line-height:1.22}
+body{margin:0;background:#fff;color:var(--ink);font:440 16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ol,ul,address{margin:0;padding:0}ol,ul{list-style:none}
+a,button{font:inherit;color:inherit;text-decoration:none}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px;border-radius:2px}
+:lang(zh){line-break:strict;text-autospace:normal;text-spacing-trim:trim-start}
+.page{width:min(1020px,100% - 44px);margin:auto;padding-bottom:64px}
+.tools{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;padding:12px 0;font-size:15px;font-weight:560}
+.tools>div{display:flex;align-items:center;gap:18px}.tools button,.tools a{min-height:40px;display:inline-flex;align-items:center}
+.langs{display:flex}.langs button{padding:0 9px;color:var(--soft);border-bottom:2px solid transparent}.langs button[aria-pressed=true]{color:var(--ink);border-color:var(--red)}
+#print{background:var(--ink);color:#fff;border-radius:20px;padding:0 17px}#print:hover{background:var(--red)}
+.link{border-bottom:1px solid var(--line)}.link:hover,.tools a:hover{color:var(--red);border-color:currentColor}
+.mast{display:grid;grid-template-columns:1fr auto;gap:12px 40px;align-items:end;padding:34px 0 22px;border-bottom:2px solid var(--ink)}
+h1{font:350 clamp(64px,9.6vw,112px)/.95 var(--serif);letter-spacing:-.04em;margin-left:-.04em;white-space:nowrap}h1 small{font-size:.24em;font-weight:480;letter-spacing:.02em;margin-left:.3em;vertical-align:.12em}
+:lang(zh) h1{letter-spacing:.01em;font-weight:500;line-height:1.1}
+address{font-style:normal;display:grid;justify-items:end;gap:3px;font-size:15px}address a:first-child{font-size:20px;font-weight:600;color:var(--red)}
+.lead{display:grid;grid-template-columns:1fr 2.6fr;gap:8px 32px;padding:20px 0 0}.lead b{font:480 19px/1.35 var(--serif);text-wrap:balance}.lead p{font-size:17px;text-wrap:pretty}
+#status{color:var(--red);font-size:14px;font-weight:560;min-height:0}#manual{width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);font:inherit}
+h2{font:640 15px/1.4 var(--sans);margin-top:34px;padding-bottom:8px;border-bottom:1.5px solid var(--ink)}
+article{display:grid;grid-template-columns:1fr 2.6fr;gap:6px 32px;padding:15px 0 14px;border-bottom:1px solid var(--line);break-inside:avoid}
+.num b{display:block;font:500 25px/1.1 var(--mono);letter-spacing:-.06em}.num span{display:block;font-size:13.5px;line-height:1.4;color:var(--soft);margin-top:4px;text-wrap:pretty}
+h3{font:560 20px/1.3 var(--serif);letter-spacing:-.01em}:lang(zh) h3{font-weight:500}h3 a:hover{color:var(--red)}
+.meta{font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:0 14px;margin-top:1px}.meta .live{color:#14663f;font-weight:620}
+article p.sum{margin-top:6px;text-wrap:pretty}:lang(zh) article p.sum,:lang(zh) .lead p{line-height:1.7}
+.foot{display:grid;grid-template-columns:1.15fr 1fr 1.35fr;gap:26px}.foot li{padding:3px 0;font-weight:520}.foot h2+*{margin-top:8px}.foot .small{font-size:14px;color:var(--soft);margin-top:4px}
+@media(max-width:700px){
+  .mast,.lead,article,.foot{grid-template-columns:1fr}address{justify-items:start}.foot{gap:0}h1{font-size:19vw}
+  .num{display:flex;align-items:baseline;gap:10px;order:2}.num span{margin:0}
 }
-@media(max-width:560px){
-  .tools{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding-block:8px 14px}
-  .tools .actions{display:contents}
-  .tools .primary{justify-content:center;padding:0 10px}
-  .tools .langs{justify-self:end}
-  h2{font-size:18px}
-  h2 .mono,.stack{font-size:11px}
-  footer div{gap:14px}
-}
-@page{size:A4 portrait;margin:15mm 16mm}
+@page{size:A4 portrait;margin:12mm 14mm 10mm}
 @media print{
-  :root{--step:7mm}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body{font-size:10.5pt;line-height:1.36}
-  .tools,#copy-status,#manual{display:none!important}
-  .shell{width:100%;max-width:none}
-  .mast{padding:0 0 7mm;gap:5mm;grid-template-columns:1fr auto;border-top:1.5pt solid var(--ink);padding-top:6mm}
-  .mono,.kicker,.scope,.stack{font-size:8.3pt}
-  .kicker::before{width:14px;height:14px;background-size:100% 3px,3px 100%}
-  h1{font-size:57pt;margin-top:2.5mm}
-  address{display:grid;gap:1mm;font-size:10pt;padding-bottom:0}
-  address .mail{font-size:14pt}
-  .lead{font-size:14pt;max-width:100%;line-height:1.34}
-  h2{font-size:13pt;margin-top:9mm;padding-bottom:2.5mm}
-  article{grid-template-columns:38mm 1fr;gap:5mm;padding-block:5mm}
-  h3{font-size:15pt;line-height:1.2}
-  .scope{padding:0;gap:2.5mm}
-  article p,html:lang(zh) article p{max-width:none;line-height:1.42;margin-top:2mm}
-  .meta{margin-top:2.5mm;gap:1.5mm 3mm;flex-direction:row}
-  .evidence{font-size:9pt}
-  footer{font-size:9.5pt;padding:4mm 0;break-inside:avoid}
+  body{font-size:9.3pt;line-height:1.4}.tools,#status,#manual{display:none!important}.page{width:100%;padding:0}
+  .mast{grid-template-columns:1fr auto;padding:0 0 4mm}h1,:lang(zh) h1{font-size:49pt}address{justify-items:end;font-size:9pt;gap:.5mm}address a:first-child{font-size:12pt}.link{border:0}
+  .lead{grid-template-columns:1fr 2.9fr;gap:6mm;padding-top:4mm}.lead b{font-size:11.5pt}.lead p{font-size:9.9pt}
+  h2{font-size:9.6pt;margin-top:5.5mm;padding-bottom:1.5mm}
+  article{grid-template-columns:1fr 2.9fr;gap:6mm;padding:2.5mm 0 2.4mm}.num{display:block}.num b{font-size:14pt}.num span{font-size:8pt;margin-top:1mm}
+  h3{font-size:12pt}.meta{font-size:8.4pt}article p.sum{margin-top:.9mm}:lang(zh) article p.sum,:lang(zh) .lead p{line-height:1.55}
+  .foot{grid-template-columns:1.15fr 1fr 1.35fr;gap:7mm}.foot li{padding:.35mm 0}.foot h2+*{margin-top:1.6mm}.foot .small{font-size:8.4pt;margin-top:.6mm}
+  :lang(en) article,:lang(en) .lead{grid-template-columns:1fr 3.6fr}:lang(en) article{padding:1.9mm 0 1.8mm}:lang(en) h2{margin-top:4mm}:lang(en) .lead{padding-top:3mm}:lang(en) .lead b{font-size:10.6pt;line-height:1.3}:lang(en) body,body:lang(en){font-size:9pt;line-height:1.36}
 }
 </style>
 </head>
 <body>
-<div class="shell">
-  <nav class="tools" aria-label="Résumé controls" id="tools">
-    <a class="home" href="index.html?lang=en"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg><span data-zh="返回作品集">Portfolio</span></a>
-    <div class="actions">
-      <div class="langs" role="group" aria-label="Language">
-        <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
-        <button type="button" data-lang="zh" lang="zh-Hans" aria-pressed="false">中文</button>
-      </div>
-      <button type="button" id="copy"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M12 4V2H2v10h2"/></svg><span data-zh="复制简介">Copy bio</span></button>
-      <button type="button" id="print" class="primary"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M3 14v3h14v-3"/></svg><span data-zh="打印 / 保存 PDF">Print / Save PDF</span></button>
-    </div>
-  </nav>
-  <main>
-    <header>
-      <div class="mast">
-        <div>
-          <p class="kicker" data-zh="AI Builder · 产品与工具开发">AI Builder · Products &amp; tools</p>
-          <h1 id="name">Sun Ning</h1>
-        </div>
-        <address>
-          <a class="mail" id="mail" hidden></a>
-          <a class="home" href="index.html?lang=en">sunning.dev</a>
-        </address>
-      </div>
-      <p class="lead" id="bio" data-zh="我用 AI 智能体开发网页应用和微信小程序。我负责梳理用户流程、拆分任务，并用实际场景验收功能。我也为自己的视频制作和写作开发工具。">I build web apps and WeChat Mini Programs with AI coding agents. I map user workflows, break the work into tasks and test the results against real scenarios. I also build tools for my own videos and writing.</p>
-      <p id="copy-status" role="status"></p>
-      <textarea id="manual" rows="5" readonly hidden aria-label="Bio"></textarea>
-    </header>
-    <section aria-labelledby="work">
-      <h2 id="work"><span data-zh="项目经历">Selected projects</span><span class="mono" data-zh="客户委托 / 个人项目">Client / Personal</span></h2>
-      <ol>
-        <li><article>
-          <div class="scope"><b>01</b><span data-zh="商业委托">Paid client</span></div>
-          <div>
-            <h3><a data-project="voice-edu-platform" href="index.html?lang=en#work/voice-edu-platform" data-zh="课后录音听评平台">Voice practice &amp; feedback</a></h3>
-            <p data-zh="为一家教育机构开发官网、微信小程序和教师听评后台。我把评语与每次录音关联，学生复练待评时仍能查看上次反馈。2026 年 12 月，本地流程模拟通过全部 149 项检查。">I built a studio website, a student Mini Program and a teacher console. I tied feedback to each recording so students can see their previous grade while a new take awaits review. All 149 local workflow checks passed in December 2026.</p>
-            <div class="meta"><span class="stack">Node.js · SQLite · WeChat</span><a class="evidence" data-project="voice-edu-platform" href="index.html?lang=en#work/voice-edu-platform" data-zh="查看流程与测试范围">Workflow &amp; test scope</a></div>
-          </div>
-        </article></li>
-        <li><article>
-          <div class="scope"><b>02</b><span data-zh="个人制作工具">Personal tool</span></div>
-          <div>
-            <h3><a data-project="motion-engine" href="index.html?lang=en#work/motion-engine" data-zh="产品视频渲染与配音对齐">Motion design &amp; voice timing</a></h3>
-            <p data-zh="我把字幕、转场和镜头运动做成可复用组件，把云端配音的断句和停顿对齐到视频时间轴。同一份代码可以渲染横屏、方屏和竖屏。">I built reusable components for titles, transitions and camera moves. I use speech timing data to align cuts with pauses in the voiceover. One source renders landscape, square and vertical video.</p>
-            <div class="meta"><span class="stack">Remotion · React · 60 fps</span><a class="evidence" id="reel" href="media/motion-reel.mp4" data-zh="观看 18 秒样片">Watch the 18-second reel</a></div>
-          </div>
-        </article></li>
-        <li><article>
-          <div class="scope"><b>03</b><span data-zh="个人实验">Personal study</span></div>
-          <div>
-            <h3><a data-project="dual-rag" href="index.html?lang=en#work/dual-rag" data-zh="个人 AI 写作检索系统">Retrieval for AI writing</a></h3>
-            <p data-zh="我把改稿记录和 531 段参考资料存入两个独立索引。写作时分别检索措辞范例和事实依据，让模型区分个人文风与可引用的资料。">I indexed my revisions separately from 531 reference passages. The writing assistant retrieves examples of my phrasing and factual sources independently, giving the model a distinct role for each input.</p>
-            <div class="meta"><span class="stack">Qdrant · bge-m3 · RAG</span><a class="evidence" data-project="dual-rag" href="index.html?lang=en#work/dual-rag" data-zh="查看双库结构">How the indexes work</a></div>
-          </div>
-        </article></li>
-        <li><article>
-          <div class="scope"><b>04</b><span data-zh="个人网页应用">Personal app</span></div>
-          <div>
-            <h3><a data-project="campus-meal" href="index.html?lang=en#work/campus-meal" data-zh="校园食堂选餐工具">Campus meal picker</a></h3>
-            <p data-zh="我做了一个在食堂选餐的网页工具，一周内迭代部署了七次。我在食堂试用时发现，临到窗口再打开浏览器、点筛选，操作还是太慢。">I built a meal picker for my campus canteen and deployed it seven times in a week. When I tried it in the lunch queue, opening a browser and setting filters took too long.</p>
-            <div class="meta"><span class="stack">Web · Vercel</span><a class="evidence" id="meal" data-zh="打开选餐工具" href="https://my-campus-meal.vercel.app">Try the app</a></div>
-          </div>
-        </article></li>
-      </ol>
-    </section>
-  </main>
-  <footer>
-    <a class="home" href="index.html?lang=en">sunning.dev</a>
-    <div>
-      <a class="profile" id="github" href="https://github.com/Gilgameshwang">GitHub</a>
-      <a class="profile" id="linkedin" href="https://www.linkedin.com/in/ning-sun-b05a90454">LinkedIn</a>
-    </div>
-  </footer>
-</div>
+<div class="page" id="page"></div>
+<noscript><p style="padding:24px">This résumé is assembled from shared data with JavaScript. A plain-text version is at <a href="llms.txt">llms.txt</a>. 此页需要 JavaScript，纯文本版本见 llms.txt。</p></noscript>
 <script src="data/profile.js"></script>
+<script src="data/portfolio.js"></script>
 <script>
 (function () {
-  "use strict";
-  const byId = id => document.getElementById(id);
-  const copy = byId("copy"), manual = byId("manual"), status = byId("copy-status");
-  const langButtons = document.querySelectorAll("[data-lang]");
-  const labels = Array.from(document.querySelectorAll("[data-zh]"), el => [el, el.textContent]);
-  const mail = SN.contact.email.join("@");
-  byId("mail").textContent = mail;
-  byId("mail").href = "mailto:" + mail;
-  byId("mail").hidden = false;
-  ["linkedin", "github"].forEach(id => { byId(id).href = SN.link(id).href; });
-  byId("meal").href = SN.project("campus-meal").links[0].href;
-  const video = SN.project("motion-engine").media.video;
-  let lang, messageTimer;
-  function linkEntries(printing) {
-    const home = printing ? "https://sunning.dev/" : "index.html";
-    const base = home + "?lang=" + lang;
-    document.querySelectorAll(".home").forEach(el => { el.href = base; });
-    document.querySelectorAll("[data-project]").forEach(el => { el.href = base + "#work/" + el.dataset.project; });
-    byId("reel").href = (printing ? "https://sunning.dev/" : "") + video;
+  'use strict';
+  var SN = window.SN, me = SN.person, page = document.getElementById('page'), lang = SN.getLang(), timer;
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var tt = function (v) { return v == null ? '' : Array.isArray(v) ? v[lang === 'zh' ? 1 : 0] : typeof v === 'object' ? (v[lang] || v.en) : String(v); };
+  var t = function (v) { return esc(tt(v)); };
+  var mail = SN.contact.email.join('@'), wechat = SN.contact.wechat.join('');
+  var caseOf = function (id) { return (window.PORTFOLIO || []).filter(function (p) { return p.id === id && !p.draft; })[0] || {}; };
+  function row(p) {
+    var f = (p.facts || [])[0], role = caseOf(p.id).role || p.short, reel = p.media && p.media.video;
+    return '<li><article><div class="num">' + (f ? '<b>' + esc(f.value) + '</b><span>' + t(f.label) + '</span>' : '') + '</div><div><h3><a data-to="index.html" data-hash="#work/' + p.id + '">' + t(p.title) + '</a></h3>' +
+      '<p class="meta"><span>' + t(role) + '</span>' + (p.status ? '<span class="live">' + t(p.status) + '</span>' : '') + (p.links || []).map(function (l) { return '<a class="link" href="' + l.href + '">' + t(l.label) + ' ↗</a>'; }).join('') + (reel ? '<a class="link" data-to="' + reel + '">' + t(['18-second reel ↗', '18 秒样片 ↗']) + '</a>' : '') + '</p><p class="sum">' + t(p.summary) + '</p></div></article></li>';
   }
-  function setLanguage(next) {
-    lang = next;
-    const zh = lang === "zh";
-    document.documentElement.lang = zh ? "zh-Hans" : "en";
-    byId("tools").setAttribute("aria-label", zh ? "履历工具" : "Résumé controls");
-    byId("name").textContent = SN.t(SN.person.name, lang);
-    document.title = byId("name").textContent + (zh ? " · AI Builder 履历" : " · AI Builder");
-    labels.forEach(([el, source]) => { el.textContent = zh ? el.dataset.zh : source; });
-    langButtons.forEach(btn => btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang)));
-    linkEntries(false);
-    manual.setAttribute("aria-label", zh ? "个人简介" : "Bio");
-    status.textContent = "";
-    manual.hidden = true;
+  function render() {
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en'; document.title = tt(me.name) + ' · ' + tt(['Résumé', '个人履历']);
+    page.innerHTML = '<nav class="tools"><a class="link" data-to="index.html">' + t(['← Portfolio', '← 作品集']) + '</a><div><span class="langs" role="group" aria-label="' + t(['Language', '语言']) + '"><button type="button" data-lang="en" lang="en" aria-pressed="' + (lang === 'en') + '">EN</button><button type="button" data-lang="zh" lang="zh-Hans" aria-pressed="' + (lang === 'zh') + '">中文</button></span><button type="button" id="copy">' + t(['Copy bio', '复制简介']) + '</button><button type="button" id="print">' + t(['Print / Save PDF', '打印 / 存为 PDF']) + '</button></div></nav>' +
+      '<header><div class="mast"><h1>' + t(me.name) + ' <small>' + t(me.nameAlt) + '</small></h1><address><a href="mailto:' + mail + '">' + mail + '</a><span>' + t(['WeChat: ', '微信：']) + wechat + '</span><a data-to="index.html">sunning.dev</a>' + SN.links.map(function (l) { return '<a href="' + l.href + '">' + esc(l.href.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</a>'; }).join('') + '</address></div>' +
+      '<div class="lead"><b>' + t(me.field) + '</b><p id="bio">' + t(me.method) + '</p></div><p id="status" role="status"></p><textarea id="manual" rows="4" readonly hidden aria-label="' + t(['Bio', '个人简介']) + '"></textarea></header>' +
+      '<main><h2>' + t(['Six projects', '六个项目']) + '</h2><ol>' + SN.projects.map(row).join('') + '</ol><div class="foot"><section><h2>' + t(['Available for', '可以合作']) + '</h2><ul>' + SN.offers.map(function (o) { return '<li>' + t(o.title) + '</li>'; }).join('') + '</ul><p class="small">' + t(SN.mode) + '</p></section><section><h2>' + t(['Working method', '工作方式']) + '</h2><ul>' + SN.principles.map(function (p) { return '<li>' + t(p.title) + '</li>'; }).join('') + '</ul></section><section><h2>' + t(['The edge', '特别之处']) + '</h2><p>' + t(me.edge.title) + '</p><p class="small">' + t(me.study) + '<br>' + t(me.edge.proof) + '</p></section></div></main>';
+    links(false);
   }
-  langButtons.forEach(btn => btn.addEventListener("click", () => {
-    const next = btn.dataset.lang;
-    setLanguage(next);
-    SN.saveLang(next);
-    const url = new URL(location.href);
-    url.searchParams.set("lang", next);
-    try { history.replaceState(null, "", url.href); } catch (_) { /* Local files may restrict history changes. */ }
-  }));
-  copy.addEventListener("click", async () => {
-    const source = lang;
-    const text = byId("name").textContent + " · AI Builder\n" + byId("bio").textContent + "\nsunning.dev";
-    clearTimeout(messageTimer);
-    manual.hidden = true;
-    try {
-      await navigator.clipboard.writeText(text);
-      if (lang !== source) return;
-      status.textContent = lang === "zh" ? "简介已复制" : "Bio copied";
-      messageTimer = setTimeout(() => { status.textContent = ""; }, 2500);
-    } catch (_) {
-      if (lang !== source) return;
-      manual.value = text;
-      manual.hidden = false;
-      manual.focus();
-      manual.select();
-      status.textContent = lang === "zh" ? "已选中简介，请手动复制。" : "Your bio is selected. Copy the text manually.";
-    }
+  function links(printing) { // a saved PDF needs absolute addresses
+    [].forEach.call(page.querySelectorAll('[data-to]'), function (a) { var to = a.getAttribute('data-to'), hash = a.getAttribute('data-hash') || ''; a.href = (printing ? 'https://sunning.dev/' : '') + (to === 'index.html' ? (printing ? '' : to) + '?lang=' + lang + hash : to); });
+  }
+  function note(v) { var s = document.getElementById('status'); s.textContent = tt(v); clearTimeout(timer); timer = setTimeout(function () { s.textContent = ''; }, 2600); }
+  page.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'print') return window.print();
+    if (b.id === 'copy') { var text = tt(me.name) + ' · ' + tt(me.field) + '\n' + tt(me.method) + '\nsunning.dev', m = document.getElementById('manual'); return navigator.clipboard.writeText(text).then(function () { m.hidden = true; note(['Bio copied', '简介已复制']); }, function () { m.value = text; m.hidden = false; m.focus(); m.select(); note(['The bio is selected. Copy it by hand.', '已选中简介，请手动复制。']); }); }
+    lang = b.dataset.lang; SN.saveLang(lang); render(); var u = new URL(location.href); u.searchParams.set('lang', lang); try { history.replaceState(null, '', u.href); } catch (_) { /* file:// */ } page.querySelector('[data-lang=' + lang + ']').focus();
   });
-  window.addEventListener("beforeprint", () => linkEntries(true));
-  window.addEventListener("afterprint", () => linkEntries(false));
-  byId("print").addEventListener("click", () => window.print());
-  setLanguage(SN.getLang());
+  addEventListener('beforeprint', function () { links(true); }); addEventListener('afterprint', function () { links(false); });
+  render();
 })();
 </script>
 </body>

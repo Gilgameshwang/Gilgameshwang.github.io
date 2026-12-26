@@ -41,13 +41,15 @@ for(const p of list){
 assert(list.length>0);
 for(const p of SN.projects)assert(ids.has(p.id),'Keep legacy project link working for '+p.id);
 const reel=SN.project('motion-engine').media;
-for(const f of ['app.js','style.css','gallery.html','resume.html','portfolio.css','portfolio.js','practice-demo.html','covers.js','stack.js','assets/mark.svg',reel.video,reel.poster,'media/builder.png'])local(f);
+for(const f of ['app.js','style.css','gallery.html','resume.html','practice-demo.html','assets/mark.svg',reel.video,reel.poster,'media/atelier-card.jpg','media/atelier-still.jpg',
+  'atelier/main.js','atelier/stage.js','atelier/shaders.js','atelier/util.js','atelier/atelier.css','arsenal/video/motion-reel-scrub.mp4','arsenal/plates/cycles-85mm-color.jpg','arsenal/plates/cycles-85mm-depth.jpg'])local(f);
+for(const p of SN.projects)if(p.stage&&p.stage.widget)local('atelier/widgets/'+p.stage.widget+'.js');
 for(const match of read('resume.html').matchAll(/data-project="([^"]+)"/g))assert(ids.has(match[1]),'Broken résumé link '+match[1]);
 const person={'@type':'Person','@id':base+'#author',name:'Sun Ning',alternateName:'孙柠',url:base,sameAs:SN.links.map(l=>l.href)};
 const schema={'@context':'https://schema.org','@type':'ProfilePage',url:base,mainEntity:person,
   hasPart:list.map(p=>({'@type':'CreativeWork',name:p.title[0],alternateName:p.title[1],url:target(p.id),creator:{'@id':person['@id']},description:p.built[0],inLanguage:['en','zh-Hans']}))};
 const text=[
-  '# Sun Ning (孙柠) — AI Builder','',
+  '# Sun Ning (孙柠): AI-native full-stack and real-time visuals','',
   '> A personal collection of AI tools, client work and experiments. Project descriptions and evidence are provided by Sun Ning.','',
   '- [Résumé]('+base+'resume.html?lang=en)',
   '- [中文履历]('+base+'resume.html?lang=zh)',

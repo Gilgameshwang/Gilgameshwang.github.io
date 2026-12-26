@@ -6,6 +6,8 @@ Real samples live here. Every concept reads the paths from `data/profile.js`.
 |---|---|---|
 | `motion-reel.mp4` | `motion-engine` → `media.video` | in place — 1920×1080, 60fps, 1080 frames |
 | `motion-reel-poster.jpg` | `motion-engine` → `media.poster` | in place |
+| `atelier-card.jpg` | sharing card for `index.html` (1200 × 630), captured from the live stage | in place |
+| `atelier-still.jpg` | shown on the homepage when WebGL 2 is missing | in place |
 | `voice-a-reference.mp3` | `voice-lab` → `media.a` (my own read) | not published yet |
 | `voice-b-synth.mp3` | `voice-lab` → `media.b` (the synthesized take) | not published yet |
 

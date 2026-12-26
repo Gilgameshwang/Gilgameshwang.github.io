@@ -1,29 +1,44 @@
 # sunning.dev
 
-Sun Ning’s bilingual AI portfolio. Open `index.html` directly or serve this directory locally. The homepage, case studies and résumé work without a database, API key, package installation or external fonts.
+Sun Ning’s bilingual portfolio. The homepage is a live WebGL drawing: a cross-hatched graphite city, raymarched in GLSL and painted over in thick oil. There is no build step, package install, API key or outside request.
+
+Serve this directory over HTTP (see Local Preview). Browsers block ES modules on `file://`, so opening `index.html` from disk shows only the plain-text version.
 
 ## Main pages
 
-- `index.html` loads the AI portfolio and projects. Drag the layer stack, click a plate to open a case, or press Ctrl/Cmd + K to search.
-- `resume.html?lang=en` and `resume.html?lang=zh` are one-page résumés with print styles and a copyable bio.
-- `?lang=en&focus=motion-engine,dual-rag,voice-edu-platform` moves up to three cases to the front. Their order controls the illustration, introduction and project sequence. Unknown and duplicate IDs are ignored.
-- `?lang=zh#work/dual-rag` opens the retrieval case directly. The demo uses sample text and local keyword matching. Private indexes stay offline.
-- `practice-demo.html` is an isolated, silent, sample workflow. It never accesses the microphone.
-- `gallery.html` preserves the nine-room presentation. Historic `#room-0` through `#room-8` links still work.
-- The homepage hero plays the real 18-second 60 fps render (`media/motion-reel.mp4`, muted, paused off-screen and under reduced motion). `stack.js` (the projected layer stack) is kept but no longer loaded. `covers.js` generates the six covers. They respond to display size and require no WebGL driver.
+- `index.html` is the live stage. Scrolling to a project, or picking it in the index, swaps the monument, palette and optics, and brings up a working demo that moves the drawing.
+- `index.html?view=reader` is the clean reader: every project, number and contact on one screen. The button in the top bar switches between the two.
+- `resume.html?lang=en` and `resume.html?lang=zh` print to one A4 page. All of their copy comes from the data files.
+- `?lang=zh#work/dual-rag` opens a project directly. `?focus=motion-engine,dual-rag` moves up to three projects to the front.
+- `?q=0` to `?q=5` locks the render quality (0 is the finest). Without it, the stage measures frame time and adjusts itself.
+- `gallery.html` keeps the earlier nine-room presentation. Old `#room-0` to `#room-8` links redirect there. `practice-demo.html` is a silent sample workflow and never uses the microphone.
 
-## Adding a case
+## How the stage works
 
-Copy a row in `data/portfolio.js`. Give it a stable lowercase, hyphenated ID, an existing group (`ai`, `product`, `lab`) and English/Chinese pairs for title, category, role, pitch, built and evidence. Use the actual scope and outcome. Supply a local `cover` path (around 960 × 658), `stack` array and optional HTTPS `url`. Omit `demo` for a standard case. `draft: true` hides an entry from the visible list, but all deployed code is public. Keep private drafts outside the repository.
+| File | Job |
+|---|---|
+| `atelier/shaders.js` | All GLSL: eight worlds, the brush pass, the paper and hatching pass, the lens pass |
+| `atelier/stage.js` | Render pipeline, cameras (`VIEWS`), paint-front transitions, quality governor |
+| `atelier/main.js` | Builds the page from the data files, follows the scroll, reader mode, language, contact |
+| `atelier/widgets/*.js` | One interactive demo per project. Each sets `A` / `B` values that its monument reads as uniforms |
 
-After changes run
+Each frame raymarches the current world into a G-buffer, lays brush dabs into a paint buffer, then runs `EffectComposer`: paper, graphite and impasto, then `BokehPass`, `UnrealBloomPass`, a dispersion lens and `OutputPass`. The drawing never enters the text column, so copy always sits on bare paper.
+
+With `prefers-reduced-motion` the stage draws stills and never loops. Without WebGL 2 the page shows `media/atelier-still.jpg` and keeps all text and demos. Sound is off by default and uses only the recorded files in `arsenal/sfx/`.
+
+## Adding a project
+
+1. Add an entry to `SN.projects` in `data/profile.js`: a lowercase hyphenated `id`, English and Chinese copy, `facts`, a short `stamp` for the index, and a `stage` block (`scene`, `widget`, paper and ink colours, `pigments`, `optics`, `caption`). `scene` is any world in `shaders.js`. Leave out `widget` for a project with no demo.
+2. Add a row with the same `id` to `data/portfolio.js`, with `role`, `pitch`, `built` and `evidence` in both languages. `draft: true` hides it, but everything deployed is public.
+3. If the Chinese copy changed, rebuild the display font with `python3 scripts/subset-cjk.py path/to/NotoSerifSC.ttf`. Characters outside the subset fall back to the system serif.
+4. Refresh the text fallback, Schema.org profile and `llms.txt`:
 
 ```sh
 node scripts/portfolio.mjs
 node scripts/portfolio.mjs --check
 ```
 
-This refreshes the readable HTML fallback, Schema.org profile and `llms.txt` from the same public entries. The check validates required translations, assets, IDs and résumé links. The résumé is a deliberate four-case selection and can be edited separately. The main sharing card is `media/builder.png`. Review page previews before publishing.
+The sharing card is `media/atelier-card.jpg` (1200 × 630).
 
 ## Spatial gallery
 
@@ -42,8 +57,8 @@ python3 -m http.server 8000 --bind 127.0.0.1
 ## Portfolio links and controls
 
 - `?lang=zh#room-2` opens the motion studio. Type up to 32 characters and press Enter to replay all three formats.
-- `?lang=en#work/motion-engine` opens a case study. Keep the six project IDs stable. The drawer copies public URLs using the canonical domain in `index.html`.
+- Keep the six project IDs stable, because published links use them.
 - Focus the reel waveform and use ← or → to step one frame, Shift + arrow to step one second, or Space to play or pause. Reduced-motion and data-saving preferences disable autoplay.
 - Contact drafts live in memory for the current page only. Visitors can copy the draft and contact Sun Ning via email, WeChat or LinkedIn. If clipboard access is blocked, the WeChat button offers a selectable ID in place.
-- The example project’s 149 checks refer to a December 2026 local workflow simulation. The counter replays that snapshot.
+- The practice platform is live in production. Its 163 of 163 result refers to the automated smoke tests. The demos on this site use sample data.
 - Keep the waveform samples and chapter frame numbers in `data/profile.js` in sync with the reel. Refresh `media/social-preview.png` (1200 × 630) when changing the spatial gallery.
