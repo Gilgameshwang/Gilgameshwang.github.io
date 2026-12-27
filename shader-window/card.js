@@ -39,7 +39,7 @@
   function off() { dark = true; still(); say(); read(); }
   function back() { dark = false; still(); say(); read(); }
   function onState(s) {
-    if (s === "ready") { if (!E.awake) state = "rest"; if (root) { root.classList.remove("is-wait"); read(); } return; }
+    if (s === "ready") { state = E.awake ? "draw" : "rest"; clearInterval(timer); if (E.awake) timer = setInterval(read, 500); if (root) { root.classList.remove("is-wait"); read(); } return; }
     if (s === "bake" && root) { still(); root.classList.add("is-wait"); }
     state = s; read(); clearInterval(timer); if (s === "draw") timer = setInterval(read, 500); if (s === "rest" && c.onRest) c.onRest();
   }
@@ -57,7 +57,7 @@
     return [
       { cls: "o-title o-atl", col: "t", row: 0, x: -372, w: 410, html: head + '<h2 id="h-' + k + '">' + (c.lang() === "zh" ? '<span class="nb">先起线稿，</span><span class="nb">再上颜料。</span>' : 'Line first, <span class="nb">then paint.</span>') + '</h2><p class="lead">' + L("Every project has a drawing on this easel. Your GPU computes it as you watch. Move across it and the line takes paint.", "每个项目在这张画架上都有一幅图，由你的 GPU 当场计算。在画面上移动，线稿就会上色。") + '</p><div class="atl__n"><p class="atl__now" aria-live="polite"></p><button type="button" class="go atl__go"></button></div><p class="atl__r mono"></p>' },
       { cls: "card o-easel", col: "b", row: 0, x: 262, w: 700, html: '<div class="easel__v" tabindex="0" role="img"><img class="easel__still" alt="" decoding="async"></div>' },
-      { cls: "card card--ink o-tray", col: "b", row: 1, x: 262, w: 700, html: '<div class="tray__p" role="group" aria-label="' + L("Drawing", "图稿") + '">' + P.map(function (p, i) { return '<button type="button" data-draw="' + esc(p.id) + '" title="' + esc(c.T(p.title)) + '" aria-label="' + pad2(i + 1) + " " + esc(c.T(p.title)) + '" style="background-image:url(' + esc(SN.resolve("media/gallery/thumbs.webp")) + ");background-size:" + P.length * 100 + "% 100%;background-position:" + (P.length > 1 ? i / (P.length - 1) * 100 : 0).toFixed(3) + '% 0"><b>' + pad2(i + 1) + "</b></button>"; }).join("") + '</div>' +
+      { cls: "card card--ink o-tray", col: "b", row: 1, x: 262, w: 700, html: '<div class="tray__p" role="group" aria-label="' + L("Drawing", "图稿") + '">' + P.map(function (p, i) { return '<button type="button" data-draw="' + esc(p.id) + '" title="' + esc(c.T(p.title)) + '" aria-label="' + pad2(i + 1) + " " + esc(c.T(p.title)) + '"><img src="' + esc(SN.resolve("media/gallery/thumbs.webp")) + '" alt="" style="margin-left:' + -i * 100 + '%"><b>' + pad2(i + 1) + "</b></button>"; }).join("") + '</div>' +
         '<div class="tray__b"><div class="tray__g" role="group" aria-label="' + L("Layers", "图层") + '">' + [["line", L("Line", "线稿")], ["depth", L("Depth", "深度")], ["paint", L("Paint", "颜料")]].map(function (x) { return '<button type="button" class="ch ch--' + x[0] + '" data-chan="' + x[0] + '"><i></i>' + x[1] + "</button>"; }).join("") + '</div><div class="tray__g"><button type="button" class="btn btn--s" data-do="fill">' + L("Fill", "铺满") + '</button><button type="button" class="btn btn--s" data-do="clear">' + L("Clear", "擦净") + "</button></div></div>" }
     ];
   }
@@ -88,7 +88,7 @@
   function say() {
     if (!root) return; var p = item(), n = SN.projects.indexOf(p), tap = window.matchMedia("(hover: none)").matches, s = '<b class="mono">' + pad2(n + 1) + "</b> <b>" + c.esc(c.T(p.title)) + "</b><span>";
     if (seen && !dark) s += c.esc(seen);
-    else if (dark) s += failed ? L("This browser has no WebGL 2, so this is the finished picture.", "这个浏览器不支持 WebGL 2，这里显示的是完成图。") : L("The GPU is busy elsewhere. This is the finished picture until it comes back.", "GPU 暂时不可用，恢复前先显示完成图。");
+    else if (dark) s += failed ? L("The live easel didn’t start in this browser, so this is the finished picture.", "实时画架没能在这个浏览器里启动，这里显示的是完成图。") : L("The GPU is busy elsewhere. This is the finished picture until it comes back.", "GPU 暂时不可用，恢复前先显示完成图。");
     else if (c.REDUCED) s += L("Reduced motion is on, so it arrives finished.", "你开启了减弱动态效果，所以直接显示完成图。");
     else s += tap ? L("Tap to drop paint, or drag sideways to brush.", "点按滴下颜料，左右拖动即可刷涂。") : L("Move to brush, click to drop paint.", "移动即可刷涂，点击滴下颜料。");
     s += "</span>"; if (s === said) return; said = s; $(".atl__now", root).innerHTML = s; $(".atl__go", root).textContent = L("Open its room", "去它的展厅") + " →";

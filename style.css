@@ -96,10 +96,13 @@ h1, h2, h3 { text-wrap: balance; }
 .gauge button, .gauge button span { transition: opacity .2s; }
 .is-3d .gauge button { text-shadow: 0 0 3px #0a0f15, 0 0 8px #0a0f15; }
 .is-3d .gauge button[aria-current="true"] span { border-radius: 3px; background: rgba(10, 15, 21, .84); box-shadow: 0 0 0 4px rgba(10, 15, 21, .84); }
-.is-3d.is-moving .gauge:not(:hover):not(:focus-within) button:not([aria-current="true"]) { opacity: 0; }
+.is-3d.is-moving .gauge:not(:hover):not(:focus-within) button { opacity: 0; }   /* cards pass under it. The marker and the focus ring still say where you are */
 @media (max-width: 1560px) { .gauge:not(:hover):not(:focus-within) button:not([aria-current="true"]) span { opacity: 0; } }
 
 .ring { position: fixed; z-index: 40; left: 50%; bottom: 0; width: 520px; height: 46px; margin-left: -260px; cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; outline-offset: -4px; }
+.ring::before { content: ""; position: absolute; z-index: -1; left: -200px; right: -200px; bottom: 0; height: 84px; opacity: 0; transition: opacity .2s; pointer-events: none;
+  background: radial-gradient(50% 100% at 50% 100%, #080c12 38%, rgba(8, 12, 18, .8) 62%, rgba(8, 12, 18, 0)); }
+.is-3d.is-moving .ring::before { opacity: 1; }
 .ring__w { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent); mask-image: linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent); }
 .ring__s { position: absolute; left: 50%; bottom: 0; height: 100%; width: 0; }
 .ring__s::before { content: ""; position: absolute; left: -520px; width: 2000px; bottom: 0; height: 9px; opacity: .45; background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 10.4px); }
@@ -530,8 +533,9 @@ html:not(.is-flat) .card.o-easel, .is-flat .o-easel { padding: .8rem; border-col
 .is-3d .is-live .easel__cv.is-drawn { cursor: none; }                                                    /* the shader draws the brush */
 .o-tray { padding: .75rem .875rem; }
 .tray__p { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; }
-.tray__p button { position: relative; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 2px; background-color: #221e1a; box-shadow: 0 0 0 1px rgba(255, 220, 170, .18); opacity: .62; }
+.tray__p button { position: relative; overflow: hidden; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 2px; background-color: #221e1a; box-shadow: 0 0 0 1px rgba(255, 220, 170, .18); opacity: .62; }
 .tray__p button b { position: absolute; left: 0; bottom: 0; padding: .2rem .35rem; background: rgba(12, 16, 22, .82); font: 500 var(--t1)/1 var(--f-mono); color: #dfe6ec; }
+.tray__p img { display: block; width: auto; height: 100%; max-width: none; }   /* one strip, one 4:3 tile per project */
 .tray__p button:hover { opacity: 1; } .tray__p button[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--slab-ink), 0 0 0 4px var(--lime); } .tray__p button[aria-pressed="true"] b { background: var(--lime); color: var(--ink); }
 .tray__b { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; margin-top: .75rem; } .tray__g { display: flex; gap: .375rem; }
 .ch { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.125rem; padding: .25rem .75rem; border: 1px solid var(--ln); border-radius: 5px; background: none; font-size: var(--t2); color: var(--fg2); white-space: nowrap; }

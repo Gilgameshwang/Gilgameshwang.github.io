@@ -118,7 +118,7 @@ export class Engine {
     if (!this.lost) { this.free(G); this.free(O); gl.deleteTexture(atlas); gl.deleteTexture(field); if (!ok) { this.free(next.layers); this.free(next.near); } } if (!ok) return null; next.key = id; this.sheets.set(id, next); this.stats.bakes++; return next;
   }
   // Only a real change of size is worth a new bake.
-  resize() { const b = this.canvas.parentElement; if (!this.set || this.lost || !this.want || !b || !b.clientWidth) return; if (Math.abs(b.clientWidth - this.set.cssW) > 2 || Math.abs(b.clientHeight - this.set.cssH) > 2) { this.want[3] = true; this.load(...this.want); } }
+  resize() { const b = this.canvas.parentElement; if (!this.set || this.lost || !this.want || !b || !b.clientWidth) return; if (this.set.key !== this.want[0]) { this.load(...this.want); return; } if (Math.abs(b.clientWidth - this.set.cssW) > 2 || Math.abs(b.clientHeight - this.set.cssH) > 2) { this.want[3] = true; this.load(...this.want); } }
 
   /* ---------------------------------------------------------------- input */
   move(x, y, ink = true) { const P = this.P; if (!P.on) { P.px = x; P.py = y; } P.x = x; P.y = y; P.on = true; P.paint = ink; this.own = true; this.leanT = [(x - .5) * -.022, (y - .5) * -.016]; this.wake(); }

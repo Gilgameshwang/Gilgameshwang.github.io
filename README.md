@@ -1,12 +1,12 @@
 # sunning.dev
 
-Sun Ning’s portfolio: a corridor of rooms you move through with the wheel, a finger, the keyboard or the focus ring. Each project hangs in its own room with a bench you can use. Static files, no build step, no requests to other hosts.
+Sun Ning’s portfolio: a corridor of rooms you move through with the wheel, a finger, the keyboard or the focus ring. Each project hangs in its own room with a bench you can use. Pictures of the six projects hang on the walls in between, and an atelier further in lets you paint them. Static files, no build step, no requests to other hosts.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1   # then open http://localhost:8000/
 ```
 
-Serve the folder over HTTP. Opened as a plain file, the page still works, but the browser won’t hand local images to WebGL, so the entry visual falls back to its flat version.
+Serve the folder over HTTP. Opened as a plain file, the page still works, but the browser won’t hand local images to WebGL or load modules. The entry visual falls back to its flat version, the wall frames stay empty and the atelier shows finished pictures.
 
 ## Pages
 
@@ -19,7 +19,7 @@ Serve the folder over HTTP. Opened as a plain file, the page still works, but th
 | `/resume.html` | One A4 page in either language, with print styles. |
 | `/?perf` | Adds a readout for the current machine: average fps, frame-time percentiles, GPU time where the browser offers it, scene resolution and draw calls. |
 
-Rooms: 00 entry, 01–06 projects in the order of `SN.projects`, then the numbers, work with me, and contact.
+Rooms: 00 entry, 01–06 projects in the order of `SN.projects`, 07 the atelier, 08 the numbers, 09 work with me, 10 contact.
 
 ## Files
 
@@ -29,13 +29,17 @@ Rooms: 00 entry, 01–06 projects in the order of `SN.projects`, then the number
 | `data/samples.js` | Sample data for the benches: waveforms, policy rules and cases, retrieval passages. |
 | `app.js` | Rooms, camera, header, gauge, focus ring, drawer, reading view, language. |
 | `field.js` | The WebGL2 corridor: building, reflections, room data, camera lens. Plain WebGL2, no library. |
+| `walls.js` | The gallery on both walls: recesses, frames, plaques, track lights and their reflection. Drawn inside `field.js`’s context. |
+| `folds.js` | How each room’s cards swing out of the way as the camera passes. |
 | `take.js` | The entry visual: the reel opened into code, structure, picture and sound. Drawn inside `field.js`’s context. |
 | `benches.js` | The six benches. |
+| `shader-window/` | The atelier. `card.js` is the room, `engine.js` bakes and paints, `scene.js` turns a project into a drawing, `glsl.js` holds the shaders. |
 | `loupe.js` | The lens over the numbers. |
 | `style.css` | Everything visual on the page. |
 | `perf.js` | The `?perf` readout. Not loaded otherwise. |
 | `scripts/portfolio.mjs` | Checks the data and writes the HTML fallback, JSON-LD and `llms.txt`. |
-| `scripts/perf-scroll.mjs` | Scrolls the whole site with real wheel input in Playwright and prints frame-time percentiles. |
+| `scripts/perf-scroll.mjs` | Scrolls the whole site and paints in the atelier with real input in Playwright, and prints frame-time percentiles. |
+| `scripts/bake-gallery.mjs` | Paints the wall pictures and thumbnails in `media/gallery/` with the atelier’s engine. |
 | `scripts/subset-cjk.py` | Rebuilds the small Chinese font from the characters the site uses. |
 
 ## Adding a project
@@ -49,28 +53,34 @@ node scripts/portfolio.mjs           # writes index.html sections and llms.txt
 node scripts/portfolio.mjs --check   # verifies only
 ```
 
-4. If the copy uses new Chinese characters, rebuild the font. Until then those characters use the visitor’s system font. The script’s header explains how to get the two source files.
+4. Paint its wall pictures with `node scripts/bake-gallery.mjs <id>`. This needs Playwright, not a GPU. Until then its frames are lit but empty and its atelier thumbnail is blank. The live drawing works either way. The `window` field picks what is drawn.
+5. If the copy uses new Chinese characters, rebuild the font. Until then those characters use the visitor’s system font. The script’s header explains how to get the two source files.
 
 The résumé is a separate, deliberate selection. Edit `resume.html` by hand.
 
 ## What hangs in the corridor
 
-Every portal and wall shows its room’s own data, so looking ahead is looking at the work. A project picks its motif with `room.motif`. Where a motif is a count, the number comes from the project’s first fact.
+Between two portals the walls fold inwards, and each fold holds a framed picture of the project ahead: chalk on the left, oil on the right. The bay before the atelier shows all of them at once. Click a frame to put that project on the easel.
+
+Every portal, and the strip of wall under the pictures, shows its room’s own data. A project picks its motif with `room.motif`. Where a motif is a count, the number comes from the project’s first fact.
 
 | Motif | What you see |
 |---|---|
-| `film` | The whole reel along both walls, one pixel column per frame, with a tick per ten frames. Frame times of your own visit stand along the floor. |
-| `tests` | One lamp per smoke test round the door, and takes with their pauses left open on the walls. |
-| `wave` | The reel’s 152 loudness windows, on the frame and standing along the walls. |
+| `film` | The reel’s frame marks, one per ten frames, round the door and under the pictures. Frame times of your own visit stand along the floor. |
+| `tests` | One lamp per smoke test round the door, and takes with their pauses left open under the pictures. |
+| `wave` | The reel’s 152 loudness windows, on the frame and under the pictures. |
 | `checks` | One gate per guardrail check. You pass through all of them. |
 | `points` | One point per passage of fact, threaded to its nearest neighbour. Drafts are kept apart, in amber. |
 | `steps` | One step per deploy. |
+| `studio` | The atelier’s door: one tick per picture, and warm light in the room behind it. |
 | `frames` | The default for a new project: a measured ring. |
 
 ## How the corridor stays smooth
 
-- Cards and WebGL share one projection. While the camera moves, a card changes only `transform` and `opacity`. No blur, filter or `z-index` is written per frame. At rest the transform is removed, so text sits on whole pixels.
-- There is one WebGL context. Every program is compiled, linked and drawn once, hidden, before the canvas is shown.
+- Cards and WebGL share one projection. While the camera moves, a card changes only `transform` and `opacity`. No blur, filter or `z-index` is written per frame. Once the camera passes a room, its cards follow a fold from `folds.js`, which depends only on where the camera is. At rest every card has the same flat transform, so text sits on whole pixels and no layer is rebuilt.
+- There are two WebGL contexts and never two drawing in one frame. The corridor draws only while something in it moves. The easel draws only while the camera is at rest in the atelier, stops the moment it moves, and keeps its baked drawings in memory. `SN.gpu` counts both and any overlap.
+- Every program in both contexts is compiled, linked and drawn once, hidden, before either canvas is shown.
+- Where a picture wall covers the building, the building is not worked out underneath it. The plates load one at a time while the camera is still.
 - The corridor is one full-screen shader plus a handful of instanced draws into a texture, then a lens pass to the screen. While the reel plays and the camera rests, only the lens pass repeats.
 - At speed the scene is drawn at down to three quarters size and sharpens as the camera slows. If a GPU still can’t keep up it drops further, to half at the least. Cards and the entry’s layers always stay sharp.
 - The wheel feeds a critically damped camera. It settles on a room only after 480 ms without wheel input and once it has almost stopped.
@@ -85,7 +95,7 @@ node scripts/perf-scroll.mjs --channel=chrome            # this checkout, on the
 node scripts/perf-scroll.mjs --channel=chrome --root=../other-checkout
 ```
 
-The gate is avgFps ≥ 57, p95 ≤ 18 ms and no frame above 50 ms after the first second, on a GTX 1050 Ti class GPU at 1920 × 1080. The script prints the renderer it got and judges the gate only on a real GPU. `qa/` holds the last review: screenshots and measured numbers.
+It measures the corridor on the wheel, there and back, and then the easel under a moving brush. The gate for each is avgFps ≥ 58, p95 ≤ 18 ms and no frame above 50 ms after the first second, on a GTX 1050 Ti class GPU at 1920 × 1080. The script prints the renderer it got and judges frame times only on a real GPU. It fails on any renderer if a shader is compiled after the page is lit, two contexts draw in one frame, anything is drawn at rest, or a request leaves the site. `qa/depth-v4/` holds the last review: screenshots and measured numbers.
 
 ## Ground rules
 

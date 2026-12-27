@@ -484,7 +484,7 @@
   }
   var REST = null;
   function rest(on) {
-    if (REST === on) return; REST = on; html.classList.toggle("is-moving", !on);
+    if (REST === on) return; REST = on; html.classList.toggle("is-moving", !on || (MODE3D && Math.abs(nav.p - Math.round(nav.p)) > .02));   // held still between two rooms counts as on the way
     if (on) { var k = Math.round(nav.p); if (Math.abs(nav.p - k) < 1e-3) OBJS.forEach(function (o) { if (o.room === k) { put(o, "transform", FLAT); put(o, "opacity", "1"); } }); syncScroll(); if (MODE3D) remember(k); }
   }
 

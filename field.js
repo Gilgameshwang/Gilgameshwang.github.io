@@ -544,7 +544,7 @@ void main() {
     /* ---------------------------------------------------------------- boot, loss and recovery */
     function boot() { start(); (function wait() { if (lost) return; if (!linked()) { setTimeout(wait, 12); return; } try { finish(); warm(); } catch (e) { ready = false; if (window.console) console.error(e.message); if (cfg.fail) cfg.fail(); return; } if (wall) wall.again(); if (cfg.ready) cfg.ready(); if (cfg.kick) cfg.kick(); })(); }
     canvas.addEventListener("webglcontextlost", function (e) { e.preventDefault(); lost = true; ready = false; });
-    canvas.addEventListener("webglcontextrestored", function () { lost = false; G = null; if (take) take.lose(); if (wall) wall.lose(); boot(); });
+    canvas.addEventListener("webglcontextrestored", function () { lost = false; G = null; aniso = gl.getExtension("EXT_texture_filter_anisotropic"); if (take) take.lose(); if (wall) wall.lose(); boot(); });
     var api = {
       gl: gl, build: build, resize: resize, pace: pace, setPlates: setCards, setClearings: setClearings, drawLabels: drawLabels, constellation: constellation, findPoint: findPoint, setHits: setHits, tick: tick,
       start: boot, image: function (name, src) { try { texture(name, src); } catch (e) { delete IMG[name]; } /* file:// images are off limits */ }, setMix: function (v) { R.mixTo = v; }, draw: function (st, dt) { return lost ? false : draw(st, dt); }, get ready() { return ready; }, get scale() { return G && G.s || 1; }, get info() { return { calls: calls, ticks: ticks, programs: Object.keys(SRC).length }; }
