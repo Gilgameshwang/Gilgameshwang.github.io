@@ -12,7 +12,7 @@
    Any of them also takes `ground` (a name from GROUNDS) and `view` (camera overrides: az, el, ta, span, persp).
 
    Without a `window` field a project gets the specimen, so a new project needs no drawing work at all. */
-import { MAX_PARTS } from "./glsl.js";
+import { MAX_PARTS } from "./glsl.js?v=20261227v42";
 
 /* lit and shaded colour of each pigment */
 export const PIGMENTS = {
@@ -151,8 +151,8 @@ const DRAW = {
     const img = env.images[spec.poster], f = env.facts, n = 13; k.group({ fact: 0 });
     for (let i = 0; i < n; i++) { const last = i === n - 1, z = 3.0 - (n - 1 - i) * .74 - (last ? 0 : .5), b = k.box(0, .42, z, 7.4, 4.16, .09, last ? "titanium" : ["vermilion", "titanium", "ochre", "titanium"][i % 4]); if (last) k.picture(b, img, "front", { px: 640 }); }
     for (const s of [-1, 1]) { k.box(s * 3.2, 0, -1.2, .34, .30, 11, "slate"); for (let i = 0; i < 9; i++) k.box(s * 3.2, .30, 3.6 - i * 1.1, .5, .12, .14, "ochre"); }
-    if (f[0]) { k.group({ fact: 0 }); k.type(f[0].value, 4.35, 0, 3.5, 1.15, .34, "vermilion", { align: "left", face: "top", solid: true }); } k.mark((spec.frames ? env.fmt(spec.frames) + " " + env.T({ en: "frames", zh: "帧" }) + "  " : "") + (spec.note || ""), -2.6, 4.15, .66, { align: "left" });
-    if (f[2]) { k.group({ fact: 2 }); k.type(f[2].value, 4.35, 0, 1.7, 1.05, .3, "cobalt", { align: "left", face: "top", solid: true }); }
+    if (f[0]) { k.group({ fact: 0 }); k.type(f[0].value, 4.25, 0, 3.75, 1.05, .32, "vermilion", { align: "left", face: "top", solid: true }); } k.mark((spec.frames ? env.fmt(spec.frames) + " " + env.T({ en: "frames", zh: "帧" }) + "  " : "") + (spec.note || ""), -2.6, 4.15, .66, { align: "left" });
+    if (f[2]) { k.group({ fact: 2 }); k.type(f[2].value, 4.55, 0, 1.95, .98, .28, "cobalt", { align: "left", face: "top", solid: true }); }
     return { az: -36, el: 26, ta: [1.7, 1.45, .4], span: 4.35, persp: .30, dist: 26, focal: [.5, .5], gesture: [[-.04, .36], [.18, .40], [.34, .62], [.50, .70], [.62, .52], [.74, .42], [.88, .58], [1.04, .70]], ...(spec.view || {}) };
   },
   image(k, spec, env) {
@@ -169,11 +169,11 @@ const DRAW = {
       else if (n.shape === "cluster") { const c = Math.min(42, n.count > 60 ? 42 : n.count || 16), cols = Math.max(2, Math.round(Math.sqrt(c * w / d))), rows = Math.ceil(c / cols); for (let j = 0; j < c; j++) k.box(x - w / 2 + (j % cols + .5) * w / cols, 0, z - d / 2 + (Math.floor(j / cols) + .5) * d / rows, w / cols * .76, h * (.18 + .82 * r() * r()), d / rows * .76, r() < .16 ? "titanium" : pig); }
       else if (n.shape === "gate") { for (const s of [-1, 1]) { k.box(x + s * (w / 2 - .3), 0, z, .6, h, d * .5, pig); k.box(x + s * (w / 2 - .3), h, z, .8, .18, d * .66, "titanium"); } k.box(x, h * .76, z, w - 1.2, h * .13, d * .28, "titanium"); k.box(x, h * .30, z, w - 1.2, .16, .16, "vermilion"); }
       else { top = k.box(x, 0, z, w, h, d, pig); k.box(x, h, z, w * .82, .10, d * .82, "titanium"); }
-      if (name) k.mark(name, x, z + d / 2 + .5, .66);
-      if (n.fact != null && env.facts[n.fact]) k.type(env.facts[n.fact].value, x, 0, z + d / 2 + 1.75, .80, .16, "vermilion", { face: "top", px: 100, solid: true });
+      if (name) k.mark(name, x, z + d / 2 + .62, .64);
+      if (n.fact != null && env.facts[n.fact]) k.type(env.facts[n.fact].value, x, 0, z + d / 2 + 1.82, .78, .16, "vermilion", { face: "top", px: 100, solid: true });
     });
-    k.gid = 0; (spec.links || []).forEach(([a, b], i) => { const A = N[a], B = N[b]; if (!A || !B) return; const y = .05 + (i % 3) * .015, pig = "vermilion"; // conduits run along x first, then along z
-      if (Math.abs(A.x - B.x) > .05) k.box((A.x + B.x) / 2, y, A.z, Math.abs(A.x - B.x) + .2, .16, .2, pig); if (Math.abs(A.z - B.z) > .05) k.box(B.x, y, (A.z + B.z) / 2, .2, .16, Math.abs(A.z - B.z) + .2, pig); k.drum(B.x, y, A.z, .26, .26, "ochre"); });
+    k.gid = 0; (spec.links || []).forEach(([a, b], i) => { const A = N[a], B = N[b]; if (!A || !B) return; const y = .05 + (i % 3) * .015, pig = "vermilion", bz = Math.min(A.z, B.z), kx = A.z > B.z ? A.x : B.x; // bend at the rear z so conduits never cross front labels
+      if (Math.abs(A.x - B.x) > .05) k.box((A.x + B.x) / 2, y, bz, Math.abs(A.x - B.x) + .2, .16, .2, pig); if (Math.abs(A.z - B.z) > .05) k.box(kx, y, (A.z + B.z) / 2, .2, .16, Math.abs(A.z - B.z) + .2, pig); k.drum(kx, y, bz, .24, .24, "ochre"); });
     return { az: -34, el: 33, ta: [0, .6, .5], span: 4.6, persp: .22, dist: 32, focal: [.5, .5], gesture: [[-.04, .34], [.16, .40], [.32, .60], [.46, .52], [.60, .44], [.74, .62], [.88, .70], [1.04, .60]], ...(spec.view || {}) };
   },
   /* the project's own words: the first figure or the room name as a wall of type, the other figures as towers */
@@ -182,7 +182,7 @@ const DRAW = {
     k.s.font = "700 100px " + SANS; const h = Math.min(short ? 3.7 : 3.1, 10.2 / (k.s.measureText(big).width / 72)), X = short ? -3.4 : 0, t = k.type(big, X, 0, 1.0, h, .95, "vermilion", { px: big.length > 6 ? 120 : 190 }), W = t ? t.width : 8; k.box(X, 0, 1.0, W + 1.2, .16, 2.0, "slate"); if (t) t.c[1] += .16;
     if (wave) for (let i = 0; i < 40; i++) { const v = (wave[(i * 3 + 5) % wave.length] || 0) / 100; k.box(-9.2 + i * .47, 0, -1.9, .30, .3 + v * 3.7, .7, i % 7 === 3 ? "ochre" : i % 2 ? "cobalt" : "titanium"); }
     else { const n = Math.max(5, Math.min(9, parseInt(f[0] && f[0].value, 10) || 7)); for (let i = 0; i < n; i++) k.box((short ? -.8 : -6) + i * (short ? 8.6 : 12) / n, 0, short ? -.2 : -2.5, (short ? 8.6 : 12) / n - .1, .5 + i * (3.1 / n), short ? 2.6 : 1.7, i === n - 1 ? "viridian" : i % 2 ? "ochre" : i % 4 ? "titanium" : "cobalt"); }
-    f.slice(1, 4).forEach((x, i) => { k.group({ fact: i + 1 }); k.type(x.value, X - W / 2 + i * 4.4, 0, 4.4, .8, .26, "cobalt", { face: "top", align: "left", solid: true }); });
+    if (!spec.big) f.slice(1, 4).forEach((x, i) => { k.group({ fact: i + 1 }); k.type(x.value, X - W / 2 + i * 4.4, 0, 4.4, .8, .26, "cobalt", { face: "top", align: "left", solid: true }); });
     k.gid = 1; k.mark(spec.note ? env.T(spec.note) : f[0] ? env.T(f[0].label) : env.title, X - W / 2 - .4, 2.75, .74, { align: "left" });
     return { az: -25, el: 24, ta: [0, 1.35, .3], span: 3.75, persp: .32, dist: 26, focal: [.5, .5], gesture: [[-.04, .30], [.16, .36], [.30, .60], [.46, .66], [.60, .48], [.74, .40], [.88, .62], [1.04, .72]], ...(spec.view || {}) };
   }

@@ -83,7 +83,7 @@
   var RM = { numbers: roomOf("numbers"), work: roomOf("work"), contact: roomOf("contact"), atelier: roomOf("atelier") };
   /* what hangs in the bay before each room: a project's own chalk and oil, then the collection, then details of it.
      Plates come in pairs, chalk first, in the order of SN.projects. */
-  var PLATES = SN.projects.reduce(function (a, p) { return a.concat(["line", "paint"].map(function (k) { return "media/gallery/" + p.id + "-" + k + ".webp"; })); }, []);
+  var PLATES = SN.projects.reduce(function (a, p) { return a.concat(["line", "paint"].map(function (k) { return "media/gallery/" + p.id + "-" + k + ".webp?v=20261227v42"; })); }, []);
   function hangings() {
     var chalk = L("Chalk on graphite", "石墨底，粉笔"), oil = L("Impasto on graphite", "石墨底，厚涂"), n = SN.projects.length, last = 0;
     function one(i, k, crop) { var p = SN.projects[i % n]; return { plate: i % n * 2 + k, frame: k, crop: crop, go: i % n, plaque: { no: pad2(i % n + 1), name: T((p.room || {}).name || p.title), note: crop ? L("Detail, ", "局部，") + (k ? oil : chalk) : k ? oil : chalk } }; }
@@ -648,5 +648,5 @@
   visit(); TONE.set = false; remember.on = true; kick();
   initField();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { refit(); if (FIELD) labels(); });
-  if (/[?&]perf\b/.test(location.search)) { var s = document.createElement("script"); s.src = "perf.js"; document.body.appendChild(s); }
+  if (/[?&]perf\b/.test(location.search)) { var s = document.createElement("script"); s.src = "perf.js?v=20261227v42"; document.body.appendChild(s); }
 })();

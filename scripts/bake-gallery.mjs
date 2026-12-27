@@ -17,9 +17,9 @@ const page0=`<!DOCTYPE html><meta charset="utf-8"><style>
 @font-face{font-family:"IBM Plex Mono";font-weight:500 600;src:url(/assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2)}
 #h{position:fixed;left:0;top:0;width:${W}px;height:${H}px}canvas{width:100%;height:100%}</style><div id="h"></div><script src="/data/profile.js"></script>`;
 const server=createServer((q,r)=>{const path=decodeURIComponent(new URL(q.url,'http://x').pathname);if(path==='/')return r.writeHead(200,{'content-type':'text/html; charset=utf-8'}).end(page0);
-  const f=resolve(root,'.'+path);if(!f.startsWith(root+sep))return r.writeHead(403).end();try{r.writeHead(200,{'content-type':TYPES[extname(f)]||'application/octet-stream'}).end(readFileSync(f));}catch{r.writeHead(404).end();}});
+  const f=resolve(root,'.'+path);if(!f.startsWith(root+sep))return r.writeHead(403).end();try{const buf=readFileSync(f);r.writeHead(200,{'content-type':TYPES[extname(f)]||'application/octet-stream'}).end(buf);}catch{r.writeHead(404).end();}});
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
-const browser=await chromium.launch({args:['--ignore-gpu-blocklist']}),out=resolve(root,'media/gallery');mkdirSync(out,{recursive:true});
+const browser=await chromium.launch({channel:process.env.PW_CHANNEL||undefined,args:['--ignore-gpu-blocklist']}),out=resolve(root,'media/gallery');mkdirSync(out,{recursive:true});
 async function studio(){
   const page=await browser.newPage({viewport:{width:W,height:H},deviceScaleFactor:2});page.on('pageerror',e=>console.error(e.message));await page.goto('http://127.0.0.1:'+server.address().port+'/');
   await page.evaluate(async()=>{

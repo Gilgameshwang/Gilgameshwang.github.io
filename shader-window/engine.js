@@ -6,8 +6,8 @@
    When nothing moves the loop stops itself and the last picture stays on screen, with its baked layers in memory.
    The corridor always goes first: `cfg.busy()` is true while it is drawing, and then this engine draws nothing, so
    only one WebGL context works in any frame. `cfg.mark()` records every frame for the ?perf readout to check. */
-import { VERT, NOISE, WORLD, PAINT, LAYERS, NEAR, TRAIL, COMPOSITE, MAX_PARTS } from "./glsl.js";
-import { PALETTE, PIGMENTS, buildScene, pick, spanFor, depthRange } from "./scene.js";
+import { VERT, NOISE, WORLD, PAINT, LAYERS, NEAR, TRAIL, COMPOSITE, MAX_PARTS } from "./glsl.js?v=20261227v42";
+import { PALETTE, PIGMENTS, buildScene, pick, spanFor, depthRange } from "./scene.js?v=20261227v42";
 
 const MARGIN = 20; // css px of drawing beyond every edge, so leaning the layers never runs out of picture
 const LEVELS = [ // sheet pixel ratio, sheet pixel budget, ray traced pixel budget
@@ -141,7 +141,7 @@ export class Engine {
     let seg = [P.px, P.py, P.x, P.y]; const G = this.set.scene.gesture;
     if (!this.own && this.t > G0 && this.t - dt < G1) { const ez = (v) => { v = clamp((v - G0) / (G1 - G0), 0, 1); return v * v * (3 - 2 * v) * .35 + v * .65; }, a = spline(G, ez(this.t - dt)), b = spline(G, ez(this.t)); seg = [...a, ...b]; P.vx = (b[0] - a[0]) / Math.max(dt, .004); P.vy = (b[1] - a[1]) / Math.max(dt, .004); P.ink = .80 + .20 * Math.sin(this.t * 7.5); this.guide = b; }
     else { this.guide = null; P.vx = damp(P.vx, (P.x - P.px) / Math.max(dt, .004), 14, dt); P.vy = damp(P.vy, (P.y - P.py) / Math.max(dt, .004), 14, dt); P.ink = P.on && P.paint !== false ? Math.min(1, Math.hypot((P.x - P.px) * this.set.asp, P.y - P.py) * 60) : 0; }
-    this.waves.forEach((w) => { if (w.w > 0) { w.z += dt * (.95 - Math.min(.55, w.z * .7)); if (w.z > w.reach + .12) w.w = Math.max(0, w.w - dt * 4); } });
+    this.waves.forEach((w) => { if (w.w > 0) { w.z += dt * (w.reach > 1 ? 2.4 : .95 - Math.min(.55, w.z * .7)); if (w.z > w.reach + .12) w.w = Math.max(0, w.w - dt * 4); } });
     if (this.gone) { this.gone += dt; if (this.gone > .7) { this.gone = null; this.wipe(); } }
     const to = [this.chan.line, this.chan.depth, this.chan.paint]; this.on = this.on.map((v, i) => Math.abs(v - to[i]) < .004 ? to[i] : damp(v, to[i], 9, dt)); P.show = damp(P.show, P.on ? 1 : 0, 12, dt); if (P.show < .01 && !P.on) P.show = 0;
     this.lean = this.lean.map((v, i) => damp(v, this.leanT[i], 5, dt)); this.wet = P.ink > .02 || this.waves.some((w) => w.w > 0) ? 1 : this.wet * Math.exp(-dt * 2.6);

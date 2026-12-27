@@ -24,7 +24,7 @@
   const h = v => esc(t(v));
   const ui = (k, vars) => Object.entries(vars || {}).reduce((s, [a, b]) => s.replaceAll("{" + a + "}", b), t(UI[k]));
   const uh = (k, vars) => esc(ui(k, vars));
-  const gallery = id => "index.html?lang=" + lang + (id ? "#work/" + id : "");
+  const gallery = id => "./?lang=" + lang + (id ? "#room-" + (SN.projects.findIndex(p => p.id === id) + 1) : "");
   const factByFig = fig => { for (const p of SN.projects) for (const f of p.facts || []) if (f.fig === fig) return { p, f }; return null; };
 
   /* ------------------------------------------------------------ project groups and retros */

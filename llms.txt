@@ -24,9 +24,9 @@ A teaching studio needed to hear practice between lessons. I built three surface
 
 ### [Mandarin Prosody for Synthetic Voice / 普通话韵律 × 合成语音](https://sunning.dev/#work/voice-lab)
 
-Directing cloud text-to-speech with a markup sheet instead of hoping for a good take. Each phrase gets a duration and a pause in milliseconds, a pitch shift and a stress mark, so one choice changes at a time and the difference can be heard.
+Directing cloud text-to-speech with a markup sheet instead of hoping for a good take. Each phrase gets a duration and a pause in milliseconds, a pitch shift and a stress mark, so one choice changes at a time and the difference can be heard. (240 ms key phrase pause tuned on the sample line; 4 controls per phrase: length, pause, pitch, stress.)
 
-用标注单来导演云端语音合成，而不是反复生成碰运气。每个词组都写明以毫秒计的时长和停顿，再加上音高偏移与重音。每次只改一个选择，差别就听得出来。
+用标注单来导演云端语音合成，而不是反复生成碰运气。每个词组都写明以毫秒计的时长和停顿，再加上音高偏移与重音。每次只改一个选择，差别就听得出来。（240 ms 示例句关键气口停顿；4 项逐词参数：时长、停顿、音高、重音）
 
 ### [Agent Guardrails & Roaming Workspace / 智能体护栏与工作区漫游](https://sunning.dev/#work/resilient-ops)
 

@@ -177,7 +177,7 @@
             zh: "本页的样片就是引擎真实渲染的 60fps 成片。"
           }
         },
-        window: { kind: "video", poster: "media/motion-reel-poster.jpg", frames: 1080, note: "18 s", ground: "prussian", view: { ta: [1.35, 1.45, 1.1], span: 3.85, az: -34, el: 25 } },
+        window: { kind: "video", poster: "media/motion-reel-poster.jpg", frames: 1080, note: "18 s", ground: "prussian", view: { ta: [1.05, 1.35, .85], span: 4.75, az: -34, el: 26 } },
         media: {
           video: "media/motion-reel.mp4",
           poster: "media/motion-reel-poster.jpg",
@@ -246,16 +246,19 @@
           }
         ],
         window: {
-          kind: "graph", ground: "linen", view: { ta: [.1, 1.0, .1], span: 3.75, az: -32, el: 30 },
+          kind: "graph", ground: "linen", view: { ta: [.15, .95, .25], span: 4.55, az: -32, el: 31 },
           nodes: [
-            { id: "app", at: [-3.5, 2.7], size: [1.7, 3.0, 1.2], shape: "screen", pigment: "rose", label: { en: "Mini Program", zh: "小程序" } },
-            { id: "site", at: [-4.4, -2.5], size: [4.2, 2.9, 1.4], shape: "screen", pigment: "viridian", label: { en: "Brand site", zh: "官网" } },
-            { id: "record", at: [.2, .1], size: [3.4, 2.4, 3.4], shape: "drum", pigment: "ochre", fact: 0, label: { en: "One record", zh: "同一份记录" } },
-            { id: "desk", at: [4.6, -1.6], size: [4.4, 3.0, 1.4], shape: "screen", pigment: "cobalt", label: { en: "Grading console", zh: "听评后台" } }
+            { id: "app", at: [-4.5, 2.3], size: [1.7, 3.0, 1.2], shape: "screen", pigment: "rose", label: { en: "Mini Program", zh: "小程序" } },
+            { id: "site", at: [-4.7, -2.7], size: [4.0, 2.8, 1.3], shape: "screen", pigment: "viridian", label: { en: "Brand site", zh: "官网" } },
+            { id: "record", at: [.2, -.3], size: [3.2, 2.4, 3.2], shape: "drum", pigment: "ochre", fact: 0, label: { en: "One record", zh: "同一份记录" } },
+            { id: "desk", at: [4.8, -1.7], size: [4.1, 2.9, 1.3], shape: "screen", pigment: "cobalt", label: { en: "Grading console", zh: "听评后台" } }
           ],
           links: [["app", "record"], ["site", "record"], ["record", "desk"]]
         },
         stack: ["Node.js", "SQLite WAL", "WeChat Mini Program", "HTTPS"],
+        links: [
+          { label: { en: "Visit the brand site", zh: "访问品牌官网" }, href: "https://yueyinshengmei.cn" }
+        ],
         evidence: {
           level: "partial",
           how: {
@@ -283,12 +286,22 @@
           en: "Directing cloud text-to-speech with a markup sheet instead of hoping for a good take. Each phrase gets a duration and a pause in milliseconds, a pitch shift and a stress mark, so one choice changes at a time and the difference can be heard.",
           zh: "用标注单来导演云端语音合成，而不是反复生成碰运气。每个词组都写明以毫秒计的时长和停顿，再加上音高偏移与重音。每次只改一个选择，差别就听得出来。"
         },
+        facts: [
+          {
+            value: "240 ms", label: { en: "key phrase pause tuned on the sample line", zh: "示例句关键气口停顿" },
+            means: { en: "Holding 240 ms after the subject separates the setup from the punchline.", zh: "在主语后留出 240 毫秒停顿，把铺垫和落点拆开。" }
+          },
+          {
+            value: "4", label: { en: "controls per phrase: length, pause, pitch, stress", zh: "项逐词参数：时长、停顿、音高、重音" },
+            means: { en: "Duration, pause, pitch shift and stress are marked per phrase so one variable changes at a time.", zh: "每个词组独立标注时长、停顿、音高偏移与重音，每次只改一个变量。" }
+          }
+        ],
         features: [
           { en: "Pause length per phrase, in ms", zh: "逐词组停顿，精确到毫秒" },
           { en: "Pitch shift per phrase", zh: "逐词组音高偏移" },
           { en: "Stress marks that widen the tone contour", zh: "重音标记，拉开声调起伏" }
         ],
-        window: { kind: "specimen", big: "240 ms", wave: true, note: { en: "one pause, moved by hand", zh: "一处停顿，手动调整" }, ground: "plum", view: { ta: [-.2, 1.5, .2], span: 3.55, az: -24, el: 22 } },
+        window: { kind: "specimen", big: "240 ms", wave: true, note: { en: "one pause, moved by hand", zh: "一处停顿，手动调整" }, ground: "plum", view: { ta: [-.1, 1.5, .2], span: 4.42, az: -24, el: 22 } },
         stack: ["Cloud TTS", "Prosody markup"],
         evidence: {
           level: "private",
@@ -327,13 +340,13 @@
           }
         ],
         window: {
-          kind: "graph", ground: "moss", view: { ta: [.1, 1.05, .2], span: 3.6, az: -33, el: 31 },
+          kind: "graph", ground: "moss", view: { ta: [-.1, 1.0, .25], span: 4.65, az: -33, el: 32 },
           nodes: [
-            { id: "agent", at: [-5.0, 1.6], size: [2.3, 1.6, 2.3], pigment: "violet", label: { en: "Agent", zh: "智能体" } },
-            { id: "gate", at: [-.6, .4], size: [4.3, 3.6, 1.8], shape: "gate", pigment: "vermilion", fact: 0, label: { en: "Policy gate", zh: "策略门禁" } },
-            { id: "work", at: [4.3, .9], size: [3, 1.8, 2.8], shape: "cluster", count: 20, pigment: "cobalt", label: { en: "Workspace", zh: "工作区" } },
-            { id: "store", at: [4.4, -3.6], size: [2.7, 2.4, 2.7], shape: "drum", pigment: "ochre", label: { en: "Snapshots", zh: "快照" } },
-            { id: "cap", at: [-2.4, -3.9], size: [2.6, 1.2, 1.6], pigment: "titanium", label: { en: "Spend cap", zh: "支出上限" } }
+            { id: "agent", at: [-5.1, 2.2], size: [2.2, 1.6, 2.2], pigment: "violet", label: { en: "Agent", zh: "智能体" } },
+            { id: "gate", at: [-.4, .2], size: [4.1, 3.5, 1.7], shape: "gate", pigment: "vermilion", fact: 0, label: { en: "Policy gate", zh: "策略门禁" } },
+            { id: "work", at: [4.5, 1.5], size: [2.8, 1.8, 2.6], shape: "cluster", count: 20, pigment: "cobalt", label: { en: "Workspace", zh: "工作区" } },
+            { id: "store", at: [5.0, -3.2], size: [2.4, 2.3, 2.4], shape: "drum", pigment: "ochre", label: { en: "Snapshots", zh: "快照" } },
+            { id: "cap", at: [-4.9, -2.9], size: [2.5, 1.2, 1.6], pigment: "titanium", label: { en: "Spend cap", zh: "支出上限" } }
           ],
           links: [["agent", "gate"], ["gate", "work"], ["work", "store"], ["cap", "gate"]]
         },
@@ -377,12 +390,12 @@
           { id: "fact", name: { en: "Fact index", zh: "事实库" }, holds: { en: "531 passages, what is true", zh: "531 段资料，什么是真的" } }
         ],
         window: {
-          kind: "graph", ground: "honey", view: { ta: [0, .95, .1], span: 3.6, az: -33, el: 33 },
+          kind: "graph", ground: "honey", view: { ta: [.1, .95, .1], span: 4.65, az: -33, el: 33 },
           nodes: [
-            { id: "ask", at: [-5.0, 1.2], size: [2.1, 1.4, 2.1], pigment: "vermilion", label: { en: "Question", zh: "问题" } },
-            { id: "facts", at: [.2, 1.9], size: [5, 2.6, 3.2], shape: "cluster", count: 531, pigment: "viridian", fact: 0, label: { en: "Fact index", zh: "事实库" } },
-            { id: "style", at: [-1.2, -3.0], size: [3.2, 1.7, 2.4], shape: "cluster", count: 12, pigment: "violet", label: { en: "Style index", zh: "风格库" } },
-            { id: "draft", at: [5.0, -.9], size: [2.9, 3.4, 1.4], shape: "screen", pigment: "cobalt", label: { en: "Draft", zh: "草稿" } }
+            { id: "ask", at: [-5.2, 2.0], size: [2.1, 1.4, 2.1], pigment: "vermilion", label: { en: "Question", zh: "问题" } },
+            { id: "facts", at: [.5, 1.7], size: [4.6, 2.5, 3.0], shape: "cluster", count: 531, pigment: "viridian", fact: 0, label: { en: "Fact index", zh: "事实库" } },
+            { id: "style", at: [-2.6, -3.2], size: [3.0, 1.7, 2.2], shape: "cluster", count: 12, pigment: "violet", label: { en: "Style index", zh: "风格库" } },
+            { id: "draft", at: [5.2, -1.8], size: [2.8, 3.3, 1.3], shape: "screen", pigment: "cobalt", label: { en: "Draft", zh: "草稿" } }
           ],
           links: [["ask", "facts"], ["ask", "style"], ["facts", "draft"], ["style", "draft"]]
         },
@@ -419,7 +432,7 @@
             means: { en: "I used it myself and kept fixing what got in the way: seven deploys in one week.", zh: "自己边用边改，哪里别扭改哪里：一周部署 7 次。" }
           }
         ],
-        window: { kind: "specimen", ground: "clay", view: { ta: [.55, 1.75, .2], span: 3.75, az: -27, el: 25 } },
+        window: { kind: "specimen", ground: "clay", view: { ta: [.35, 1.65, .15], span: 4.35, az: -27, el: 25 } },
         stack: ["Web app", "Vercel"],
         links: [
           { label: { en: "Open the live app", zh: "打开在线版" }, href: "https://my-campus-meal.vercel.app" }

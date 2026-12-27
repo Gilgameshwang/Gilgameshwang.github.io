@@ -10,8 +10,8 @@
 @font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-style: normal; font-display: swap; src: url(assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "IBM Plex Mono"; font-weight: 500 600; font-style: normal; font-display: swap; src: url(assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2) format("woff2"); }
 /* Noto Sans SC, cut down to the characters this site uses (scripts/subset-cjk.py). Anything else uses the system face. */
-@font-face { font-family: "Sun CJK"; font-weight: 400 500; font-style: normal; font-display: swap; src: url(assets/fonts/noto-sans-sc/noto-sans-sc-site-400.woff2) format("woff2"); unicode-range: U+2E80-2FFF, U+3000-303F, U+4E00-9FFF, U+FF00-FFEF; }
-@font-face { font-family: "Sun CJK"; font-weight: 600 700; font-style: normal; font-display: swap; src: url(assets/fonts/noto-sans-sc/noto-sans-sc-site-600.woff2) format("woff2"); unicode-range: U+2E80-2FFF, U+3000-303F, U+4E00-9FFF, U+FF00-FFEF; }
+@font-face { font-family: "Sun CJK"; font-weight: 400 500; font-style: normal; font-display: swap; src: url(assets/fonts/noto-sans-sc/noto-sans-sc-site-400.woff2?v=20261227v42) format("woff2"); unicode-range: U+2E80-2FFF, U+3000-303F, U+4E00-9FFF, U+FF00-FFEF; }
+@font-face { font-family: "Sun CJK"; font-weight: 600 700; font-style: normal; font-display: swap; src: url(assets/fonts/noto-sans-sc/noto-sans-sc-site-600.woff2?v=20261227v42) format("woff2"); unicode-range: U+2E80-2FFF, U+3000-303F, U+4E00-9FFF, U+FF00-FFEF; }
 
 :root {
   --mist: #e9ece8; --mist-2: #f7f8f4; --paper: #f4f3ef; --card: #fbfbf9; --ink: #111315; --ink-card: #171b1d;
