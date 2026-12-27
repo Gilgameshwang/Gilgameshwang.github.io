@@ -39,8 +39,11 @@ for(const p of list){
   for(const f of p.facts||[]){both(f.label,p.id+'.facts');if(f.fig){assert(!figs.has(f.fig),'Two facts use fig '+f.fig);figs.add(f.fig);both(f.means,p.id+'.facts.means');}}
   for(const l of p.links||[])assert.equal(new URL(l.href).protocol,'https:');
 }
+// each project hangs in the corridor twice, once drawn and once painted. A new one has an empty, lit frame until it is baked
+const bare=list.filter(p=>['line','paint'].some(f=>!existsSync(resolve(root,'media/gallery/'+p.id+'-'+f+'.webp'))));
+if(bare.length)console.log('No wall pictures yet for '+bare.map(p=>p.id).join(', ')+'. Run: node scripts/bake-gallery.mjs '+bare.map(p=>p.id).join(' '));
 const reel=SN.project('motion-engine').media;
-for(const f of ['app.js','benches.js','field.js','take.js','loupe.js','perf.js','style.css','gallery.html','resume.html','arsenal/sfx/detent-click.mp3','arsenal/sfx/focus-lock.mp3','arsenal/sfx/paper-settle.mp3','arsenal/sfx/switch-tap.mp3',reel.video,reel.poster,reel.strip,reel.scrub.src,'media/social-preview.png'])local(f);
+for(const f of ['app.js','benches.js','field.js','take.js','loupe.js','walls.js','folds.js','shader-window/card.js','shader-window/engine.js','shader-window/glsl.js','shader-window/scene.js','perf.js','style.css','gallery.html','resume.html','arsenal/sfx/detent-click.mp3','arsenal/sfx/focus-lock.mp3','arsenal/sfx/paper-settle.mp3','arsenal/sfx/switch-tap.mp3',reel.video,reel.poster,reel.strip,reel.scrub.src,'media/gallery/thumbs.webp','media/social-preview.png'])local(f);
 for(const match of read('resume.html').matchAll(/#work\/([a-z0-9-]+)/g))assert(ids.has(match[1]),'Broken résumé link '+match[1]);
 const person={'@type':'Person','@id':base+'#author',name:'Sun Ning',alternateName:'孙柠',url:base,jobTitle:SN.person.role.en,sameAs:SN.links.map(l=>l.href)};
 const schema={'@context':'https://schema.org','@type':'ProfilePage',url:base,mainEntity:person,

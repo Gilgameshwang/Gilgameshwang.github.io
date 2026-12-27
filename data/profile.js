@@ -20,6 +20,13 @@
  *     room.motif     what the room's portal and walls are built from. Counted ones read the first number in
  *                    `facts`: tests (a lamp per test) | checks (a gate per check) | steps (a step per deploy) |
  *                    points (a point per passage). Others: film | wave | figures | formats | frames | none
+ *     window         the drawing this project hangs on the corridor wall and in the atelier (shader-window/scene.js):
+ *                      { kind: "video", poster, frames }   a stack of film frames
+ *                      { kind: "image", src }              one picture, drawn from its own edges
+ *                      { kind: "graph", nodes, links }     blocks joined by conduits
+ *                      { kind: "specimen" }                type cut from the title and facts
+ *                    plus `ground`, what the board is painted with, and `view`, the camera. Without it the
+ *                    specimen is used. After a change run scripts/bake-gallery.mjs to paint the wall pictures again.
  *     bench          an id registered in benches.js; without one the room shows a proof sheet
  *                    built from facts, features and media
  *   Then run `node scripts/portfolio.mjs` to refresh the HTML fallback, JSON-LD and llms.txt.
@@ -170,6 +177,7 @@
             zh: "本页的样片就是引擎真实渲染的 60fps 成片。"
           }
         },
+        window: { kind: "video", poster: "media/motion-reel-poster.jpg", frames: 1080, note: "18 s", ground: "prussian", view: { ta: [1.35, 1.45, 1.1], span: 3.85, az: -34, el: 25 } },
         media: {
           video: "media/motion-reel.mp4",
           poster: "media/motion-reel-poster.jpg",
@@ -237,6 +245,16 @@
             means: { en: "Brand site, WeChat Mini Program and teacher console, all live and all built by me.", zh: "品牌官网、微信小程序、教师后台都已上线，全部由我开发。" }
           }
         ],
+        window: {
+          kind: "graph", ground: "linen", view: { ta: [.1, 1.0, .1], span: 3.75, az: -32, el: 30 },
+          nodes: [
+            { id: "app", at: [-3.5, 2.7], size: [1.7, 3.0, 1.2], shape: "screen", pigment: "rose", label: { en: "Mini Program", zh: "小程序" } },
+            { id: "site", at: [-4.4, -2.5], size: [4.2, 2.9, 1.4], shape: "screen", pigment: "viridian", label: { en: "Brand site", zh: "官网" } },
+            { id: "record", at: [.2, .1], size: [3.4, 2.4, 3.4], shape: "drum", pigment: "ochre", fact: 0, label: { en: "One record", zh: "同一份记录" } },
+            { id: "desk", at: [4.6, -1.6], size: [4.4, 3.0, 1.4], shape: "screen", pigment: "cobalt", label: { en: "Grading console", zh: "听评后台" } }
+          ],
+          links: [["app", "record"], ["site", "record"], ["record", "desk"]]
+        },
         stack: ["Node.js", "SQLite WAL", "WeChat Mini Program", "HTTPS"],
         evidence: {
           level: "partial",
@@ -270,6 +288,7 @@
           { en: "Pitch shift per phrase", zh: "逐词组音高偏移" },
           { en: "Stress marks that widen the tone contour", zh: "重音标记，拉开声调起伏" }
         ],
+        window: { kind: "specimen", big: "240 ms", wave: true, note: { en: "one pause, moved by hand", zh: "一处停顿，手动调整" }, ground: "plum", view: { ta: [-.2, 1.5, .2], span: 3.55, az: -24, el: 22 } },
         stack: ["Cloud TTS", "Prosody markup"],
         evidence: {
           level: "private",
@@ -307,6 +326,17 @@
             means: { en: "Snapshots are encrypted before they leave the computer. The storage in between only holds ciphertext.", zh: "快照离开电脑之前就已加密，中间的存储里只有密文。" }
           }
         ],
+        window: {
+          kind: "graph", ground: "moss", view: { ta: [.1, 1.05, .2], span: 3.6, az: -33, el: 31 },
+          nodes: [
+            { id: "agent", at: [-5.0, 1.6], size: [2.3, 1.6, 2.3], pigment: "violet", label: { en: "Agent", zh: "智能体" } },
+            { id: "gate", at: [-.6, .4], size: [4.3, 3.6, 1.8], shape: "gate", pigment: "vermilion", fact: 0, label: { en: "Policy gate", zh: "策略门禁" } },
+            { id: "work", at: [4.3, .9], size: [3, 1.8, 2.8], shape: "cluster", count: 20, pigment: "cobalt", label: { en: "Workspace", zh: "工作区" } },
+            { id: "store", at: [4.4, -3.6], size: [2.7, 2.4, 2.7], shape: "drum", pigment: "ochre", label: { en: "Snapshots", zh: "快照" } },
+            { id: "cap", at: [-2.4, -3.9], size: [2.6, 1.2, 1.6], pigment: "titanium", label: { en: "Spend cap", zh: "支出上限" } }
+          ],
+          links: [["agent", "gate"], ["gate", "work"], ["work", "store"], ["cap", "gate"]]
+        },
         stack: ["restic", "AES-256", "Deterministic policy checks"],
         evidence: {
           level: "private",
@@ -346,6 +376,16 @@
           { id: "style", name: { en: "Style index", zh: "风格库" }, holds: { en: "my revision history, how I write", zh: "改稿记录，我怎么写" } },
           { id: "fact", name: { en: "Fact index", zh: "事实库" }, holds: { en: "531 passages, what is true", zh: "531 段资料，什么是真的" } }
         ],
+        window: {
+          kind: "graph", ground: "honey", view: { ta: [0, .95, .1], span: 3.6, az: -33, el: 33 },
+          nodes: [
+            { id: "ask", at: [-5.0, 1.2], size: [2.1, 1.4, 2.1], pigment: "vermilion", label: { en: "Question", zh: "问题" } },
+            { id: "facts", at: [.2, 1.9], size: [5, 2.6, 3.2], shape: "cluster", count: 531, pigment: "viridian", fact: 0, label: { en: "Fact index", zh: "事实库" } },
+            { id: "style", at: [-1.2, -3.0], size: [3.2, 1.7, 2.4], shape: "cluster", count: 12, pigment: "violet", label: { en: "Style index", zh: "风格库" } },
+            { id: "draft", at: [5.0, -.9], size: [2.9, 3.4, 1.4], shape: "screen", pigment: "cobalt", label: { en: "Draft", zh: "草稿" } }
+          ],
+          links: [["ask", "facts"], ["ask", "style"], ["facts", "draft"], ["style", "draft"]]
+        },
         stack: ["Qdrant", "BGE-M3"],
         evidence: {
           level: "private",
@@ -379,6 +419,7 @@
             means: { en: "I used it myself and kept fixing what got in the way: seven deploys in one week.", zh: "自己边用边改，哪里别扭改哪里：一周部署 7 次。" }
           }
         ],
+        window: { kind: "specimen", ground: "clay", view: { ta: [.55, 1.75, .2], span: 3.75, az: -27, el: 25 } },
         stack: ["Web app", "Vercel"],
         links: [
           { label: { en: "Open the live app", zh: "打开在线版" }, href: "https://my-campus-meal.vercel.app" }

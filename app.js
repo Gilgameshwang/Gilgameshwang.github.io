@@ -10,9 +10,10 @@
 
    The cards
      Each card is laid out at its resting size and place. Moving writes transform and opacity, nothing else, so the
-     compositor does the work. At rest the transform is removed and the text is plain page text again. There is no
-     CSS filter anywhere: softness belongs to the shaders in field.js. On a fast dolly the cards stay out of the way
-     altogether and come up once the camera slows, so no text is rasterised in the middle of a run. */
+     compositor does the work. At rest the transform is the identity and the text lies flat and sharp. Once the camera
+     is through a room its cards fold out of the way, each room in its own manner (folds.js). There is no CSS filter
+     anywhere: softness belongs to the shaders in field.js. On a fast dolly the cards stay out of the way altogether
+     and come up once the camera slows, so no text is rasterised in the middle of a run. */
 (function () {
   "use strict";
   var SN = window.SN;
@@ -75,20 +76,41 @@
     SN.projects.map(function (p, i) {
       var r = p.room || {}; return { kind: "project", p: p, i: i, tone: r.tone || "paper", motif: r.motif || "frames", count: parseInt(String(((p.facts || [])[0] || {}).value).replace(/,/g, ""), 10) || 0, side: r.side || (i % 2 ? "left" : "right"), name: r.name || p.title, headline: r.headline || p.title };
     }),
-    [{ kind: "numbers", tone: "ink", motif: "figures", name: { en: "The numbers", zh: "数字背后" } }, { kind: "work", tone: "paper", motif: "formats", name: { en: "Work with me", zh: "合作" } }, { kind: "contact", tone: "mist", motif: "none", name: { en: "Contact", zh: "联系" } }]);
+    [{ kind: "atelier", tone: "paper", motif: "studio", warm: .55, count: SN.projects.length, name: { en: "The atelier", zh: "画室" } }, { kind: "numbers", tone: "ink", motif: "figures", warm: 1, name: { en: "The numbers", zh: "数字背后" } }, { kind: "work", tone: "paper", motif: "formats", name: { en: "Work with me", zh: "合作" } }, { kind: "contact", tone: "mist", motif: "none", name: { en: "Contact", zh: "联系" } }]);
   var N = ROOMS.length, LAST = N - 1;
+  var FOLDS = window.SNFolds, PLAN = FOLDS ? FOLDS.plan(ROOMS) : [];
   function roomOf(kind) { for (var i = 0; i < N; i++) if (ROOMS[i].kind === kind) return i; return 0; }
-  var RM = { numbers: roomOf("numbers"), work: roomOf("work"), contact: roomOf("contact") };
+  var RM = { numbers: roomOf("numbers"), work: roomOf("work"), contact: roomOf("contact"), atelier: roomOf("atelier") };
+  /* what hangs in the bay before each room: a project's own chalk and oil, then the collection, then details of it.
+     Plates come in pairs, chalk first, in the order of SN.projects. */
+  var PLATES = SN.projects.reduce(function (a, p) { return a.concat(["line", "paint"].map(function (k) { return "media/gallery/" + p.id + "-" + k + ".webp"; })); }, []);
+  function hangings() {
+    var chalk = L("Chalk on graphite", "石墨底，粉笔"), oil = L("Impasto on graphite", "石墨底，厚涂"), n = SN.projects.length, last = 0;
+    function one(i, k, crop) { var p = SN.projects[i % n]; return { plate: i % n * 2 + k, frame: k, crop: crop, go: i % n, plaque: { no: pad2(i % n + 1), name: T((p.room || {}).name || p.title), note: crop ? L("Detail, ", "局部，") + (k ? oil : chalk) : k ? oil : chalk } }; }
+    var CROPS = [[1, 0, [.36, .42, .58, .58]], [3, 1, [.30, .36, .56, .56]], [2, 0, [.10, .30, .62, .62]], [5, 1, [.04, .28, .58, .58]], [0, 1, [.10, .24, .62, .62]], [4, 0, [.04, .36, .60, .60]]];
+    ROOMS.forEach(function (r, k) {
+      if (!k) return; if (r.kind === "project") { r.hang = { left: one(r.i, 0), right: one(r.i, 1) }; return; }
+      if (r.kind === "atelier") { r.hang = { left: { plate: 0, grid: [2, Math.ceil(n / 2)], frame: 0, go: 0, plaque: { no: "01–" + pad2(n), name: L("The line sheets", "全部线稿"), note: chalk } }, right: { plate: 1, grid: [2, Math.ceil(n / 2)], frame: 1, go: 0, plaque: { no: "01–" + pad2(n), name: L("The paintings", "全部画作"), note: oil } } }; return; }
+      var a = CROPS[last++ % CROPS.length], b = CROPS[last++ % CROPS.length]; r.hang = { left: one(a[0], a[1], a[2]), right: one(b[0], b[1], b[2]) };
+    });
+  }
   function roomOfProject(id) { for (var i = 0; i < N; i++) if (ROOMS[i].p && ROOMS[i].p.id === id) return i; return -1; }
-  var TV = ROOMS.map(function (r) { return { d: r.tone === "ink" ? 1 : 0, p: r.tone === "paper" ? 1 : 0 }; });
+  var TV = ROOMS.map(function (r) { return { d: r.tone === "ink" ? 1 : 0, p: r.kind === "atelier" ? 2 : r.tone === "paper" ? 1 : 0 }; });
 
   var F = 800;                                   // focal distance: a card with dz 0 rests exactly here
   var S = 2600;                                  // corridor length from one room to the next
   function roomZ(k) { return F + k * S; }
 
-  var FIELD = null;
-  var ctx = { L: L, T: T, esc: esc, fmt: fmt, fig: fig, ICON: ICON, REDUCED: REDUCED, sfx: sfx, lang: function () { return lang; }, field: function () { return FIELD; }, kick: function () { kick(); }, is3d: function () { return MODE3D; }, quiet: function () { return MOVING; }, pauseReel: function () { reelPaused = true; if (mv) mv.pause(); } };
+  var FIELD = null, LIT = false, EASEL = null;   // LIT: every WebGL program on the page is linked and has drawn once
+  /* One GPU, one worker. Two contexts can draw: the corridor and the easel in the atelier. The corridor draws only while
+     something in it moves, and the easel only while the camera rests in its room. SN.gpu keeps the ledger: a frame in
+     which both drew would count as an overlap, and scripts/perf-scroll.mjs fails on the first one. */
+  var GPU = SN.gpu = { corridor: 0, atelier: 0, overlaps: 0, litAt: 0, at: -1, who: "", mark: function (who) { var t = frameNow(); if (t === GPU.at && who !== GPU.who) GPU.overlaps++; GPU.at = t; GPU.who = who; GPU[who]++; } };
+  function frameNow() { return document.timeline && document.timeline.currentTime != null ? +document.timeline.currentTime : performance.now(); }
+  function corridorBusy() { return MODE !== "flat" && (running || (GPU.who === "corridor" && GPU.at === frameNow())); }
+  var ctx = { L: L, T: T, esc: esc, fmt: fmt, fig: fig, ICON: ICON, REDUCED: REDUCED, sfx: sfx, lang: function () { return lang; }, field: function () { return FIELD; }, kick: function () { kick(); }, is3d: function () { return MODE3D; }, quiet: function () { return MOVING; }, moving: function () { return MOVING; }, busy: corridorBusy, mark: GPU.mark, studio: function () { studio(); }, onRest: function () {}, goRoom: function (k) { goRoom(k); }, roomOf: function (id) { return roomOfProject(id); }, pauseReel: function () { reelPaused = true; if (mv) mv.pause(); } };
   ROOMS.forEach(function (r) { if (r.p) r.bench = (SN.benches[r.p.bench] || SN.benches.proof)(ctx, r.p); });
+  if (SN.atelier) EASEL = ROOMS[RM.atelier].bench = SN.atelier.room(ctx);
 
   // Figures that carry a `fig` letter hang in the numbers room, wherever their project sits.
   var FIGS = []; SN.projects.forEach(function (p) { (p.facts || []).forEach(function (f) { if (f.fig) FIGS.push({ p: p, f: f, id: f.fig, room: roomOfProject(p.id) }); }); });
@@ -115,6 +137,7 @@
       obj({ cls: "o-take", row: 0, x: 250, w: 730, html: '<h2 class="vh">' + L("Motion reel", "动效样片") + '</h2><div class="take" id="take"><div class="take__v" id="reel-v"></div><pre class="take__code" id="take-code" aria-hidden="true"></pre>' +
         '<div class="take__m"><p class="take__t"><b>' + L("Motion reel", "动效样片") + "</b><span>" + L("Rendered from code, 1080p60", "由代码渲染，1080p60") + '</span></p><p class="take__f" aria-hidden="true"><b id="reel-f">0001</b><span>/ ' + ((MEDIA.reel || {}).frames || "") + '</span></p><div class="take__b" id="reel-btn"></div></div><div class="take__w" id="reel-w"></div><div class="take__c" id="reel-bar"></div></div>' });
   }
+  function atelierRoom(k) { return EASEL ? EASEL.parts(k, roomHead(k)).map(obj).join("") : ""; }
   function numbersRoom(k) {
     var base = "", cards = "";
     FIGS.forEach(function (x, i) {
@@ -145,13 +168,14 @@
   var OBJS = [], loupePlate = null;
   function buildWorld() {
     $("#world").innerHTML = ROOMS.map(function (r, k) {
-      var inner = r.kind === "entry" ? entryRoom() : r.kind === "project" ? projectRoom(r, k) : r.kind === "numbers" ? numbersRoom(k) : r.kind === "work" ? workRoom(k) : contactRoom(k);
+      var inner = r.kind === "entry" ? entryRoom() : r.kind === "project" ? projectRoom(r, k) : r.kind === "numbers" ? numbersRoom(k) : r.kind === "work" ? workRoom(k) : r.kind === "atelier" ? atelierRoom(k) : contactRoom(k);
       return '<section class="room room--' + r.kind + (r.side === "left" ? " room--flip" : "") + '" id="room-' + k + '" data-r="' + k + '" data-tone="' + r.tone + '"' + (k ? ' aria-labelledby="h-' + k + '"' : ' aria-label="' + esc(T(r.name)) + '"') + '><div class="room__in">' + inner + "</div></section>";
     }).join("");
     OBJS = $$("#world .obj").map(function (el) {
       var q = el.dataset.p.split(",").map(Number), room = +el.closest(".room").dataset.r;
-      return { el: el, room: room, col: el.dataset.col, row: +el.dataset.row, x: q[0], y: 0, dz: q[1], w: q[2], z: roomZ(room) + q[1], ow: 0, oh: 0, card: el.classList.contains("card"), on: null, live: null, st: {}, take: el.classList.contains("o-take") };
+      return { el: el, room: room, col: el.dataset.col, row: +el.dataset.row, x: q[0], y: 0, dz: q[1], w: q[2], z: roomZ(room) + q[1], ow: 0, oh: 0, card: el.classList.contains("card"), on: null, live: null, st: {}, take: el.classList.contains("o-take"), fold: PLAN[room] || null, box: { l: 0, t: 0, w: 0, h: 0, cx: 0, cy: 0, i: 0, n: 1, u: 1 } };
     });
+    OBJS.forEach(function (o) { var mates = OBJS.filter(function (x) { return x.room === o.room; }); o.box.i = mates.indexOf(o); o.box.n = mates.length; });
     // Paint order never changes while moving: cards hung deeper go first.
     OBJS.slice().sort(function (a, b) { return b.z - a.z; }).forEach(function (o, i) { o.el.style.zIndex = i + 1; });
     bindBrief(); buildReel(); bindPlate();
@@ -240,7 +264,7 @@
       reelTimer = setTimeout(function () { if (!reelVis && mv && !mv.paused) mv.pause(); }, MOVING ? 180 : 0);
     }
   }
-  document.addEventListener("visibilitychange", function () { if (!mv) return; if (document.hidden) mv.pause(); else if (reelVis && !reelPaused) playReel(); });
+  document.addEventListener("visibilitychange", function () { studio(); if (!mv) return; if (document.hidden) mv.pause(); else if (reelVis && !reelPaused) playReel(); });
 
   /* ---------------------------------------------------------------- numbers under the loupe */
   var listView = false;
@@ -261,13 +285,19 @@
     sfx("tap"); goRoom(+g.dataset.go);
   });
 
+  // A picture on the wall, or its button in a project's details, leads to the easel with that drawing on it.
+  function toEasel(id) { if (!EASEL) return; SN.atelier.show(id); sfx("tap"); goRoom(RM.atelier); }
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-paint]"); if (!b) return; closeWork(true); toEasel(b.dataset.paint); });
+  // The easel's one switch. In the corridor it is on while the camera rests in the room, in a column while it is in view.
+  function studio() { if (EASEL) SN.atelier.wake(drawer.hidden && !document.hidden && (MODE3D ? !MOVING && Math.round(nav.p) === RM.atelier : EASEL.inview)); }
+
   /* ---------------------------------------------------------------- project drawer */
   var drawer = $("#drawer"), lastFocus = null, cur = -1;
   function sec(t, body) { return '<section class="dr__sec"><h3>' + t + "</h3>" + body + "</section>"; }
   function workHTML(i) {
     var p = SN.projects[i], room = roomOfProject(p.id), s = "";
     s += '<p class="dr__k">' + esc(T(p.status || p.short || "")) + '</p><h2 class="dr__h" id="dr-h">' + esc(T(p.title)) + "</h2>" + (p.client ? '<p class="dr__k">' + L("Client: ", "客户：") + esc(T(p.client)) + "</p>" : "") + '<p class="dr__p">' + esc(T(p.summary)) + "</p>";
-    s += '<div class="acts"><button type="button" class="btn btn--ink" data-go="' + room + '">' + L("Go to its room", "前往展厅") + '</button><button type="button" class="btn" id="share-work">' + ICON.copy + "<span>" + L("Copy link", "复制链接") + "</span></button></div>";
+    s += '<div class="acts"><button type="button" class="btn btn--ink" data-go="' + room + '">' + L("Go to its room", "前往展厅") + '</button><button type="button" class="btn" id="share-work">' + ICON.copy + "<span>" + L("Copy link", "复制链接") + '</span></button><button type="button" class="btn" data-paint="' + esc(p.id) + '">' + L("Paint its drawing", "给它的图稿上色") + "</button></div>";
     if (p.facts) s += sec(L("Figures", "数字"), '<ul class="dr__facts">' + p.facts.map(function (f) { return "<li><b>" + fig(f.value) + "</b><span>" + esc(T(f.means || f.label)) + "</span></li>"; }).join("") + "</ul>");
     if (p.surfaces) s += sec(L("What is live", "已上线"), "<ul>" + p.surfaces.map(function (x) { return "<li>" + esc(T(x)) + "</li>"; }).join("") + "</ul>");
     if (p.features) s += sec(L("What it does", "它做什么"), "<ul>" + p.features.map(function (x) { return "<li>" + esc(T(x)) + "</li>"; }).join("") + "</ul>");
@@ -282,9 +312,9 @@
     $("#share-work").addEventListener("click", function () { var u = new URL("./", $('link[rel="canonical"]').href); u.searchParams.set("lang", lang); u.hash = "work/" + SN.projects[cur].id; copyText(this, u.href, L("Link copied", "链接已复制")); });
     $$("[data-step]", body).forEach(function (b) { b.addEventListener("click", function () { sfx("detent"); renderWork(cur + +b.dataset.step); }); });
   }
-  function openWork(i, from) { lastFocus = from || document.activeElement; renderWork(i); drawer.hidden = false; html.classList.add("has-drawer"); sfx("paper"); requestAnimationFrame(function () { drawer.classList.add("is-open"); $(".drawer__panel").focus({ preventScroll: true }); }); }
+  function openWork(i, from) { lastFocus = from || document.activeElement; renderWork(i); drawer.hidden = false; studio(); html.classList.add("has-drawer"); sfx("paper"); requestAnimationFrame(function () { drawer.classList.add("is-open"); $(".drawer__panel").focus({ preventScroll: true }); }); }
   function closeWork(quiet) {
-    if (drawer.hidden) return; drawer.classList.remove("is-open"); html.classList.remove("has-drawer"); setTimeout(function () { if (!drawer.classList.contains("is-open")) drawer.hidden = true; }, REDUCED ? 0 : 320);
+    if (drawer.hidden) return; drawer.classList.remove("is-open"); html.classList.remove("has-drawer"); setTimeout(function () { if (!drawer.classList.contains("is-open")) { drawer.hidden = true; studio(); } }, REDUCED ? 0 : 320);
     cur = -1; if (location.hash.indexOf("#work/") === 0) replaceURL(""); if (!quiet && lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
   }
   $$("[data-close]", drawer).forEach(function (e) { e.addEventListener("click", function () { closeWork(); }); });
@@ -310,7 +340,7 @@
     W = window.innerWidth; H = window.innerHeight; U = clamp(Math.min(W / 1440, (H - 72) / 800), .5, 1.6);
     html.style.fontSize = MODE3D ? (16 * U).toFixed(3) + "px" : "";                 // the rooms are set in rem, so they scale by layout and stay sharp
     CX = W / 2 + 62 * Math.min(U, 1.1); CY = 56 + (H - 56 - 52) / 2;
-    OBJS.forEach(function (o) { var s = o.el.style; s.width = MODE3D && o.w ? o.w / 16 + "rem" : ""; s.minHeight = ""; s.left = s.top = ""; });
+    OBJS.forEach(function (o) { var s = o.el.style; s.width = MODE3D && o.w ? o.w / 16 + "rem" : ""; s.minHeight = ""; s.left = s.top = s.transformOrigin = ""; });
     ROOMS.forEach(function (r) { if (r.bench && r.bench.fit) r.bench.fit(); });
     OBJS.forEach(function (o) { o.ow = o.el.offsetWidth; o.oh = o.el.offsetHeight; });
     if (MODE3D) for (var k = 0; k < N; k++) ["t", "b"].forEach(function (col) { stack(OBJS.filter(function (o) { return o.room === k && o.col === col; })); });
@@ -330,7 +360,8 @@
     var hs = rows.map(function (r) { return Math.max.apply(0, r.map(function (o) { return o.oh; })); }), y = -(hs.reduce(function (a, b) { return a + b; }, 0) + gap * (rows.length - 1)) / 2;
     y = Math.max(y, 56 + 14 - CY);
     rows.forEach(function (r, i) {
-      r.forEach(function (o) { if (r.length > 1) { o.el.style.minHeight = hs[i] + "px"; o.oh = hs[i]; } o.y = (y + hs[i] / 2) / U; if (r.length > 1 || o.oh === hs[i]) o.y = (y + o.oh / 2) / U; o.left = Math.round(CX + o.x * U - o.ow / 2); o.topPx = Math.round(CY + y); o.el.style.left = o.left + "px"; o.el.style.top = o.topPx + "px"; });
+      r.forEach(function (o) { if (r.length > 1) { o.el.style.minHeight = hs[i] + "px"; o.oh = hs[i]; } o.y = (y + hs[i] / 2) / U; if (r.length > 1 || o.oh === hs[i]) o.y = (y + o.oh / 2) / U; o.left = Math.round(CX + o.x * U - o.ow / 2); o.topPx = Math.round(CY + y); o.el.style.left = o.left + "px"; o.el.style.top = o.topPx + "px"; o.el.style.transformOrigin = (CX - o.left) + "px " + (CY - o.topPx) + "px";
+        var b = o.box; b.l = o.left - CX; b.t = o.topPx - CY; b.w = o.ow; b.h = o.oh; b.cx = b.l + b.w / 2; b.cy = b.t + b.h / 2; b.u = U; });
       y += hs[i] + gap;
     });
   }
@@ -338,7 +369,7 @@
   function inside(o, e) { var w = e.offsetWidth, h = e.offsetHeight, x = o.left, y = o.topPx; for (var n = e; n && n !== o.el; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return { x: Math.round(x) + w / 2 - CX, y: Math.round(y) + h / 2 - CY, w: w, h: h }; }
   function plates() {
     if (!FIELD) return; if (!MODE3D) { FIELD.setPlates([]); FIELD.setClearings([]); return; }
-    var fixed = [$("#gauge"), $("#ring"), $(".top")].map(function (e) { var b = e.getBoundingClientRect(), g = e.id === "gauge"; return { fixed: 1, x: g ? b.left + (W > 1560 ? 78 : 28) : b.left + b.width / 2, y: b.top + b.height / 2, w: g ? (W > 1560 ? 170 : 70) : b.width, h: b.height }; });
+    var fixed = [$("#gauge"), $("#ring"), $(".top")].map(function (e) { var b = e.getBoundingClientRect(), g = e.id === "gauge"; return { fixed: 1, soft: g ? 1 : 0, x: g ? b.left + (W > 1560 ? 78 : 28) : b.left + b.width / 2, y: b.top + b.height / 2, w: g ? (W > 1560 ? 170 : 70) : b.width, h: b.height }; });
     FIELD.setClearings(OBJS.filter(function (o) { return !o.card && !o.take; }).map(function (o) { var q = (F + o.dz) / F; return { x: o.x * q, y: o.y * q, z: o.z, w: o.ow / U * q, h: o.oh / U * q, rest: F + o.dz }; }).concat(fixed, OBJS.filter(function (o) { return o.take && o.left != null; }).map(function (o) { var b = inside(o, $(".take__m", o.el)); return { x: b.x / U, y: b.y / U, z: o.z, w: b.w / U, h: b.h / U, rest: F }; })));
     FIELD.setPlates(OBJS.filter(function (o) { return o.card; }).map(function (o) { var q = (F + o.dz) / F; return { room: o.room, x: o.x * q, y: o.y * q, z: o.z, w: o.ow / U * q, h: o.oh / U * q, ink: o.el.classList.contains("card--ink"), rest: F + o.dz }; }));
   }
@@ -393,11 +424,28 @@
   // Drag the empty space to push the camera.
   (function () {
     var from = null;
-    window.addEventListener("pointerdown", function (e) { if (!MODE3D || REDUCED || e.button || e.pointerType === "touch" || !drawer.hidden || (e.target.closest && e.target.closest(".obj, #hud, .drawer, .dmenu"))) return; from = { y: e.clientY, l: e.clientY, t: performance.now(), v: 0 }; nav.hold = true; html.classList.add("is-drag"); e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); });
-    window.addEventListener("pointermove", function (e) { if (!from) return; var n = performance.now(), d = from.l - e.clientY; from.v = from.v * .7 + d / Math.max(4, n - from.t) * .3; from.l = e.clientY; from.t = n; if (d) push(d / 420, 14); });
-    var end = function () { if (!from) return; var v = from.v; from = null; nav.hold = false; html.classList.remove("is-drag"); push(clamp(v * .5, -.9, .9) || 1e-6, 7); }; window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end); window.addEventListener("blur", end);
+    window.addEventListener("pointerdown", function (e) { if (!MODE3D || REDUCED || e.button || e.pointerType === "touch" || !drawer.hidden || (e.target.closest && e.target.closest(".obj, #hud, .drawer, .dmenu"))) return; from = { x: e.clientX, y: e.clientY, l: e.clientY, t: performance.now(), t0: performance.now(), v: 0, far: 0 }; nav.hold = true; html.classList.add("is-drag"); e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); });
+    window.addEventListener("pointermove", function (e) { if (!from) return; var n = performance.now(), d = from.l - e.clientY; from.v = from.v * .7 + d / Math.max(4, n - from.t) * .3; from.l = e.clientY; from.t = n; from.far = Math.max(from.far, Math.abs(e.clientX - from.x) + Math.abs(e.clientY - from.y)); if (from.far > 5 && d) push(d / 420, 14); });
+    var end = function (e) {
+      if (!from) return; var g = from, v = g.v; from = null; nav.hold = false; html.classList.remove("is-drag");
+      if (g.far <= 5) { if (e.type === "pointerup" && performance.now() - g.t0 < 600) { var w = frameAt(e.clientX, e.clientY); if (w) { toEasel(SN.projects[w.go].id); return; } } armSettle(); return; }
+      push(clamp(v * .5, -.9, .9) || 1e-6, 7);
+    }; window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end); window.addEventListener("blur", end);
   })();
-  window.addEventListener("pointermove", function (e) { if (!MODE3D || REDUCED || e.pointerType === "touch") return; cam.tx = (e.clientX / W - .5) * 90; cam.ty = (e.clientY / H - .5) * 56; kick(); }, { passive: true });
+  // Which picture on the wall is under this point, if the page has nothing in front of it.
+  var SNAP = null, tip = null;
+  function frameAt(x, y) { return MODE3D && LIT && SNAP && FIELD && FIELD.wall && FIELD.wall.ready && EASEL ? FIELD.wall.hit(SNAP, x, y) : null; }
+  function hover(w) {
+    var t = w ? SN.projects[w.go] : null; if (!FIELD || !FIELD.wall || !FIELD.wall.hover(w)) return; html.classList.toggle("is-frame", !!w); kick();
+    var h = $("#ring-h"); if (t) { h.textContent = L("Click to paint it: ", "点击去上色：") + T((t.room || {}).name || t.title); h.classList.remove("is-off"); tip = t; } else if (tip) { tip = null; h.classList.add("is-off"); }
+  }
+  window.addEventListener("pointermove", function (e) {
+    if (!MODE3D || e.pointerType === "touch") return; if (!nav.hold && drawer.hidden) hover(Math.abs(nav.v) < 1.2 && !(e.target.closest && e.target.closest(".obj, #hud, .drawer")) ? frameAt(e.clientX, e.clientY) : null);
+    if (REDUCED) return;
+    // while the easel is being painted the corridor holds still, so the two never share a frame
+    if (EASEL && SN.atelier.holding()) { if (cam.tx !== cam.x || cam.ty !== cam.y) { cam.tx = cam.x; cam.ty = cam.y; } return; }
+    cam.tx = (e.clientX / W - .5) * 90; cam.ty = (e.clientY / H - .5) * 56; kick();
+  }, { passive: true });
   document.addEventListener("keydown", function (e) {
     if (!drawer.hidden || !dmenu.hidden || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return; var t = e.target, tag = t.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t.getAttribute && /^(slider|radio)$/.test(t.getAttribute("role") || ""))) return;
@@ -410,15 +458,25 @@
 
   /* ---------------------------------------------------------------- projection: transform and opacity only */
   function put(o, k, v) { if (o.st[k] !== v) { o.st[k] = v; o.el.style[k] = v; } }
+  // Leaving takes PASS units of travel. The cards drift along with the camera for a third of it, so the fold has time to be seen.
+  var FLAT = "translate3d(0px,0px,0) rotateX(0deg) rotateY(0deg) scale(1)", PASS = 560, DRIFT = .34;
+  function pose(x, y, q) { return FOLDS ? FOLDS.flat(x, y, q) : "translate3d(" + x.toFixed(2) + "px," + y.toFixed(2) + "px,0) scale(" + q.toFixed(5) + ")"; }
   function project() {
     var near = Math.round(nav.p), off = cam.z - near * S, lock = 1 - smooth(140, 900, Math.abs(off)), calm = REDUCED ? 1 : 1 - smooth(2.5, 4.4, Math.abs(nav.v)), gl = html.classList.contains("is-gl");
     for (var i = 0; i < OBJS.length; i++) {
-      var o = OBJS[i], rem = o.room * S - cam.z, a = 0, d = 0;
-      if (rem > -620 && rem < 1700) { d = o.z - cam.z; a = rem > 0 ? 1 - smooth(240, 1500, rem + o.dz * 1.4) : 1 - smooth(120, 520, -rem - o.dz * .5); a *= calm; if (o.take && gl) a *= 1 - smooth(8, 130, Math.abs(rem)); }
-      if (a < .012 || d < 120) { if (o.on !== false) { o.on = false; o.el.classList.remove("is-on", "is-live"); o.live = false; put(o, "opacity", ".0004"); } continue; }
+      var o = OBJS[i], rem = o.room * S - cam.z, a = 0, d = 0, e = 0;
+      if (rem > -620 && rem < 1700) {
+        d = o.z - cam.z;
+        if (rem > 0) { a = 1 - smooth(240, 1500, rem + o.dz * 1.4); if (o.fold && !REDUCED && o.room === LAST) e = smooth(80, 1050, rem); }
+        else if (o.fold && !REDUCED) { e = clamp((-rem - 18) / (PASS - 18), 0, 1); d -= rem * DRIFT; a = 1 - smooth(.62, 1, e); }
+        else a = 1 - smooth(120, 520, -rem - o.dz * .5);
+        a *= calm; if (o.take && gl) a *= 1 - smooth(8, 130, Math.abs(rem));
+      }
+      // a card out of range keeps its layer and its raster: nearly clear, never gone, and back at its resting size
+      if (a < .012 || d < 120) { if (o.on !== false) { o.on = false; o.el.classList.remove("is-on", "is-live"); o.live = false; put(o, "opacity", ".0004"); put(o, "transform", FLAT); } continue; }
       if (o.on !== true) { o.on = true; o.el.classList.add("is-on"); }
-      var q = cam.f / F * (F + o.dz) / d, k = q - 1, px = cam.x * (1 - lock) * U * q, py = cam.y * (1 - lock) * U * q;
-      put(o, "transform", "translate3d(" + (o.x * U * k - px).toFixed(2) + "px," + (o.y * U * k - py).toFixed(2) + "px,0) scale(" + q.toFixed(5) + ")");
+      var q = cam.f / F * (F + o.dz) / d, px = -cam.x * (1 - lock) * U * q, py = -cam.y * (1 - lock) * U * q;
+      put(o, "transform", e > 0 ? FOLDS.folded(o.fold, o.box, e, px, py, q, Math.max(d, 460) * U * F / (F + o.dz)) : pose(px, py, q));
       put(o, "opacity", a > .996 ? "1" : a.toFixed(3));
       var live = Math.abs(rem) < 240; if (live !== o.live) { o.live = live; o.el.classList.toggle("is-live", live); }
     }
@@ -427,7 +485,7 @@
   var REST = null;
   function rest(on) {
     if (REST === on) return; REST = on; html.classList.toggle("is-moving", !on);
-    if (on) { var k = Math.round(nav.p); if (Math.abs(nav.p - k) < 1e-3) OBJS.forEach(function (o) { if (o.room === k) { put(o, "transform", "translate3d(0px,0px,0) scale(1)"); put(o, "opacity", "1"); } }); syncScroll(); if (MODE3D) remember(k); }
+    if (on) { var k = Math.round(nav.p); if (Math.abs(nav.p - k) < 1e-3) OBJS.forEach(function (o) { if (o.room === k) { put(o, "transform", FLAT); put(o, "opacity", "1"); } }); syncScroll(); if (MODE3D) remember(k); }
   }
 
   /* pocket: the page scrolls natively, the camera follows, and cards arrive out of the fog */
@@ -443,7 +501,7 @@
   /* ---------------------------------------------------------------- atmosphere */
   var TONE = { d: 0, p: 0, set: false }, theme = $('meta[name="theme-color"]');
   function toneAt() {
-    var d = TV[0].d, p = TV[0].p; for (var j = 1; j < N; j++) { var m = MODE3D ? smooth(j - .74, j - .36, cam.z / S) : smooth(-H * .06, H * .06, SWITCH[j].at + window.scrollY - SWITCH[j].top); d += (TV[j].d - TV[j - 1].d) * m; p += (TV[j].p - TV[j - 1].p) * m; } return { d: clamp(d, 0, 1), p: clamp(p, 0, 1) };
+    var d = TV[0].d, p = TV[0].p; for (var j = 1; j < N; j++) { var m = MODE3D ? smooth(j - .74, j - .36, cam.z / S) : smooth(-H * .06, H * .06, SWITCH[j].at + window.scrollY - SWITCH[j].top); d += (TV[j].d - TV[j - 1].d) * m; p += (TV[j].p - TV[j - 1].p) * m; } return { d: clamp(d, 0, 1), p: clamp(p, 0, 2) };
   }
   // A room's tone only shades the haze at the end of the corridor, and never faster than about one change a second.
   function tone(dt) {
@@ -506,13 +564,15 @@
     } else {
       MOVING = false; if (MODE === "pocket") { var z = pocketZ(window.scrollY), pz = cam.z; cam.z = REDUCED ? z : cam.z + (z - cam.z) * (1 - Math.exp(-dt * 13)); if (Math.abs(z - cam.z) < 1) cam.z = z; nav.v = (cam.z - pz) / S / dt; pocketFrame(); more = cam.z !== z || Math.abs(nav.v) > .01; if (!more) nav.v = 0; }
     }
-    if (tone(dt)) more = true;
+    if (tone(dt)) more = true; studio();
     if (MODE !== "flat") {
-      var P3 = MODE3D, st = { narrow: !P3, x: P3 ? cam.x * .8 : 0, y: P3 ? cam.y * .8 : 0, z: cam.z, f: P3 ? cam.f : F, u: P3 ? U : W / 900, cx: P3 ? CX : W / 2, cy: P3 ? CY : H * .47, wx: P3 ? 1 : .5, wy: P3 ? 1 : 1.25, deep: TONE.d, warm: TONE.p, rush: REDUCED ? 0 : smooth(.6, 5.6, Math.abs(nav.v)), moving: MOVING, streak: REDUCED ? 0 : clamp(nav.v * (P3 ? 62 : 40), -620, 620), lock: P3 ? lock : 1, ret: P3 && !REDUCED ? smooth(.02, .16, Math.abs(nav.v)) * .9 : 0, split: P3 ? 1 - lock : 0 };
-      if (FIELD) { if (!P3) pocketClear(); if (FIELD.draw(st, dt)) more = true; if (MOVING && lastT) FIELD.pace(raw); } else if (NOGL) sketch(st);
+      var P3 = MODE3D, st = { narrow: !P3, x: P3 ? cam.x * .8 : 0, y: P3 ? cam.y * .8 : 0, z: cam.z, f: P3 ? cam.f : F, u: P3 ? U : W / 900, cx: P3 ? CX : W / 2, cy: P3 ? CY : H * .47, wx: P3 ? 1 : .5, wy: P3 ? 1 : 1.25, deep: TONE.d, warm: TONE.p, gal: P3 ? gallery() : 0, rush: REDUCED ? 0 : smooth(.6, 5.6, Math.abs(nav.v)), moving: MOVING, streak: REDUCED ? 0 : clamp(nav.v * (P3 ? 62 : 40), -620, 620), lock: P3 ? lock : 1, ret: P3 && !REDUCED ? smooth(.02, .16, Math.abs(nav.v)) * .9 : 0, split: P3 ? 1 - lock : 0 };
+      SNAP = st; if (FIELD && LIT) { if (!P3) pocketClear(); GPU.mark("corridor"); if (FIELD.draw(st, dt)) more = true; if (MOVING && lastT) FIELD.pace(raw); } else if (NOGL) sketch(st);
     }
     hud(lock); if (more) requestAnimationFrame(loop); else running = false;
   }
+  // The lamps are down in the entry, low while a room is being read, and come up as the camera walks.
+  function gallery() { var k = Math.round(cam.z / S), a = smooth(40, 480, Math.abs(cam.z - k * S)), b = k ? .34 : .05; return b + (1 - b) * a; }
   // Without WebGL2 the portals are still drawn, as plain lines.
   function sketch(st) {
     var cv = $("#field"), c = F2 || (F2 = cv.getContext("2d")); if (!c) return; cv.classList.add("is-on"); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } c.clearRect(0, 0, W, H); c.strokeStyle = "#a9d4ff"; c.lineWidth = 1;
@@ -560,17 +620,25 @@
   $("#avail").addEventListener("click", function () { sfx("tap"); goRoom(RM.contact); });
 
   /* ---------------------------------------------------------------- WebGL corridor */
-  function labels() { var c = getComputedStyle(document.body); FIELD.build(ROOMS.map(function (r) { return { label: T(r.name), motif: r.motif, count: r.count }; })); FIELD.drawLabels({ sans: c.fontFamily, mono: '"IBM Plex Mono", monospace' }); plates(); }
-  // The entry's layers belong to WebGL from the start, so the plain version never flashes up first.
-  function glOn() { html.classList.toggle("is-gl", !!(FIELD && FIELD.take && MODE === "3d")); }
+  function labels() { var c = getComputedStyle(document.body); hangings(); FIELD.build(ROOMS.map(function (r) { return { label: T(r.name), motif: r.motif, count: r.count, warm: r.warm || 0, hang: r.hang }; })); FIELD.drawLabels({ sans: c.fontFamily, mono: '"IBM Plex Mono", monospace' }); plates(); }
+  // The entry's layers belong to WebGL from the start, so the plain version never flashes up first. On a machine that
+  // needs longer than a second to compile, the plain version stands in until the corridor is ready.
+  var SLOW = false;
+  function glOn() { html.classList.toggle("is-gl", !!(FIELD && FIELD.take && MODE === "3d" && (LIT || !SLOW))); }
+  // Nothing is shown before every program on the page, the corridor's and the easel's, is linked and has drawn once.
+  // After that there is nothing left to compile, however fast the visitor scrolls.
+  function light(corridor) {
+    var easel = EASEL ? SN.atelier.boot(ctx) : null, late = setTimeout(function () { SLOW = true; glOn(); }, 1000);
+    Promise.all([corridor, Promise.race([easel, new Promise(function (ok) { setTimeout(ok, 12000); })])]).then(function () { clearTimeout(late); LIT = true; GPU.litAt = Math.round(performance.now()); if (FIELD) $("#field").classList.add("is-on"); glOn(); if (MODE3D) refit(); else kick(); });
+  }
   function initField() {
-    if (window.SNField) try {
-      FIELD = window.SNField.create($("#field"), { F: F, S: S, roomZ: roomZ, waveform: MEDIA.waveform, reel: location.protocol === "file:" ? null : MEDIA.reel, reduced: REDUCED, figures: FIGS.map(function (x) { return x.f.value; }), verdicts: SN.samples.guard.cases.map(function (c) { return c[1]; }), kick: kick,
-        ready: function () { $("#field").classList.add("is-on"); glOn(); if (MODE3D) refit(); }, fail: function () { FIELD = null; NOGL = true; glOn(); kick(); } });
+    var done, corridor = new Promise(function (ok) { done = ok; }); if (window.SNField) try {
+      FIELD = window.SNField.create($("#field"), { F: F, S: S, roomZ: roomZ, waveform: MEDIA.waveform, reel: location.protocol === "file:" ? null : MEDIA.reel, reduced: REDUCED, figures: FIGS.map(function (x) { return x.f.value; }), verdicts: SN.samples.guard.cases.map(function (c) { return c[1]; }), kick: kick, mark: function () { GPU.mark("corridor"); },
+        ready: function () { done(); if (LIT) { if (MODE3D) refit(); else kick(); } }, fail: function () { FIELD = null; NOGL = true; done(); glOn(); kick(); } });
     } catch (e) { FIELD = null; }
-    if (!FIELD) { NOGL = true; kick(); return; }
-    glOn(); labels(); var r = ROOMS.findIndex(function (x) { return x.motif === "points"; }); if (r > 0) FIELD.constellation(r, ROOMS[r].count || 531, 72);
-    FIELD.resize(W, H); if (reelPlace) reelPlace(); FIELD.start(); if (r > 0 && ROOMS[r].bench && ROOMS[r].bench.relink) ROOMS[r].bench.relink(); SN.stage = { field: FIELD, nav: nav, cam: cam };
+    light(corridor); if (!FIELD) { NOGL = true; done(); kick(); return; }
+    glOn(); labels(); var r = ROOMS.findIndex(function (x) { return x.motif === "points"; }); if (FIELD.wall && !(navigator.connection && navigator.connection.saveData)) FIELD.wall.hang(PLATES.map(function (x) { return SN.resolve(x); })); if (r > 0) FIELD.constellation(r, ROOMS[r].count || 531, 72);
+    FIELD.resize(W, H); if (reelPlace) reelPlace(); FIELD.start(); if (r > 0 && ROOMS[r].bench && ROOMS[r].bench.relink) ROOMS[r].bench.relink(); SN.stage = { field: FIELD, nav: nav, cam: cam, get lit() { return LIT; } };
     [["uMural", MEDIA.strip], ["", MEDIA.poster]].forEach(function (m) { if (!m[1]) return; var im = new Image(); im.onload = function () { if (!FIELD) return; if (m[0]) FIELD.image(m[0], im); else if (FIELD.take) FIELD.take.poster(im); kick(); }; im.src = SN.resolve(m[1]); });
   }
 

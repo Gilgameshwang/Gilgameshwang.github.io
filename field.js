@@ -4,7 +4,8 @@
 
    Two passes
      scene   the building (one full-screen shader that intersects each pixel with the corridor, its portals and their
-             reflection in the floor), then the data that hangs in it: lines, panels, points, soft cards. Drawn into a
+             reflection in the floor), the pictures on its walls (walls.js), then the data that hangs in it: lines, panels,
+             points, soft cards. Drawn into a
              texture at a scale that follows the GPU while the camera moves, and always at full size at rest.
      screen  that texture through the lens (colour splits at the edge on a fast dolly, dither against banding), then
              the entry's plates from take.js. While the reel plays and the camera rests, only this pass repeats.
@@ -35,9 +36,12 @@ layout(std140) uniform Cam { vec4 cA, cB, cD, cE, cG; };
 #define uMix cG.x
 #define uHit cG.y
 #define uWarm cG.z
+#define uGal cG.w
 const float X = ${f(X)}, Y = ${f(Y)}, WR = ${f(WR)}, RD = ${f(RD)};
-const vec3 COOL = vec3(.50, .76, 1.), PALE = vec3(.84, .92, 1.), LIME = vec3(.831, 1., .227);
+const vec3 COOL = vec3(.50, .76, 1.), PALE = vec3(.84, .92, 1.), LIME = vec3(.831, 1., .227), WARM = vec3(1., .79, .54);
 float fog(float d) { float x = max(d - 900., 0.) / 6900.; return exp(-x * (.62 + .38 * x)); }
+// the light at the far end, which everything fades into: cool, paler in a paper room, amber (uWarm past 1) at the atelier
+vec3 haze(vec2 q) { q *= vec2(1.5, 2.1); return mix(vec3(.018, .027, .041), mix(mix(vec3(.110, .190, .290), vec3(.165, .195, .225), min(uWarm, 1.)), vec3(.270, .205, .135), max(uWarm - 1., 0.)), exp(-dot(q, q))) * (1. - .30 * uDeep); }
 `;
   var VERT = HEAD + /* glsl */`
 uniform float uMirror;
@@ -55,10 +59,9 @@ void main() { vec2 p = vec2(position.x * 4. - 1., position.y * 2. + 1.); vS = ve
 
   /* ------------------------------------------------------------------ the building */
   var BUILD_F = HEAD + /* glsl */`
-uniform vec4 uGrid;   // z of the first portal, spacing, index of the last portal, 0
-uniform vec4 uP[6];   // the portals ahead, nearest first: distance, size of a pixel there, fog, 0 past the last one
-uniform vec4 uFilm;   // where the film wall starts and ends, half height, 1 when its texture is ready
-uniform sampler2D uMural;
+uniform vec4 uGrid;   // z of the first portal, spacing, index of the last portal, z of the middle of the atelier
+uniform vec4 uP[6];   // the portals ahead, nearest first: distance, size of a pixel there, fog, 0 past the last one or 1 plus its warmth
+uniform vec4 uFold;   // the picture walls of walls.js: sine, cosine and length of a fold, and where it starts. Length 0 without them
 in vec2 vS; out vec4 o;
 // exact box filters: a line and a pulse train, averaged over the pixel's footprint
 float bar(float v, float c, float w, float fw) { return max(0., min(v + fw * .5, c + w) - max(v - fw * .5, c - w)) / fw; }
@@ -71,31 +74,30 @@ float spill(float z) {
   float s = (z - uGrid.x) / uGrid.y, k = floor(s), b = (s - k) * uGrid.y, on = step(0., k) * step(k, uGrid.z), nx = step(-1., k) * step(k + 1., uGrid.z);
   return on * exp(-max(b - RD * .4, 0.) / 460.) + nx * .42 * exp(-(uGrid.y - b) / 300.);
 }
-vec3 wall(float z, float y, float side, float fz, float fy, float blur) {
+// the atelier's own light: the corridor warms up as you come to it, and cools again behind it
+float ember(float z) { float x = (z - uGrid.w) / 2100.; return uGrid.w > 0. ? exp(-x * x) : 0.; }
+vec3 wall(float z, float y, float fz, float fy, float blur) {
   float L = spill(z);
-  vec3 c = vec3(.030, .043, .062) * (1.1 - .35 * y / Y) + COOL * .150 * L;
+  vec3 c = vec3(.030, .043, .062) * (1.1 - .35 * y / Y) + mix(COOL, WARM, ember(z)) * .150 * L;
   if (blur < .5) { c *= 1. - .6 * pulse(z + 6., 325., .024, fz); c += COOL * .022 * pulse(z - 3., 325., .008, fz); c *= 1. - .5 * bar(y, 760., 5., fy); }   // panel joints, left out of the reflection
   c += mix(COOL, PALE, .4) * (.30 + .7 * L) * (bar(y, -Y + 20., 7., fy) * .9 + .10 * exp(-abs(y + Y - 20.) / 46.));
-  float u = (z - uFilm.x) / (uFilm.y - uFilm.x);
-  if (uFilm.w > .5 && u > -.01 && u < 1.01 && abs(y) < uFilm.z + 60.) {
-    // the whole reel as a wall: one pixel column per frame, first frame nearest the door
-    float lod = max(0., log2(max(fz / (uFilm.y - uFilm.x) * 1080., fy / (2. * uFilm.z) * 512.)) + .35 + blur);
-    float v = y / uFilm.z * .5 + .5, in_ = clamp(min(u, 1. - u) * (uFilm.y - uFilm.x) / fz + .5, 0., 1.) * clamp((uFilm.z - abs(y)) / fy + .5, 0., 1.);
-    vec3 m = textureLod(uMural, vec2(clamp(u, .002, .998), (clamp(v, .004, .996) + step(0., side)) * .5), lod).rgb;
-    c = mix(c, (m * m * .20 + m * .19) * vec3(.88, .96, 1.06), in_);
-    // measured along both edges: a tick per ten frames, a long one per second
-    float fr = u * 1080., ff = fz / (uFilm.y - uFilm.x) * 1080., e = abs(y) - uFilm.z, on = step(0., u) * step(u, 1.);
-    c += PALE * on * (.26 * bar(e, 14., 2., fy) + .34 * pulse(fr + .5, 10., .10, ff) * bar(e, 25., 9., fy) + .55 * pulse(fr + 1., 60., .03, ff) * bar(e, 34., 18., fy));
-  }
   return c;
+}
+// A picture wall is about to be drawn over this pixel, all of it, so there is no building to work out here.
+// D: distance to the portal in front of that wall
+bool covered(vec2 a, vec2 r, float D) {
+  float z = uCam.z + D; if (z < uGrid.x - 1. || z > uGrid.x + uGrid.y * uGrid.z + 1.) return false;
+  float s = sign(r.x), u = (X + WR - s * (a.x + r.x * (D + uFold.w))) / (uFold.x + s * r.x * uFold.y), d = D + uFold.w + uFold.y * u, m = 3. * d * uPx / (uF * uU), y = a.y + r.y * d;
+  if (d < 200. || u < m * 3. || u > uFold.z - m * 3. || y > Y - m || y < -Y - WR + m) return false; if (D < 40.) return true;
+  vec2 p = a + r * D, b = p + r * RD; return max(max(abs(p.x), abs(b.x)) - X, max(-p.y, -b.y) - Y) < -m;
 }
 void main() {
   vec2 q = (vS - uC) / (uF * uU), a = uCam.xy / uWorld, r = q / uWorld; r += step(abs(r), vec2(1e-5)) * 1e-5;
+  if (uFold.z > 0. && (covered(a, r, uP[0].x) || covered(a, r, uP[0].x - uGrid.y))) { o = vec4(0., 0., 0., 1.); return; }
   float XW = X + WR, YT = -Y - WR, k1 = uPx / (uF * uU);
   float dx = ((r.x > 0. ? XW : -XW) - a.x) / r.x, dy = ((r.y > 0. ? Y : YT) - a.y) / r.y, dw = min(dx, dy);
   bool side = dx < dy, flo = !side && r.y > 0.;
-  float far = exp(-dot(q * vec2(1.5, 2.1), q * vec2(1.5, 2.1)));
-  vec3 bg = mix(vec3(.018, .027, .041), mix(vec3(.110, .190, .290), vec3(.165, .195, .225), uWarm), far) * (1. - .30 * uDeep);
+  vec3 bg = haze(q);
 
   vec3 col = vec3(0.), ref = vec3(0.); float T = 1., R = 1., out_ = max(abs(r.x), abs(r.y)) * RD, reach = 132. * uU * (1. + uRush);
   for (int i = 0; i < 6; i++) {
@@ -104,7 +106,7 @@ void main() {
     float w = P.y * (m ? 1.6 + (d - dw) * .0016 : 1.), e = max(abs(p.x) - X, -p.y - Y), de = abs(e) / P.y * uPx, cov = 0., cov2 = 0.; vec3 body = vec3(0.);
     // Most pixels look straight through a portal. Its frame, and the light around the frame, are only worked out near it.
     bool near = e + out_ > -w; if (near || de < reach) {
-      bool post = abs(p.x) - X > -p.y - Y; float end = post ? min(Y - p.y, p.y + Y) : X - abs(p.x); vec3 sc = mix(mix(COOL, PALE, .35), LIME, 1. - smoothstep(170., 170. + w, end));
+      bool post = abs(p.x) - X > -p.y - Y; float end = post ? min(Y - p.y, p.y + Y) : X - abs(p.x); vec3 sc = mix(mix(mix(COOL, PALE, .35), WARM, P.w - 1.), LIME, 1. - smoothstep(170., 170. + w, end));
       if (near) {
         vec2 p2 = a + r * (d + RD); if (m) p2.y = 2. * Y - p2.y; float e2 = max(abs(p2.x) - X, -p2.y - Y), t = post ? p.y : p.x, eo = clamp(e, 0., WR);
         cov = clamp(e / w + .5, 0., 1.); cov2 = clamp(e2 / w + .5, 0., 1.) * (1. - cov);
@@ -124,21 +126,22 @@ void main() {
   if (T > .01) {
     float z = uCam.z + dw, fg = fog(dw); vec2 p = a + r * dw; vec3 s = bg;
     if (fg < .01) {}                                                                                           // lost in the haze
-    else if (side) s = wall(z, p.y, r.x, dw * uPx / max(abs(vS.x - uC.x), 1.), dw * k1 / uWorld.y, 0.);
+    else if (side) s = wall(z, p.y, dw * uPx / max(abs(vS.x - uC.x), 1.), dw * k1 / uWorld.y, 0.);
     else if (flo) {
       float fz = dw * uPx / max(abs(vS.y - uC.y), 1.), fx = dw * k1 / uWorld.x, L = spill(z), run = fz + abs(uStreak) * .55, ax = abs(p.x);
-      s = vec3(.017, .025, .037) + COOL * .060 * L;
+      s = vec3(.017, .025, .037) + mix(COOL, WARM, ember(z)) * .060 * L;
+      float sg = (z - uGrid.x) / uGrid.y, bz = fract(sg) * uGrid.y - 760., bx = ax - 1880.; s += WARM * .085 * uGal * step(0., sg) * step(sg, uGrid.z + 1.) * exp(-bx * bx / 1.5e5 - bz * bz / 2.6e5);   // the lamps' light on the floor under each picture
       s *= (1. - .55 * pulse(z, 650., .010, fz)) * (1. - .45 * bar(ax, 1690., 5., fx));
       // three measured rails: a tick every 100, a long one every 500. At speed the ticks draw out into light.
       float guide = min(ax, abs(ax - 1125.));
       float tick = pulse(z + 3., 100., .07, run) * bar(guide, 0., 26., fx) + pulse(z + 5., 500., .022, run) * bar(guide, 0., 74., fx) * 1.5;
       s += mix(PALE, LIME, clamp(uRush * 1.3, 0., 1.) * step(ax, 560.)) * (tick * (.42 + 1.5 * uRush) + bar(guide, 0., 1.8, fx) * (.20 + .4 * uRush));
       float zx = uCam.z + dx, yx = 2. * Y - (a.y + r.y * dx);
-      if (yx > YT) ref += R * mix(bg, wall(zx, yx, r.x, dx * uPx / max(abs(vS.x - uC.x), 1.) * 2., dx * k1 / uWorld.y * 2.5, 1.6), fog(dx)); else ref += R * bg;
+      if (yx > YT) ref += R * mix(bg, wall(zx, yx, dx * uPx / max(abs(vS.x - uC.x), 1.) * 2., dx * k1 / uWorld.y * 2.5, 1.6), fog(dx)); else ref += R * bg;
       s += ref * mix(.34, .80, smoothstep(1200., 8000., dw));
     } else {
       float fz = dw * uPx / max(abs(vS.y - uC.y), 1.), L = spill(z);
-      s = vec3(.019, .027, .040) + COOL * .085 * L; s *= 1. - .5 * pulse(z, 325., .03, fz);
+      s = vec3(.019, .027, .040) + mix(COOL, WARM, ember(z)) * .085 * L; s *= 1. - .5 * pulse(z, 325., .03, fz);
     }
     col += T * mix(bg, s, fg);
   }
@@ -218,7 +221,7 @@ void main() {
 layout(location=0) in vec2 position; layout(location=1) in vec3 aP; layout(location=2) in vec4 aS; // width, height, kind (0 hangs in the room, 1 fixed on screen), rest distance (or, on screen, strength)
 out vec2 vP, vH; out float vB, vA;
 void main() {
-  vec2 c = aP.xy; vH = aS.xy * .5; vA = aS.w; vB = 44.;
+  vec2 c = aP.xy; vH = aS.xy * .5; vA = aS.w * (1. - .85 * aP.z * smoothstep(.34, .8, uGal)); vB = 44.;                     // the one behind the room list clears away with it, so it never dims a lit picture
   if (aS.z < .5) { vec3 w = project(aP); float d = w.z; if (d < 200.) { gl_Position = AWAY; return; } c = w.xy; vH *= uF / d * uU; vB = 64. * uU; vA = .86 * (1. - smoothstep(60., 620., abs(d - aS.w))); }
   vP = (position * vec2(2., 1.) - vec2(1., 0.)) * (vH + vB); gl_Position = toClip(c + vP);
 }`;
@@ -291,12 +294,13 @@ void main() {
     var lost = false, ready = false, G = null, calls = 0, ticks = 0, para = gl.getExtension("KHR_parallel_shader_compile"), aniso = gl.getExtension("EXT_texture_filter_anisotropic");
     var w = 1, h = 1, q = 1, scale = 1, slow = 0, last = null, PORTAL = roomZ(1) - 520;
     // Everything the GPU holds can be rebuilt from here if the browser takes the context away.
-    var DATA = {}, IMG = {};
+    var DATA = {}, IMG = {}, WALLS = window.SNWalls, onFace = WALLS ? WALLS.face : function (side, front, u, y, off) { return [side * (X + WR - (off || 0)), y, front + 280 + u]; };
 
     /* ---------------------------------------------------------------- programs */
     var SRC = { build: [FULL_V, BUILD_F], line: [LINE_V, LINE_F], dust: [DUST_V, DUST_F], card: [CARD_V, CARD_F], clear: [CLEAR_V, CLEAR_F], panel: [PANEL_V, PANEL_F], point: [POINT_V, POINT_F], lens: [FULL_V, LENS_F] };
     if (window.SNTake) { var t = window.SNTake.shaders(HEAD, VERT); Object.keys(t).forEach(function (k) { SRC[k] = t[k]; }); }
-    var UNITS = { uMural: 0, uMap: 1, uScene: 2, uVid: 3, uCode: 4, uWave: 5 };
+    if (WALLS) { var wt = WALLS.shaders(HEAD, VERT); Object.keys(wt).forEach(function (k) { SRC[k] = wt[k]; }); }
+    var UNITS = { uMural: 0, uMap: 1, uScene: 2, uVid: 3, uCode: 4, uWave: 5, uArt: 6, uPlq: 7 };
     function start() {
       G = { P: {}, L: {}, T: {}, cam: new Float32Array(20) };
       function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
@@ -320,13 +324,14 @@ void main() {
     }
     // One hidden frame with every layer in it, so nothing is built by the driver while the visitor scrolls.
     function warm() {
-      var st = last || { x: 0, y: 0, z: 0, f: F, u: 1, cx: w / 2, cy: h / 2, wx: 1, wy: 1, deep: 0, warm: 0, rush: 0, streak: 0, lock: 1, ret: 1, split: 0 }, l = Object.keys(G.L).filter(function (k) { return !G.L[k].n; });
+      var st = last || { x: 0, y: 0, z: 0, f: F, u: 1, cx: w / 2, cy: h / 2, wx: 1, wy: 1, deep: 0, warm: 0, gal: 1, rush: 0, streak: 0, lock: 1, ret: 1, split: 0 }, l = Object.keys(G.L).filter(function (k) { return !G.L[k].n; });
       l.forEach(function (k) { fill(k, new Float32Array(G.L[k].size), true); }); ready = true;
       target(); draw(Object.assign({}, st, { ret: 1 }), .016); if (take) take.warm(); l.forEach(function (k) { G.L[k].n = 0; }); gl.finish();
     }
 
     /* ---------------------------------------------------------------- instanced layers */
     var LAYERS = { lines: ["line", [3, 3, 4]], edges: ["line", [3, 3, 4]], live: ["line", [3, 3, 4]], dust: ["dust", [3, 2]], cards: ["card", [3, 4]], clear: ["clear", [3, 4]], panels: ["panel", [3, 3, 3, 4, 4]], points: ["point", [3, 3, 3]] };
+    if (WALLS) Object.keys(WALLS.layers).forEach(function (k) { LAYERS[k] = WALLS.layers[k]; });
     function layer(prog, sizes, name) {
       var o = { prog: prog, size: sizes.reduce(function (a, b) { return a + b; }, 0), n: 0, cap: 0, vao: gl.createVertexArray(), buf: gl.createBuffer(), name: name }, off = 0;
       gl.bindVertexArray(o.vao); gl.bindBuffer(gl.ARRAY_BUFFER, G.quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, o.buf);
@@ -357,55 +362,63 @@ void main() {
     }
 
     /* ---------------------------------------------------------------- what stands in each room
-       A portal carries its room's own data on its frame, and the walls behind it carry the rest, so the figures can
-       be counted. z is the portal's front face, out takes lines and pan takes panels. */
+       A portal carries its room's own data on its frame, and the skirting under the pictures carries the rest, so the
+       figures can be counted. z is the portal's front face, out takes lines and pan takes panels. */
     function ring(n, put) { var side = 2 * Y - 60, top = 2 * X, all = side * 2 + top; for (var i = 0; i < n; i++) { var s = (i + .5) / n * all; if (s < side) put(-1, 0, Y - 30 - s, i); else if (s < side + top) put(0, -1, s - side - X, i); else put(1, 0, s - side - top - Y + 30, i); } }
+    // the skirting: U0 to U1 along a fold, between the plaque and the floor
+    var U0 = 270, U1 = 1400;
+    function rule(o, x, z, u, y, u2, y2, s) { o.lines.push(onFace(x, z, u, y, 12).concat(onFace(x, z, u2, y2, 12), s)); }
+    // a flat thing on a fold, set so that it reads from left to right on either wall
+    function sign(o, x, z, u, y, w, h, uv, s) { var a = onFace(x, z, x < 0 ? u : u + w, y, 14), b = onFace(x, z, x < 0 ? u + w : u, y, 14); o.panels.push(a.concat([b[0] - a[0], 0, b[2] - a[2], 0, h, 0], uv, s)); }
+    function both(f) { f(-1); f(1); }
     var MOTIF = {
-      // the reel itself is on the walls (drawn by the building shader); its frame marks run round the door, one per ten frames
+      // the reel's frame marks, one per ten frames, round the door and again under the pictures with a long one per second
       film: function (o, z) {
         ring(108, function (sx, sy, t, i) { var on = i === 0 || i === 36 || i === 72 || i === 100, a = 132, b = on ? 236 : 176; o.lines.push(sx ? [sx * (X + a), t, z - 3, sx * (X + b), t, z - 3, -7, on ? 1 : .5, on ? 1 : 0, 0] : [t, -Y - a, z - 3, t, -Y - b, z - 3, -7, on ? 1 : .5, on ? 1 : 0, 0]); });
+        both(function (x) { for (var i = 0; i <= 108; i++) { var u = U0 + (U1 - U0) * i / 108, cut = i === 0 || i === 36 || i === 72 || i === 100, l = cut ? 230 : i % 6 ? 60 : 130; rule(o, x, z, u, 760, u, 760 + l, [-4.5, cut ? .95 : i % 6 ? .38 : .62, cut ? 1 : 0, 0]); } rule(o, x, z, U0, 752, U1, 752, [-4, .4, 0, 0]); });
       },
       // one lamp per test
       tests: function (o, z, r) {
         ring(r.count || 163, function (sx, sy, t) { var c = 19, e = 178; o.panels.push(sx ? [sx * (X + e) - c, t - c, z - 4, 2 * c, 0, 0, 0, 2 * c, 0, 0, 0, 1, 1, 2, .95, 1, 0] : [t - c, -Y - e - c, z - 4, 2 * c, 0, 0, 0, 2 * c, 0, 0, 0, 1, 1, 2, .95, 1, 0]); });
         // nine takes a side, each with its own pause left open
-        for (var i = 0; i < 9; i++) for (var x = -1; x < 2; x += 2) { var y = -620 + i * 150, a = z + 420, g = a + 500 + ((i * 7 + (x > 0 ? 4 : 0)) % 9) * 70, p = 60 + ((i * 5 + (x > 0 ? 3 : 0)) % 7) * 26; o.lines.push([x * (X + WR - 12), y, a, x * (X + WR - 12), y, g, -16, .55, 0, 0], [x * (X + WR - 12), y, g + p, x * (X + WR - 12), y, z + 2250, -16, .55, 0, 0], [x * (X + WR - 12), y - 34, g + p, x * (X + WR - 12), y + 34, g + p, -9, 1, 1, 0]); }
+        both(function (x) { for (var i = 0; i < 9; i++) { var y = 690 + i * 54, g = 480 + (i * 7 + (x > 0 ? 4 : 0)) % 9 * 62, p = 46 + (i * 5 + (x > 0 ? 3 : 0)) % 7 * 20; rule(o, x, z, U0, y, g, y, [-9, .5, 0, 0]); rule(o, x, z, g + p, y, U1, y, [-9, .5, 0, 0]); rule(o, x, z, g + p, y - 15, g + p, y + 15, [-7, 1, 1, 0]); } });
       },
-      // the reel's sound, 152 windows of it, standing on the frame and along both walls
+      // the reel's sound, 152 windows of it, standing on the frame and under the pictures
       wave: function (o, z) {
         var v = cfg.waveform || [], n = v.length; if (!n) return;
         ring(n, function (sx, sy, t, i) { var a = 118, b = a + 8 + v[i] * 1.6, k = v[i] > 80 ? 1 : 0; o.lines.push(sx ? [sx * (X + a), t, z - 3, sx * (X + b), t, z - 3, -22, .85, k, 0] : [t, -Y - a, z - 3, t, -Y - b, z - 3, -22, .85, k, 0]); });
-        for (var i = 0; i < n; i++) for (var x = -1; x < 2; x += 2) { var y = 12 + v[i] * 6.6, a = z + 330 + i * 13.4; o.lines.push([x * (X + WR - 14), -y, a, x * (X + WR - 14), y, a, -7.5, .30 + v[i] * .006, v[i] > 80 ? 1 : 0, 0]); }
+        both(function (x) { for (var i = 0; i < n; i++) { var y = 6 + v[i] * 2.2, u = U0 + (U1 - U0) * (i + .5) / n; rule(o, x, z, u, 912 - y, u, 912 + y, [-4.6, .34 + v[i] * .005, v[i] > 80 ? 1 : 0, 0]); } });
       },
-      // one gate per check: you pass through all of them
+      // one gate per check: a lintel overhead for each, and its verdict on the skirting
       checks: function (o, z, r) {
-        var n = r.count || 34, v = cfg.verdicts || []; for (var i = 0; i < n; i++) { var a = z + RD + 40 + i * 1980 / n, e = 60, hold = v[i] === "hold", k = i === n - 1 ? 1 : 0, s = [-9, k ? 1 : v[i] === "deny" ? .62 : hold ? .42 : .28, k, 0]; o.lines.push([-X - e, Y, a, -X - e, -Y - e, a].concat(s), [-X - e, -Y - e, a, X + e, -Y - e, a].concat(s), [X + e, -Y - e, a, X + e, Y, a].concat(s)); }
+        var n = r.count || 34, v = cfg.verdicts || []; for (var i = 0; i < n; i++) {
+          var a = z + RD + 60 + i * 1980 / n, e = 60, hold = v[i] === "hold", k = i === n - 1 ? 1 : 0, s = [-9, k ? 1 : v[i] === "deny" ? .62 : hold ? .42 : .28, k, 0], u = U0 + (U1 - U0) * (i + .5) / n, l = v[i] === "deny" ? 330 : hold ? 200 : 110;
+          o.lines.push([-1330, -Y - e, a, -1330, -Y - e - 150, a].concat(s), [-1330, -Y - e, a, 1330, -Y - e, a].concat(s), [1330, -Y - e, a, 1330, -Y - e - 150, a].concat(s)); both(function (x) { rule(o, x, z, u, 1130, u, 1130 - l, [-12, k ? 1 : v[i] === "deny" ? .85 : hold ? .6 : .42, k, 0]); });
+        }
         ring(n, function (sx, sy, t) { var a = 150, l = 60; o.lines.push(sx ? [sx * (X + a), t - l, z - 3, sx * (X + a), t + l, z - 3, -16, .9, 0, 0] : [t - l, -Y - a, z - 3, t + l, -Y - a, z - 3, -16, .9, 0, 0]); });
       },
       points: function () {},
       // one step per deploy
       steps: function (o, z, r) {
-        var n = r.count || 7; for (var x = -1; x < 2; x += 2) for (var i = 0; i < n; i++) {
-          var a = z + 460 + i * 250, y = Y - 150 * (i + 1), x0 = x < 0 ? -X - WR + 10 : X - 330, k = i === n - 1 ? 1 : 0;
-          o.panels.push([x0, y, a, 620, 0, 0, 0, 150, 0, 0, 0, 1, 1, 3, .95, k, 1], [x0, y, a, 620, 0, 0, 0, 0, 250, 0, 0, 1, 1, 3, .9, k, .35]);
-        }
+        var n = r.count || 7, w = (U1 - U0) / n; both(function (x) { for (var i = 0; i < n; i++) { var h = 62 * (i + 1), k = i === n - 1 ? 1 : 0; sign(o, x, z, U0 + i * w, 1180 - h, w - 12, h, [0, 0, 1, 1], [3, .95, k, 1]); } });
       },
-      // the figures themselves, set along the walls you pass on the way in
+      // six pictures: a tick on the frame for each, and the light of the room behind it does the rest
+      studio: function (o, z, r) { var n = r.count || 6; ring(n * 10, function (sx, sy, t, i) { var on = i % 10 === 5, l = on ? 110 : 34; o.lines.push(sx ? [sx * (X + 118), t, z - 3, sx * (X + 118 + l), t, z - 3, on ? -22 : -6, on ? 1 : .6, 0, 0] : [t, -Y - 118, z - 3, t, -Y - 118 - l, z - 3, on ? -22 : -6, on ? 1 : .6, 0, 0]); }); },
+      // the figures themselves, under the pictures you pass on the way in
       figures: function (o, z) {
         ring(90, function (sx, sy, t, i) { var l = i % 9 === 4 ? 96 : i % 3 ? 26 : 50, k = i % 9 === 4 ? 1 : 0; o.lines.push(sx ? [sx * (X + 118), t, z - 3, sx * (X + 118 + l), t, z - 3, -6, .8, k, 0] : [t, -Y - 118, z - 3, t, -Y - 118 - l, z - 3, -6, .8, k, 0]); });
-        (cfg.figures || []).forEach(function (s, i) { var x = i % 2 ? 1 : -1, a = z - 2340 + (i >> 1) * 480, y = i % 4 < 2 ? -420 : -980, u = (i % 4) / 4, v = .75 + (i >> 2) / 8, L = 900; o.panels.push([x * (X + WR - 16), y, x < 0 ? a : a + L, 0, 0, x < 0 ? L : -L, 0, L / 2, 0, u, v, u + .25, v + .125, 0, .8, i % 3 ? 0 : 1, z + 520 - F - 2 * S]); });
+        (cfg.figures || []).slice(0, 8).forEach(function (s, i) { var x = i % 2 ? 1 : -1, n = i >> 1, u = (i % 4) / 4, v = .75 + (i >> 2) / 8; sign(o, x, z, U0 + (n & 1) * 580, 640 + (n >> 1) * 270, 560, 280, [u, v, u + .25, v + .125], [0, .8, i % 3 ? 0 : 1, z + 520 - F - S]); });
       },
       // one source, three formats
-      formats: function (o, z) {
-        [[1040, 585], [600, 600], [340, 604]].reduce(function (a, b, i) { for (var x = -1; x < 2; x += 2) o.panels.push([x * (X + WR - 40), 120 - b[1] / 2, x < 0 ? a : a + b[0], 0, 0, x < 0 ? b[0] : -b[0], 0, b[1], 0, 0, 0, 1, 1, 3, .95, i === 0 ? 1 : 0, 1]); return a + b[0] + 90; }, z + 330);
-      },
+      formats: function (o, z) { both(function (x) { [[560, 315], [320, 320], [180, 320]].reduce(function (u, b, i) { sign(o, x, z, u, 1150 - b[1], b[0], b[1], [0, 0, 1, 1], [3, .95, i ? 0 : 1, 1]); return u + b[0] + 36; }, U0); }); },
       frames: function (o, z) { ring(60, function (sx, sy, t, i) { var l = i % 5 ? 30 : 70; o.lines.push(sx ? [sx * (X + 130), t, z - 3, sx * (X + 130 + l), t, z - 3, -6, .7, 0, 0] : [t, -Y - 130, z - 3, t, -Y - 130 - l, z - 3, -6, .7, 0, 0]); }); },
       none: function () {}
     };
-    var ROOMS = [], fixedPanels = [], filmAt = -1, cards = [];
+    var ROOMS = [], fixedPanels = [], filmAt = -1, studio = 0, cards = [];
     function build(rooms) {
-      ROOMS = rooms; var o = { lines: [], panels: [] }; filmAt = -1;
-      rooms.forEach(function (r, k) { if (!k) return; var z = roomZ(k) - 520; if (r.motif === "film") filmAt = z; (MOTIF[r.motif] || MOTIF.frames)(o, z, r); });
+      ROOMS = rooms; var o = { lines: [], panels: [] }; filmAt = -1; studio = 0;
+      rooms.forEach(function (r, k) { if (!k) return; var z = roomZ(k) - 520; if (r.motif === "film") filmAt = z; if (r.motif === "studio") studio = z + S * .75; (MOTIF[r.motif] || MOTIF.frames)(o, z, r); if (r.hang) both(function (x) { o.lines.push([x * 1545, -Y - 205, z + RD + 30, x * 1545, -Y - 205, z + S - 60, -10, .30, 0, 0]); }); });
+      if (wall) wall.build(rooms.map(function (r, k) { var h = r.hang || {}; return { front: roomZ(k) - 520, warm: r.warm, left: k ? h.left : null, right: k ? h.right : null }; }));
       fixedPanels = o.panels; fill("lines", flat(o.lines));
       var r = rng(42), grains = [], end = roomZ(rooms.length - 1) + 1500;
       for (var i = 0; i < 300; i++) { var x = (r() * 2 - 1) * 2200, y = (r() * 2 - 1) * 1150, z = r() * end; if (Math.abs(x) < 860 && Math.abs(y) < 560) x += x < 0 ? -860 : 860; grains.push([x, y, z, .8 + r() * r() * 3, .45 + r() * .55]); }
@@ -415,7 +428,7 @@ void main() {
       cards = list; fill("cards", flat(cards.slice().sort(function (a, b) { return b.z - a.z; }).map(function (c) { return [c.x, c.y, c.z, c.w, c.h, c.ink ? 1 : 0, c.rest]; })));
     }
     var clr = new Float32Array(0);
-    function setClearings(list) { var n = list.length * 7; if (clr.length !== n) clr = new Float32Array(n); list.forEach(function (c, i) { clr.set([c.x, c.y, c.z || 0, c.w, c.h, c.fixed ? 1 : 0, c.fixed ? c.a || .92 : c.rest], i * 7); }); fill("clear", clr); }
+    function setClearings(list) { var n = list.length * 7; if (clr.length !== n) clr = new Float32Array(n); list.forEach(function (c, i) { clr.set([c.x, c.y, c.fixed ? c.soft || 0 : c.z || 0, c.w, c.h, c.fixed ? 1 : 0, c.fixed ? c.a || .92 : c.rest], i * 7); }); fill("clear", clr); }
 
     /* ---------------------------------------------------------------- lettering: portal names, floor numbers, wall figures */
     var sheet = document.createElement("canvas"); sheet.width = sheet.height = 2048;
@@ -431,7 +444,7 @@ void main() {
       (cfg.figures || []).slice(0, 8).forEach(function (s, i) { c.font = "650 210px " + fonts.sans; c.fillText(s, (i % 4) * 512 + 14, 1536 + (i >> 2) * 256 + 136, 484); });
       // names and lamps share the lintel, so a name gets a dark plate of its own
       var plates = out.filter(function (p) { return p[13] === 0; }).map(function (p, i) { return [p[0] - 60, p[1] - 6, p[2] + 1, Math.min(1180, 260 + ROOMS[i + 1].label.length * (/[\u4e00-\u9fff]/.test(ROOMS[i + 1].label) ? 96 : 52)), 0, 0, 0, 158, 0, 0, 0, 1, 1, 4, 1, 0, 0]; });
-      fill("panels", flat(fixedPanels.concat(plates, out))); texture("uMap", sheet);
+      fill("panels", flat(fixedPanels.concat(plates, out))); texture("uMap", sheet); if (wall) wall.label(fonts);
     }
 
     /* ---------------------------------------------------------------- the constellation */
@@ -489,20 +502,20 @@ void main() {
       if (slow > 7 && scale > .5) { scale = Math.max(.5, scale - .125); slow = 0; } else if (slow <= -240 && scale < 1) { scale = Math.min(1, scale + .125); slow = 0; }
     }
     function camera(st, px) {
-      var c = G.cam; c[0] = w; c[1] = h; c[2] = st.cx; c[3] = st.cy; c[4] = st.wx; c[5] = st.wy; c[6] = st.u; c[7] = st.f; c[8] = st.x; c[9] = st.y; c[10] = st.z; c[11] = px; c[12] = F; c[13] = st.streak; c[14] = st.rush; c[15] = st.deep; c[16] = R.mix; c[17] = R.hit; c[18] = st.warm;
+      var c = G.cam; c[0] = w; c[1] = h; c[2] = st.cx; c[3] = st.cy; c[4] = st.wx; c[5] = st.wy; c[6] = st.u; c[7] = st.f; c[8] = st.x; c[9] = st.y; c[10] = st.z; c[11] = px; c[12] = F; c[13] = st.streak; c[14] = st.rush; c[15] = st.deep; c[16] = R.mix; c[17] = R.hit; c[18] = st.warm; c[19] = st.gal || 0;
       gl.bindBuffer(gl.UNIFORM_BUFFER, G.ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, c);
     }
     var AHEAD = new Float32Array(24);
     function portals(st) {
       var k0 = Math.max(0, Math.ceil((st.z + 40 - PORTAL) / S)), px = G.cam[11];
       for (var i = 0; i < 6; i++) { var d = PORTAL + (k0 + i) * S - st.z, fg = Math.max(0, fog(d) - .1) / .9;                                     // reaches zero, so the last portal fades in instead of appearing
-        AHEAD[i * 4] = d; AHEAD[i * 4 + 1] = d * px / (st.f * st.u * st.wx); AHEAD[i * 4 + 2] = fg; AHEAD[i * 4 + 3] = k0 + i <= ROOMS.length - 2 && fg > 0 ? 1 : 0; }
+        AHEAD[i * 4] = d; AHEAD[i * 4 + 1] = d * px / (st.f * st.u * st.wx); AHEAD[i * 4 + 2] = fg; AHEAD[i * 4 + 3] = k0 + i <= ROOMS.length - 2 && fg > 0 ? 1 + (ROOMS[k0 + i + 1].warm || 0) : 0; }
     }
     var OVER = function () { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); };
     function scene(st, k) {
       var u; camera(st, 1 / (q * k)); gl.bindFramebuffer(gl.FRAMEBUFFER, G.fbo); gl.viewport(0, 0, Math.round(G.tw * k), Math.round(G.th * k)); gl.disable(gl.BLEND);
-      u = use("build"); portals(st); gl.uniform4f(u.uGrid, PORTAL, S, ROOMS.length - 2, 0); gl.uniform4fv(u["uP[0]"], AHEAD); gl.uniform4f(u.uFilm, filmAt + RD + 60, filmAt + S - 60, 700, IMG.uMural && filmAt > 0 ? 1 : 0); gl.bindVertexArray(G.full); gl.drawArrays(gl.TRIANGLES, 0, 3); calls++; OVER();
-      if (!st.narrow) { stamp("lines", true); stamp("panels", true); }
+      u = use("build"); portals(st); gl.uniform4f(u.uGrid, PORTAL, S, ROOMS.length - 2, studio); gl.uniform4fv(u["uP[0]"], AHEAD); if (wall && !st.narrow) gl.uniform4f(u.uFold, WALLS.fold[0], WALLS.fold[1], WALLS.fold[2], WALLS.fold[3]); else gl.uniform4f(u.uFold, 0, 0, 0, 0); gl.bindVertexArray(G.full); gl.drawArrays(gl.TRIANGLES, 0, 3); calls++; OVER();
+      if (!st.narrow) { if (wall) wall.draw(true); stamp("lines", true); stamp("panels", true); if (wall) wall.draw(false); }
       stamp("cards"); stamp("lines"); if (!st.narrow) stamp("panels"); stamp("edges"); stamp("points"); stamp("dust"); stamp("clear"); stamp("live");
     }
     function screen(st, k) {
@@ -515,7 +528,7 @@ void main() {
       // at speed the scene softens anyway, so it is drawn at three quarters size and sharpens as the camera slows
       var busy = false, k = 1 - Math.exp(-dt * 5), s = st.moving ? Math.max(.5, Math.round(scale * (1 - .28 * st.rush) * 32) / 32) : 1; calls = 0; last = st; G.now = null;
       [["mix", "mixTo"], ["hit", "hitTo"]].forEach(function (e) { if (Math.abs(R[e[0]] - R[e[1]]) > .004) { R[e[0]] += (R[e[1]] - R[e[0]]) * k; busy = true; } else R[e[0]] = R[e[1]]; });
-      if (take && take.update(st, dt)) busy = true;
+      if (take && take.update(st, dt)) busy = true; if (wall && wall.update(dt)) busy = true;
       ln = 0; telemetry(st);
       if (R.hit > .01 && st.lock > .4 && Math.abs(st.z - (R.z - F)) < S) R.hits.forEach(function (x) {
         var p = R.pts[x.i], a = R.hit * (st.lock - .4) / .6; if (!p) return; var c = p.k ? p.s.map(function (v, i) { return v + (p.m[i] - v) * R.mix; }) : p.s;
@@ -526,17 +539,18 @@ void main() {
       scene(st, s); screen(st, s); G.s = s; return busy;
     }
     // A new video frame while the camera rests: the corridor is still in its texture, so only the screen pass runs.
-    function tick() { if (!ready || !last || last.narrow) return; G.now = null; calls = 0; ticks++; screen(last, G.s || 1); }
+    function tick() { if (!ready || !last || last.narrow) return; G.now = null; calls = 0; ticks++; if (cfg.mark) cfg.mark(); screen(last, G.s || 1); }
 
     /* ---------------------------------------------------------------- boot, loss and recovery */
-    function boot() { start(); (function wait() { if (lost) return; if (!linked()) { setTimeout(wait, 12); return; } try { finish(); warm(); } catch (e) { ready = false; if (window.console) console.error(e.message); if (cfg.fail) cfg.fail(); return; } if (cfg.ready) cfg.ready(); if (cfg.kick) cfg.kick(); })(); }
+    function boot() { start(); (function wait() { if (lost) return; if (!linked()) { setTimeout(wait, 12); return; } try { finish(); warm(); } catch (e) { ready = false; if (window.console) console.error(e.message); if (cfg.fail) cfg.fail(); return; } if (wall) wall.again(); if (cfg.ready) cfg.ready(); if (cfg.kick) cfg.kick(); })(); }
     canvas.addEventListener("webglcontextlost", function (e) { e.preventDefault(); lost = true; ready = false; });
-    canvas.addEventListener("webglcontextrestored", function () { lost = false; G = null; if (take) take.lose(); boot(); });
+    canvas.addEventListener("webglcontextrestored", function () { lost = false; G = null; if (take) take.lose(); if (wall) wall.lose(); boot(); });
     var api = {
       gl: gl, build: build, resize: resize, pace: pace, setPlates: setCards, setClearings: setClearings, drawLabels: drawLabels, constellation: constellation, findPoint: findPoint, setHits: setHits, tick: tick,
       start: boot, image: function (name, src) { try { texture(name, src); } catch (e) { delete IMG[name]; } /* file:// images are off limits */ }, setMix: function (v) { R.mixTo = v; }, draw: function (st, dt) { return lost ? false : draw(st, dt); }, get ready() { return ready; }, get scale() { return G && G.s || 1; }, get info() { return { calls: calls, ticks: ticks, programs: Object.keys(SRC).length }; }
     };
     var take = window.SNTake ? window.SNTake.create({ gl: gl, F: F, use: use, texture: texture, geo: function () { return G; }, X: X, Y: Y, kick: cfg.kick, tick: tick, reel: cfg.reel, waveform: cfg.waveform, reduced: cfg.reduced }) : null; api.take = take;
+    var wall = WALLS ? WALLS.create({ gl: gl, X: X, Y: Y, use: use, stamp: stamp, fill: fill, flat: flat, units: UNITS, aniso: aniso, kick: cfg.kick, moving: function () { return !!(last && last.moving); }, geo: function () { return ready || G ? G : null; } }) : null; api.wall = wall;
     return api;
   }
   window.SNField = { create: create };
