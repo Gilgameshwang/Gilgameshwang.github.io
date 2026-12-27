@@ -110,9 +110,8 @@ html:not(.is-3d) :is(.gauge, .ring) { display: none; }
 /* ------------------------------------------------------------------ world */
 .world { position: relative; z-index: 1; outline: none; }
 .is-3d .world { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
-.is-3d .obj { position: absolute; left: 0; top: 0; opacity: 0; transform-origin: 50% 50%; pointer-events: none; }
+.is-3d .obj { position: absolute; left: 0; top: 0; opacity: .0004; transform: translate3d(0, 0, 0) scale(1); transform-origin: 50% 50%; pointer-events: none; will-change: transform, opacity; backface-visibility: hidden; }
 .is-3d .obj.is-live { pointer-events: auto; }
-.is-3d.is-moving .obj.is-on { will-change: transform, opacity; }
 .is-3d .spacer { width: 1px; }
 html.is-3d { scrollbar-width: none; overscroll-behavior: none; }
 html.is-3d::-webkit-scrollbar { display: none; }

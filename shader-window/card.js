@@ -87,7 +87,7 @@
     }
     function read() {
       if (!root) return; var r = $(".win__r", root), s = ""; if (tab !== "live") s = alt.note; else if (dark) s = L("Still image", "静态图"); else if (state === "boot" || !E) s = L("Compiling shaders", "正在编译着色器"); else if (host !== self) s = ""; else if (state === "bake") s = L("Baking the drawing", "正在烘焙图纸");
-      else { var q = E.readout(); if (E.awake) s = Math.round(1000 / Math.max(1, q.gap)) + " fps  " + (q.gpu != null ? L("GPU ", "GPU ") + q.gpu.toFixed(2) + " ms" : q.gap.toFixed(1) + " ms") ; else s = L("At rest, 0 draws", "静止，0 次绘制"); s += "  " + q.w + "×" + q.h; }
+      else { var q = E.readout(); if (E.awake) { var g = q.gap > 0 ? q.gap : 16.7; s = Math.min(120, Math.round(1000 / Math.max(8, g))) + " fps  " + (q.gpu != null ? L("GPU ", "GPU ") + q.gpu.toFixed(2) + " ms" : g.toFixed(1) + " ms"); } else s = L("At rest, 0 draws", "静止，0 次绘制"); s += "  " + q.w + "×" + q.h; }
       if (r.textContent !== s) r.textContent = s;
     }
 
