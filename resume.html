@@ -2,265 +2,261 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#ffffff">
-<title>Sun Ning · Résumé</title>
-<meta name="description" content="Sun Ning’s résumé: AI-native full-stack development and 60fps programmatic visual engineering. Six projects, with evidence.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111315'/%3E%3Crect x='7' y='7' width='18' height='18' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Crect x='12' y='12' width='8' height='8' fill='%23d4ff3a'/%3E%3C/svg%3E">
-<style>
-@font-face{font-family:Instrument;src:url("assets/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2") format("woff2");font-style:normal;font-weight:400 700;font-display:swap}
-@font-face{font-family:Plex;src:url("assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2") format("woff2");font-style:normal;font-weight:500;font-display:swap}
-@font-face{font-family:SunCJK;src:url("assets/fonts/noto-sans-sc/noto-sans-sc-site-400.woff2") format("woff2");font-weight:400 500;font-display:swap;unicode-range:U+2E80-2FFF,U+3000-303F,U+4E00-9FFF,U+FF00-FFEF}
-@font-face{font-family:SunCJK;src:url("assets/fonts/noto-sans-sc/noto-sans-sc-site-600.woff2") format("woff2");font-weight:600 700;font-display:swap;unicode-range:U+2E80-2FFF,U+3000-303F,U+4E00-9FFF,U+FF00-FFEF}
-:root{--acc:#00755b;--ink:#111315;--muted:#545b57;--rule:#cfd3ce;--step:clamp(20px,3vw,38px)}
-*{box-sizing:border-box}
-body{margin:0;background:#fff;color:var(--ink);font:450 16px/1.5 Instrument,SunCJK,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
-h1,h2,h3,p,ol,address{margin:0;padding:0}
-a,button{font:inherit;color:inherit;text-decoration:none}
-a:hover,button:hover{color:var(--acc)}
-button{cursor:pointer;border:0;border-radius:0;background:none;padding:0}
-:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
-.shell{width:min(1080px,90vw);margin:auto}
-.tools,.tools div,.tools a,.tools button,footer,footer div{display:flex;align-items:center}
-.tools{min-height:82px;justify-content:space-between;gap:16px;padding-block:16px;border-bottom:1px solid var(--ink);font-size:14px;font-weight:570}
-.tools a,.tools button{gap:8px;min-height:42px}
-.tools svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
-.tools .actions{gap:24px}
-.tools .langs{gap:4px}
-.langs button{padding:0 8px;color:var(--muted)}
-.langs button[aria-pressed=true]{color:var(--acc);font-weight:700;box-shadow:inset 0 -2px currentColor}
-.tools .primary{padding:0 16px;border-radius:4px;background:var(--ink);color:white}
-.tools .primary:hover{background:#26302c;color:#fff}
-.tools .primary:active{transform:translateY(1px)}
-.mono,.stack{font:500 12px/1.5 Plex,SunCJK,"PingFang SC","Microsoft YaHei",monospace}
-.kicker{color:var(--acc);font-weight:600;font-size:17px}
-.mast{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--step);align-items:end;padding-block:clamp(36px,5.5vw,76px) var(--step)}
-h1{font-weight:680;font-size:clamp(70px,10.5vw,146px);letter-spacing:-.074em;line-height:1;margin:18px 0 0 -.055em;word-spacing:.02em}
-html:lang(zh) h1{letter-spacing:-.01em;margin-left:-.03em;font-weight:700;line-height:1.13}
-address{display:grid;justify-items:start;gap:4px;font-style:normal;font-weight:550;padding-bottom:5px}
-address a{display:block}
-address .mail{color:var(--acc);font-size:clamp(20px,2.2vw,28px);letter-spacing:-.035em}
-.lead{max-width:36em;font-size:clamp(21px,2.35vw,29px);line-height:1.32;font-weight:505;letter-spacing:-.023em;text-wrap:pretty}
-html:lang(zh) .lead{line-height:1.55;letter-spacing:0}
-#copy-status{font-size:14px;color:var(--acc);font-weight:560}
-#copy-status:not(:empty){margin-top:12px}
-#manual{width:100%;margin-top:12px;padding:12px;border:1px solid var(--acc);resize:vertical;background:#fff;color:var(--ink);font:inherit}
-h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:clamp(40px,6vw,76px);padding-bottom:12px;border-bottom:2px solid var(--ink);font-size:21px;letter-spacing:-.025em;font-weight:650}
-h2 .mono{color:var(--muted);letter-spacing:0}
-ol{list-style:none}
-li{border-bottom:1px solid var(--rule)}
-article{display:grid;grid-template-columns:1fr 3fr;gap:var(--step);padding-block:clamp(23px,3vw,34px);break-inside:avoid}
-.scope{padding-top:5px;font-size:15px;color:var(--muted)}
-.brief{display:grid;grid-template-columns:1fr 3fr;gap:var(--step);padding-block:18px;border-bottom:1px solid var(--rule);break-inside:avoid}
-.brief p{max-width:68ch;text-wrap:pretty}
-.brief a{font-weight:640}
-.brief a::after{content:"↗";color:var(--acc);font-size:.72em;margin-left:.3em}
-h3{font-size:clamp(22px,2.5vw,31px);line-height:1.15;font-weight:640;letter-spacing:-.038em;text-wrap:balance}
-html:lang(zh) h3{letter-spacing:-.02em;line-height:1.35}
-h3 a::after,.evidence::after,footer .profile::after{content:"↗";display:inline-block;color:var(--acc);font-size:.72em;margin-left:.35em;vertical-align:.11em}
-article p{margin-top:10px;max-width:68ch;line-height:1.52;text-wrap:pretty}
-html:lang(zh) article p{line-height:1.72}
-.meta{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-top:14px}
-.stack{color:var(--muted)}
-.evidence{font-weight:600;font-size:14px;color:var(--acc);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
-footer{border-top:1px solid var(--ink);justify-content:space-between;padding:22px 0 48px;gap:12px;flex-wrap:wrap;font-size:14px;font-weight:540}
-footer div{gap:20px}
-footer .home{color:var(--acc)}
-@media(max-width:760px){
-  .tools .actions{gap:14px}
-  .mast{grid-template-columns:1fr;gap:16px}
-  address{display:flex;align-items:baseline;gap:2px 20px;flex-wrap:wrap}
-  article{grid-template-columns:1fr;gap:10px}
-  .scope{padding:0}
-  .brief{grid-template-columns:1fr;gap:6px}
-  .meta{align-items:start;flex-direction:column}
-  h3{line-height:1.22}
-}
-@media(max-width:560px){
-  .tools{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding-block:8px 14px}
-  .tools .actions{display:contents}
-  .tools .primary{justify-content:center;padding:0 10px}
-  .tools .langs{justify-self:end}
-  h2{font-size:18px}
-  h2 .mono,.stack{font-size:11px}
-  footer div{gap:14px}
-}
-@page{size:A4 portrait;margin:14mm 16mm}
-@media print{
-  :root{--step:7mm}
-  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body{font-size:9.8pt;line-height:1.36}
-  .tools,#copy-status,#manual{display:none!important}
-  .shell{width:100%;max-width:none}
-  .mast{padding:0 0 4.5mm;gap:5mm;grid-template-columns:1fr auto}
-  .mono,.stack{font-size:8.2pt}
-  .kicker{font-size:10.5pt}
-  .scope{font-size:9.5pt}
-  h1{font-size:46pt;margin-top:1.5mm}
-  address{display:grid;gap:1mm;font-size:10pt;padding-bottom:0}
-  address .mail{font-size:14pt}
-  .lead{font-size:12.5pt;max-width:100%;line-height:1.34}
-  h2{font-size:12pt;margin-top:6.5mm;padding-bottom:1.8mm}
-  article,.brief{grid-template-columns:34mm 1fr;gap:5mm;padding-block:3.4mm}
-  .brief{padding-block:2.6mm}
-  .brief p{max-width:none}
-  h3,html:lang(zh) h3{font-size:12.5pt;line-height:1.2}
-  .scope{padding:.4mm 0 0}
-  article p,html:lang(zh) article p{max-width:none;line-height:1.4;margin-top:1.2mm}
-  .meta{margin-top:1.4mm;gap:1.5mm 3mm;flex-direction:row}
-  .evidence{font-size:9pt}
-  footer{font-size:9.5pt;padding:3mm 0 0;border-top:0;break-inside:avoid}
-}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f5f2">
+<title>Sun Ning · AI Builder · Résumé</title>
+<meta name="description" content="Sun Ning 孙柠, AI Builder. Selected work, shipped metrics and interactive proof: AI-native full-stack products and launch videos written as code at 1080p60.">
+<meta property="og:title" content="Sun Ning 孙柠 · AI Builder">
+<meta property="og:description" content="Selected work, shipped metrics and proof you can try in the page.">
+<meta property="og:image" content="https://sunning.dev/media/social-preview.png">
+<meta property="og:url" content="https://sunning.dev/resume.html">
+<meta property="og:type" content="profile">
+<link rel="canonical" href="https://sunning.dev/resume.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f3dff'/%3E%3Crect x='7' y='7' width='18' height='18' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Crect x='12' y='12' width='8' height='8' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/fraunces/fraunces-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="resume.css">
+<script src="data/profile.js"></script>
+<script src="data/samples.js"></script>
 </head>
 <body>
-<div class="shell">
-  <nav class="tools" aria-label="Résumé controls" id="tools">
-    <a class="home" href="index.html?lang=en"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg><span data-zh="返回作品集">Portfolio</span></a>
-    <div class="actions">
-      <div class="langs" role="group" aria-label="Language">
-        <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
-        <button type="button" data-lang="zh" lang="zh-Hans" aria-pressed="false">中文</button>
-      </div>
-      <button type="button" id="copy"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M12 4V2H2v10h2"/></svg><span data-zh="复制简介">Copy bio</span></button>
-      <button type="button" id="print" class="primary"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M3 14v3h14v-3"/></svg><span data-zh="打印 / 保存 PDF">Print / Save PDF</span></button>
-    </div>
+<!-- Every fact on this page comes from data/profile.js and data/samples.js. The JSON block near the end holds
+     interface labels only. They live here, not in resume.js, so scripts/subset-cjk.py sees their characters. -->
+<svg width="0" height="0" class="sprite" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 20 20"><path d="M17 10H3.5M9 4.5 3.5 10 9 15.5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 20 20"><path d="M3 10h13.5M11 4.5l5.5 5.5-5.5 5.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 20 20"><path d="M10 3v13.5M4.5 11l5.5 5.5 5.5-5.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 20 20"><path d="M10 17V3.5M4.5 9 10 3.5 15.5 9"/></symbol>
+  <symbol id="i-out" viewBox="0 0 20 20"><path d="M6 14 14.5 5.500M7.5 5.500h7v7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 20 20"><path d="M7.5 7.500h9v9h-9zM12.5 4.500v-1h-9v9h1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 20 20"><path d="m4 10.5 4 4 8-9"/></symbol>
+  <symbol id="i-print" viewBox="0 0 20 20"><path d="M10 3v9.500M5.5 8.500l4.5 4.5 4.5-4.500M3.5 14v3h13v-3"/></symbol>
+  <symbol id="i-find" viewBox="0 0 20 20"><path d="M13.2 13.2 17 17M14.5 9a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0Z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></symbol>
+  <symbol id="i-play" viewBox="0 0 20 20"><path d="M6.5 4v12l9.5-6z" class="solid"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 20 20"><path d="M6 4.500h2.600v11H6zM11.4 4.500H14v11h-2.600z" class="solid"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 20 20"><path d="M3 8v4h2.800L10 15.500v-11L5.8 8zM13 8l4 4M17 8l-4 4"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 20 20"><path d="M3 8v4h2.800L10 15.500v-11L5.8 8zM13 7.200a4 4 0 0 1 0 5.600M15.2 5a7 7 0 0 1 0 10"/></symbol>
+</svg>
+
+<a class="skip" href="#main" data-ui="skip">Skip to content</a>
+
+<header class="bar" id="top">
+  <a class="bar__home" data-home href="index.html"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg><i class="sq" aria-hidden="true"></i><span data-ui="gallery">3D gallery</span></a>
+  <nav class="bar__nav" id="nav">
+    <a href="#proof" data-ui="navProof">At a glance</a>
+    <a href="#work" data-ui="navWork">Work</a>
+    <a href="#about" data-ui="navAbout">About</a>
+    <a href="#contact" data-ui="navContact">Contact</a>
   </nav>
-  <main>
-    <header>
-      <div class="mast">
-        <div>
-          <p class="kicker" data-zh="AI 原生全栈 · 60fps 视觉工程">AI-native full-stack · 60fps visual engineering</p>
-          <h1 id="name">Sun Ning</h1>
-        </div>
-        <address>
-          <a class="mail" id="mail" hidden></a>
-          <a class="home" href="index.html?lang=en">sunning.dev</a>
-        </address>
-      </div>
-      <p class="lead" id="bio" data-zh="我用 AI 开发产品，用代码制作发布视频。我先找到真正的瓶颈，再调度 AI 编程智能体完成开发，最后由自动化测试决定能不能上线。">I build apps with AI and make launch videos with code. I find the real bottleneck, direct AI coding agents through the build, and let automated tests decide what ships.</p>
-      <p id="copy-status" role="status"></p>
-      <textarea id="manual" rows="5" readonly hidden aria-label="Bio"></textarea>
-    </header>
-    <section aria-labelledby="work">
-      <h2 id="work"><span data-zh="项目经历">Selected projects</span></h2>
-      <ol>
-        <li><article>
-          <div class="scope" data-zh="付费客户">Paid client</div>
-          <div>
-            <h3><a data-project="voice-edu-platform" href="index.html?lang=en#work/voice-edu-platform" data-zh="课后听评平台">Practice &amp; feedback platform</a></h3>
-            <p data-zh="为一家教育机构开发品牌官网、学生用的微信小程序和教师听评后台，三端均已通过 HTTPS 上线运行。每条评级绑定到某一次练习，新的提交不会盖住上一次的反馈。163 项自动化冒烟测试全部通过，后端常驻内存不到 50 MB。">An education studio’s brand site, the WeChat Mini Program students submit from, and the console teachers grade in. All three are live over HTTPS. Each grade is bound to one take, so a new submission never hides the last feedback. All 163 automated smoke tests pass, and the back end stays under 50 MB of memory.</p>
-            <div class="meta"><span class="stack">Node.js · SQLite WAL · WeChat Mini Program</span><a class="evidence" data-project="voice-edu-platform" href="index.html?lang=en#work/voice-edu-platform" data-zh="查看项目">See the project</a></div>
-          </div>
-        </article></li>
-        <li><article>
-          <div class="scope" data-zh="个人工具">Personal tool</div>
-          <div>
-            <h3><a data-project="motion-engine" href="index.html?lang=en#work/motion-engine" data-zh="代码化视频与配音对齐">Programmatic motion &amp; voice sync</a></h3>
-            <p data-zh="标题、转场和镜头运动都是可复用的 React 组件，配音的停顿以毫秒精度落在时间轴上。同一份源文件以 1080p60 渲染横屏、方屏和竖屏。">Titles, transitions and camera moves are reusable React components, and voiceover pauses land on the timeline to the millisecond. One source renders landscape, square and vertical video at 1080p60.</p>
-            <div class="meta"><span class="stack">Remotion · React · 60 fps</span><a class="evidence" id="reel" href="media/motion-reel.mp4" data-zh="观看 18 秒样片">Watch the 18-second reel</a></div>
-          </div>
-        </article></li>
-        <li><article>
-          <div class="scope" data-zh="个人实验">Personal study</div>
-          <div>
-            <h3><a data-project="dual-rag" href="index.html?lang=en#work/dual-rag" data-zh="双库分离个人 RAG">Dual-index personal RAG</a></h3>
-            <p data-zh="写作助手查两个独立的库：一个存改稿记录，只提供措辞；另一个存 531 段事实资料，只提供依据。旧草稿因此不会被当成来源引用。">A writing assistant that searches two separate indexes: my revision history for phrasing, and 531 passages for fact. An old draft can never be cited as a source.</p>
-            <div class="meta"><span class="stack">Qdrant · BGE-M3</span><a class="evidence" data-project="dual-rag" href="index.html?lang=en#work/dual-rag" data-zh="查看项目">See the project</a></div>
-          </div>
-        </article></li>
-        <li><article>
-          <div class="scope" data-zh="个人应用">Personal app</div>
-          <div>
-            <h3><a data-project="campus-meal" href="index.html?lang=en#work/campus-meal" data-zh="校园减脂选餐">Campus meal picker</a></h3>
-            <p data-zh="给食堂做的选餐网页，一周部署了七次。到窗口前实测才发现，打开浏览器再点筛选仍然太慢，留存低于预期。结论：每天都要用的工具，必须一步直达答案。">A meal picker for my campus canteen, deployed seven times in a week. At the counter, opening a browser and setting filters was still too slow, and retention fell short of what I expected. The lesson: a daily tool has to open on the answer.</p>
-            <div class="meta"><span class="stack">Web · Vercel</span><a class="evidence" id="meal" data-zh="打开选餐工具" href="https://my-campus-meal.vercel.app">Try the app</a></div>
-          </div>
-        </article></li>
-      </ol>
-      <div class="brief"><p class="scope" data-zh="个人基础设施">Infrastructure</p><p><a data-project="resilient-ops" href="index.html?lang=en#work/resilient-ops" data-zh="智能体护栏与工作区漫游">Agent guardrails &amp; roaming workspace</a> <span data-zh="确定性策略门禁（34/34 项检查通过）、云支出熔断，以及一个用 restic 加密漫游的工作区（AES⁠-⁠256）。">A deterministic policy gate (34/34 checks), a cloud-spend breaker, and a workspace that moves between computers through restic, encrypted with AES-256.</span></p></div>
-      <div class="brief"><p class="scope" data-zh="个人实验">Personal study</p><p><a data-project="voice-lab" href="index.html?lang=en#work/voice-lab" data-zh="合成语音的普通话韵律">Mandarin prosody for synthetic voice</a> <span data-zh="逐词组标注停顿、音高与重音，以毫秒计，用来导演云端语音合成。">Cloud text-to-speech directed with pause, pitch and stress marks for each phrase, in milliseconds.</span></p></div>
-      <div class="brief"><p class="scope" data-zh="背景">Background</p><p id="study"></p></div>
-    </section>
-  </main>
-  <footer>
-    <a class="home" href="index.html?lang=en">sunning.dev</a>
-    <div>
-      <a class="profile" id="github" href="https://github.com/Gilgameshwang">GitHub</a>
-      <a class="profile" id="linkedin" href="https://www.linkedin.com/in/ning-sun-b05a90454">LinkedIn</a>
+  <div class="bar__act">
+    <button type="button" class="tool tool--find" data-act="find"><svg class="i" aria-hidden="true"><use href="#i-find"/></svg><span data-ui="search">Search</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="tool" data-act="bio"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span data-ui="copyBio">Copy bio</span></button>
+    <button type="button" class="tool tool--print" data-act="print"><svg class="i" aria-hidden="true"><use href="#i-print"/></svg><span data-ui="print">Print / Save PDF</span></button>
+    <div class="langs" role="group" aria-label="Language / 语言">
+      <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="zh" lang="zh-Hans" aria-pressed="false">中文</button>
     </div>
-  </footer>
-</div>
-<script src="data/profile.js"></script>
-<script>
-(function () {
-  "use strict";
-  const byId = id => document.getElementById(id);
-  const copy = byId("copy"), manual = byId("manual"), status = byId("copy-status");
-  const langButtons = document.querySelectorAll("[data-lang]");
-  const labels = Array.from(document.querySelectorAll("[data-zh]"), el => [el, el.textContent]);
-  const mail = SN.contact.email.join("@");
-  byId("mail").textContent = mail;
-  byId("mail").href = "mailto:" + mail;
-  byId("mail").hidden = false;
-  ["linkedin", "github"].forEach(id => { byId(id).href = SN.link(id).href; });
-  byId("meal").href = SN.project("campus-meal").links[0].href;
-  const video = SN.project("motion-engine").media.video;
-  let lang, messageTimer;
-  function linkEntries(printing) {
-    const home = printing ? "https://sunning.dev/" : "index.html";
-    const base = home + "?lang=" + lang;
-    document.querySelectorAll(".home").forEach(el => { el.href = base; });
-    document.querySelectorAll("[data-project]").forEach(el => { el.href = base + "#work/" + el.dataset.project; });
-    byId("reel").href = (printing ? "https://sunning.dev/" : "") + video;
-  }
-  function setLanguage(next) {
-    lang = next;
-    const zh = lang === "zh";
-    document.documentElement.lang = zh ? "zh-Hans" : "en";
-    byId("tools").setAttribute("aria-label", zh ? "履历工具" : "Résumé controls");
-    byId("name").textContent = SN.t(SN.person.name, lang);
-    byId("study").textContent = SN.t(SN.person.study, lang) + (zh ? "。" : ". ") + SN.t(SN.person.ear, lang);
-    document.title = byId("name").textContent + (zh ? " · 履历" : " · Résumé");
-    labels.forEach(([el, source]) => { el.textContent = zh ? el.dataset.zh : source; });
-    langButtons.forEach(btn => btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang)));
-    linkEntries(false);
-    manual.setAttribute("aria-label", zh ? "个人简介" : "Bio");
-    status.textContent = "";
-    manual.hidden = true;
-  }
-  langButtons.forEach(btn => btn.addEventListener("click", () => {
-    const next = btn.dataset.lang;
-    setLanguage(next);
-    SN.saveLang(next);
-    const url = new URL(location.href);
-    url.searchParams.set("lang", next);
-    try { history.replaceState(null, "", url.href); } catch (_) { /* Local files may restrict history changes. */ }
-  }));
-  copy.addEventListener("click", async () => {
-    const source = lang;
-    const text = byId("name").textContent + " · " + SN.t(SN.person.role, lang) + "\n" + byId("bio").textContent + "\nsunning.dev";
-    clearTimeout(messageTimer);
-    manual.hidden = true;
-    try {
-      await navigator.clipboard.writeText(text);
-      if (lang !== source) return;
-      status.textContent = lang === "zh" ? "简介已复制" : "Bio copied";
-      messageTimer = setTimeout(() => { status.textContent = ""; }, 2500);
-    } catch (_) {
-      if (lang !== source) return;
-      manual.value = text;
-      manual.hidden = false;
-      manual.focus();
-      manual.select();
-      status.textContent = lang === "zh" ? "已选中简介，请手动复制。" : "Your bio is selected. Copy the text manually.";
-    }
-  });
-  window.addEventListener("beforeprint", () => linkEntries(true));
-  window.addEventListener("afterprint", () => linkEntries(false));
-  byId("print").addEventListener("click", () => window.print());
-  setLanguage(SN.getLang());
-})();
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="hero wrap" aria-labelledby="name">
+    <div class="hero__id">
+      <p class="status"><i aria-hidden="true"></i><span id="status">Open for launch videos, AI-built products &amp; Mandarin localization</span></p>
+      <h1 class="lockup" id="name"><small id="name-alt" lang="zh-Hans">孙柠</small><span id="name-main">Sun Ning</span><em lang="en">AI Builder.</em></h1>
+      <p class="lead" id="headline">I build apps with AI and make launch videos with code.</p>
+      <p class="role" id="role">AI-native full-stack · 60fps visual engineering</p>
+      <p class="lead-alt" id="headline-alt" lang="zh-Hans">我用 AI 开发产品，用代码制作发布视频。</p>
+      <div class="cta">
+        <a class="btn btn--pri" href="#work"><span data-ui="ctaWork">See the work</span><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a>
+        <a class="btn" href="#contact" data-ui="ctaContact">Get in touch</a>
+      </div>
+    </div>
+
+    <figure class="reel" id="reel">
+      <div class="reel__top"><span class="rec" id="rec"><i aria-hidden="true"></i><b>REC · 1920x1080 · 60 FPS</b></span><span class="reel__f"><b id="reel-f">0000</b> / <span id="reel-n">1080</span></span></div>
+      <video id="reel-v" src="media/motion-reel.mp4" poster="media/motion-reel-poster.jpg" width="1920" height="1080" muted loop playsinline preload="metadata"></video>
+      <div class="reel__deck">
+        <button type="button" class="round" id="reel-play"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
+        <button type="button" class="round" id="reel-mute" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-mute"/></svg></button>
+        <div class="strip" id="strip"><i class="strip__p" id="strip-p" aria-hidden="true"></i><input type="range" id="strip-r" min="0" max="1079" value="0" step="1"></div>
+      </div>
+      <a class="reel__go" data-home href="index.html"><i class="sq" aria-hidden="true"></i><span data-ui="galleryLong">Walk through the 3D spatial gallery</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></a>
+    </figure>
+  </section>
+
+  <section class="proof" id="proof" aria-labelledby="proof-t">
+    <div class="wrap">
+      <h2 class="vh" id="proof-t" data-ui="navProof">At a glance</h2>
+      <ul class="metrics" id="metrics"></ul>
+      <div class="duo">
+        <div><h3 class="h-sub" data-ui="flowTitle">How I ship with AI agents</h3><ol class="flow" id="flow"></ol></div>
+        <div><h3 class="h-sub" data-ui="offersTitle">Work with me</h3><ul class="offers" id="offers"></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="work wrap" id="work" aria-labelledby="work-t">
+    <div class="work__h">
+      <h2 id="work-t"><span data-ui="workTitle">Selected work</span> · <span id="work-n">06</span></h2>
+      <div class="pills" id="pills" role="group"></div>
+      <button type="button" class="findbar" data-act="find"><svg class="i" aria-hidden="true"><use href="#i-find"/></svg><span data-ui="searchPh">Search projects, tools, actions</span><kbd>Ctrl K</kbd></button>
+    </div>
+    <ul class="grid" id="grid"></ul>
+    <p class="vh" id="grid-s" aria-live="polite"></p>
+  </section>
+
+  <section class="about wrap" id="about" aria-labelledby="about-t">
+    <h2 id="about-t" data-ui="aboutTitle">Method and background</h2>
+    <ul class="method" id="method"></ul>
+    <dl class="bg" id="bg"></dl>
+  </section>
+</main>
+
+<footer class="foot" id="contact">
+  <div class="wrap">
+    <p class="foot__s" id="foot-s"></p>
+    <button type="button" class="mail" data-act="mail"><span id="mail"></span></button>
+    <p class="foot__hint"><button type="button" class="link" data-act="mail"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span data-ui="mailHint">Copy the address</span></button><a class="link" id="mailto" data-ui="mailto">Write an email</a></p>
+    <div class="foot__r" id="foot-r"></div>
+  </div>
+</footer>
+
+<dialog class="case" id="case" aria-labelledby="case-t"></dialog>
+
+<dialog class="find" id="find">
+  <div class="find__q"><svg class="i" aria-hidden="true"><use href="#i-find"/></svg><input id="find-q" type="text" role="combobox" aria-expanded="true" aria-controls="find-l" aria-autocomplete="list" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div>
+  <ul class="find__l" id="find-l" role="listbox"></ul>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<!-- Printed instead of the page: one A4 sheet, built from the same data. -->
+<article class="sheet" id="sheet" aria-hidden="true"></article>
+
+<noscript><div class="wrap nojs"><p>This page builds itself from <a href="data/profile.js">one data file</a> and needs JavaScript. The same facts are in <a href="llms.txt">plain text</a>.</p><p lang="zh-Hans">本页由同一份数据文件生成，需要打开 JavaScript。<a href="llms.txt">文字版</a>内容一致。</p></div></noscript>
+
+<script type="application/json" id="ui">
+{
+  "title": {"en": "{name} · AI Builder · Résumé", "zh": "{name} · AI Builder · 履历"},
+  "skip": {"en": "Skip to content", "zh": "跳到正文"},
+  "gallery": {"en": "3D gallery", "zh": "3D 展厅"},
+  "galleryLong": {"en": "Walk through the 3D spatial gallery", "zh": "走进 3D 空间展厅"},
+  "nav": {"en": "Sections", "zh": "本页内容"},
+  "navProof": {"en": "At a glance", "zh": "速览"},
+  "navWork": {"en": "Work", "zh": "项目"},
+  "navAbout": {"en": "About", "zh": "背景"},
+  "navContact": {"en": "Contact", "zh": "联系"},
+  "search": {"en": "Search", "zh": "查找"},
+  "searchPh": {"en": "Search projects, tools, actions", "zh": "查找项目、技术或操作"},
+  "searchNone": {"en": "Nothing matches “{q}”. Try a tool, such as SQLite or Remotion.", "zh": "没有找到“{q}”。试试技术名，例如 SQLite 或 Remotion。"},
+  "groupProjects": {"en": "Projects", "zh": "项目"},
+  "groupPage": {"en": "On this page", "zh": "本页"},
+  "groupActions": {"en": "Actions", "zh": "操作"},
+  "copyBio": {"en": "Copy bio", "zh": "复制简介"},
+  "bioCopied": {"en": "Bio copied", "zh": "简介已复制"},
+  "print": {"en": "Print / Save PDF", "zh": "打印 / 保存 PDF"},
+  "switchLang": {"en": "中文", "zh": "English"},
+  "copyFail": {"en": "Copying is blocked here. Select the text below.", "zh": "这里不能自动复制，请手动选中下面的文字。"},
+  "ctaWork": {"en": "See the work", "zh": "看项目"},
+  "ctaContact": {"en": "Get in touch", "zh": "联系我"},
+  "play": {"en": "Play reel", "zh": "播放样片"},
+  "pause": {"en": "Pause reel", "zh": "暂停样片"},
+  "mute": {"en": "Mute", "zh": "静音"},
+  "unmute": {"en": "Turn sound on", "zh": "打开声音"},
+  "seek": {"en": "Reel position", "zh": "样片进度"},
+  "frameOf": {"en": "Frame {n} of {m}, {c}", "zh": "第 {n} 帧，共 {m} 帧，{c}"},
+  "flowTitle": {"en": "How I ship with AI agents", "zh": "我怎么用 AI 智能体交付"},
+  "offersTitle": {"en": "Work with me", "zh": "可以合作的事"},
+  "copyBrief": {"en": "Copy brief", "zh": "复制需求草稿"},
+  "briefCopied": {"en": "Brief copied. Fill in the brackets, then email it.", "zh": "草稿已复制，写好后发邮件给我。"},
+  "workTitle": {"en": "Selected work", "zh": "精选项目"},
+  "filterBy": {"en": "Filter projects", "zh": "筛选项目"},
+  "all": {"en": "All", "zh": "全部"},
+  "systems": {"en": "AI systems", "zh": "AI 系统"},
+  "products": {"en": "Products", "zh": "产品"},
+  "experiments": {"en": "Experiments", "zh": "实验"},
+  "shown": {"en": "{n} projects shown", "zh": "共 {n} 个项目"},
+  "aboutTitle": {"en": "Method and background", "zh": "方法与背景"},
+  "education": {"en": "Education", "zh": "教育"},
+  "timing": {"en": "Timing", "zh": "节奏判断"},
+  "mode": {"en": "Working mode", "zh": "工作方式"},
+  "also": {"en": "Also open to", "zh": "也欢迎"},
+  "mailHint": {"en": "Copy the address", "zh": "复制邮箱"},
+  "mailCopied": {"en": "Email address copied", "zh": "邮箱已复制"},
+  "mailto": {"en": "Write an email", "zh": "写邮件"},
+  "wechat": {"en": "WeChat", "zh": "微信"},
+  "wechatCopy": {"en": "Copy WeChat ID", "zh": "复制微信号"},
+  "wechatCopied": {"en": "WeChat ID copied", "zh": "微信号已复制"},
+  "toTop": {"en": "Back to top", "zh": "回到开头"},
+  "updated": {"en": "Updated {d}", "zh": "更新于 {d}"},
+  "close": {"en": "Close", "zh": "关闭"},
+  "prev": {"en": "Previous project", "zh": "上一个项目"},
+  "next": {"en": "Next project", "zh": "下一个项目"},
+  "openGallery": {"en": "Open in 3D Gallery", "zh": "在 3D 展厅打开"},
+  "tryIt": {"en": "Try it on the bench", "zh": "在工作台上试试"},
+  "numbers": {"en": "Metrics", "zh": "数据"},
+  "arch": {"en": "Architecture", "zh": "技术构成"},
+  "stack": {"en": "Stack", "zh": "技术"},
+  "surfaces": {"en": "Surfaces", "zh": "三个端"},
+  "indexes": {"en": "Indexes", "zh": "索引"},
+  "features": {"en": "Capabilities", "zh": "功能"},
+  "evidence": {"en": "What is public", "zh": "哪些是公开的"},
+  "retro": {"en": "Engineering retro", "zh": "工程复盘"},
+  "shipped": {"en": "Shipped", "zh": "上线"},
+  "observed": {"en": "Observed", "zh": "观察"},
+  "lesson": {"en": "Lesson", "zh": "结论"},
+
+  "wTitle": {"en": "Title", "zh": "标题"},
+  "wTitleText": {"en": "Write it once.", "zh": "写一次就够"},
+  "wPlay": {"en": "Play", "zh": "播放"},
+  "wPause": {"en": "Pause", "zh": "暂停"},
+  "wFrame": {"en": "Frame", "zh": "帧"},
+  "wFramesNote": {"en": "One spring, 90 frames at 60 fps, laid out for three formats. Type your own title.", "zh": "同一条弹簧节奏，60fps 走 90 帧，排进三种画幅。可以改成你的标题。"},
+  "wTests": {"en": "{n}/{m} pass", "zh": "{n}/{m} 项通过"},
+  "wGateOpen": {"en": "Release open", "zh": "可以发布"},
+  "wGateShut": {"en": "Release blocked", "zh": "不能发布"},
+  "wBreak": {"en": "Break a test", "zh": "改错一项"},
+  "wFix": {"en": "Fix all", "zh": "全部通过"},
+  "wLedgerNote": {"en": "A model of the release gate, one cell per smoke test. Click any cell. A single failure blocks the release.", "zh": "发布门禁的示意，一格是一项冒烟测试。点任意一格，只要有一项不通过，就不能发布。"},
+  "wPauseAfter": {"en": "Pause after {w}", "zh": "“{w}”后面的停顿"},
+  "wFlat": {"en": "Flat default", "zh": "默认念法"},
+  "wDirected": {"en": "Directed", "zh": "标注后"},
+  "wProsodyNote": {"en": "Timing is illustrative and plays without sound. Pink words are stressed.", "zh": "时长为示意，播放时没有声音。标了色的词是重音。"},
+  "wCmd": {"en": "Command an agent wants to run", "zh": "智能体想执行的命令"},
+  "allow": {"en": "Allow", "zh": "放行"},
+  "hold": {"en": "Ask a person", "zh": "等人确认"},
+  "deny": {"en": "Deny", "zh": "拒绝"},
+  "wRule": {"en": "rule: {r}", "zh": "规则：{r}"},
+  "wEmpty": {"en": "Type a command.", "zh": "输入一条命令。"},
+  "wRun": {"en": "Run {n} sample cases", "zh": "运行 {n} 条示例"},
+  "wRan": {"en": "{n}/{m} match the expected verdict", "zh": "{n}/{m} 条与预期一致"},
+  "wGuardNote": {"en": "Sample rules, evaluated in this tab. The first rule that matches decides.", "zh": "示例规则，在本页运行。从上往下，由第一条匹配的规则决定。"},
+  "wSplit": {"en": "Two indexes", "zh": "两个库分开查"},
+  "wMixed": {"en": "One mixed index", "zh": "混在一个库里"},
+  "wAsk": {"en": "Question", "zh": "问题"},
+  "wDraft": {"en": "Old draft", "zh": "旧稿"},
+  "wFact": {"en": "Fact", "zh": "事实"},
+  "wSplitNote": {"en": "Facts supply the content. The old draft lends its phrasing and can’t be cited.", "zh": "内容来自事实库。旧稿只提供句式，不会被引用。"},
+  "wMixedNote": {"en": "{n} of {m} sources are old drafts, and the outdated answer ranks among them.", "zh": "{m} 条依据里有 {n} 条是旧稿，过时的答案混了进来。"},
+  "wMixedClean": {"en": "Clean this time. Nothing guarantees the next one.", "zh": "这次没混进旧稿，下次不一定。"},
+  "wNoHit": {"en": "Nothing matches. Try one of the questions above.", "zh": "没有匹配的内容，试试上面的问题。"},
+  "wBrowser": {"en": "Through the browser", "zh": "从浏览器进"},
+  "wDirect": {"en": "One step", "zh": "一步直达"},
+  "wTap": {"en": "Next step", "zh": "下一步"},
+  "wAgain": {"en": "Start again", "zh": "重新开始"},
+  "wSteps": {"en": "{n} steps so far", "zh": "已经走了 {n} 步"},
+  "wStep1": {"en": "1 step so far", "zh": "已经走了 1 步"},
+  "wPick": {"en": "Today’s pick", "zh": "推荐"},
+  "wCounterNote": {"en": "Walk both paths while imagining a queue behind you.", "zh": "两种方式都走一遍，别忘了后面还有人在等。"},
+
+  "sWork": {"en": "Selected work", "zh": "精选项目"},
+  "sMethod": {"en": "How I work", "zh": "工作方法"},
+  "sBackground": {"en": "Background", "zh": "背景"}
+}
 </script>
+<script src="covers.js"></script>
+<script src="resume.js"></script>
 </body>
 </html>
