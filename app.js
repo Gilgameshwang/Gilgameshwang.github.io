@@ -415,7 +415,7 @@
     for (var i = 0; i < OBJS.length; i++) {
       var o = OBJS[i], rem = o.room * S - cam.z, a = 0, d = 0;
       if (rem > -620 && rem < 1700) { d = o.z - cam.z; a = rem > 0 ? 1 - smooth(240, 1500, rem + o.dz * 1.4) : 1 - smooth(120, 520, -rem - o.dz * .5); a *= calm; if (o.take && gl) a *= 1 - smooth(8, 130, Math.abs(rem)); }
-      if (a < .012 || d < 120) { if (o.on !== false) { o.on = false; o.el.classList.remove("is-on", "is-live"); o.live = false; put(o, "opacity", "0"); } continue; }
+      if (a < .012 || d < 120) { if (o.on !== false) { o.on = false; o.el.classList.remove("is-on", "is-live"); o.live = false; put(o, "opacity", ".0004"); } continue; }
       if (o.on !== true) { o.on = true; o.el.classList.add("is-on"); }
       var q = cam.f / F * (F + o.dz) / d, k = q - 1, px = cam.x * (1 - lock) * U * q, py = cam.y * (1 - lock) * U * q;
       put(o, "transform", "translate3d(" + (o.x * U * k - px).toFixed(2) + "px," + (o.y * U * k - py).toFixed(2) + "px,0) scale(" + q.toFixed(5) + ")");
@@ -427,7 +427,7 @@
   var REST = null;
   function rest(on) {
     if (REST === on) return; REST = on; html.classList.toggle("is-moving", !on);
-    if (on) { var k = Math.round(nav.p); if (Math.abs(nav.p - k) < 1e-3) OBJS.forEach(function (o) { if (o.room === k) { put(o, "transform", "none"); put(o, "opacity", "1"); } }); syncScroll(); if (MODE3D) remember(k); }
+    if (on) { var k = Math.round(nav.p); if (Math.abs(nav.p - k) < 1e-3) OBJS.forEach(function (o) { if (o.room === k) { put(o, "transform", "translate3d(0px,0px,0) scale(1)"); put(o, "opacity", "1"); } }); syncScroll(); if (MODE3D) remember(k); }
   }
 
   /* pocket: the page scrolls natively, the camera follows, and cards arrive out of the fog */
