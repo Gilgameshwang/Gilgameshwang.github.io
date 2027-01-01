@@ -1,4 +1,18 @@
-# sunning.dev
+# sunning.dev · Depth V4.2 Architectural WebGL2 Gallery & Live Impasto Atelier
+
+[![Enter Live 3D Portfolio](https://img.shields.io/badge/LIVE_3D_PORTFOLIO-sunning.dev-e2b46d?style=for-the-badge&labelColor=11151e)](https://sunning.dev)
+[![1-Page Printable Résumé](https://img.shields.io/badge/ENGINEERING_RÉSUMÉ-sunning.dev%2Fresume.html-3b6ca8?style=for-the-badge&labelColor=11151e)](https://sunning.dev/resume.html?lang=en)
+[![Zero Dependencies](https://img.shields.io/badge/PLAIN_WEBGL2-ZERO_DEPENDENCIES-1f6f43?style=for-the-badge&labelColor=11151e)](./field.js)
+
+| Entry Optical Layer Split (`Room 00`) | Architectural Corridor & Wall Recesses |
+| :---: | :---: |
+| <a href="https://sunning.dev"><img src="./qa/depth-v4/entry-rest-en-1920x1080.jpg" width="100%" alt="sunning.dev Entry Optical Layers" /></a> | <a href="https://sunning.dev"><img src="./qa/depth-v4/gallery-1.38-en-1920x1080.jpg" width="100%" alt="3D Gallery Corridor" /></a> |
+| **Room 07 Atelier · Graphite Line State** | **Room 07 Atelier · Real-Time 60fps Impasto Brushwork** |
+| <a href="https://sunning.dev/#room-7"><img src="./qa/depth-v4/atelier-1-line-en-1920x1080.jpg" width="100%" alt="Atelier Line State" /></a> | <a href="https://sunning.dev/#room-7"><img src="./qa/depth-v4/atelier-3-painted-en-1920x1080.jpg" width="100%" alt="Atelier Painted Impasto State" /></a> |
+
+> **Measured GPU Performance Gate (`scripts/perf-scroll.mjs` on GTX 1050 Ti @ 1920×1080)**: `avgFps ≥ 58`, `p95 ≤ 18 ms`, `0` frames `> 50 ms` after warm-up, `0` overlapping WebGL2 contexts per frame, `0` external network requests.
+
+---
 
 Sun Ning’s portfolio: a corridor of rooms you move through with the wheel, a finger, the keyboard or the focus ring. Each project hangs in its own room with a bench you can use. Pictures of the six projects hang on the walls in between, and an atelier further in lets you paint them. Static files, no build step, no requests to other hosts.
 
