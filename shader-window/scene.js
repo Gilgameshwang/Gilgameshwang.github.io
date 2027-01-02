@@ -3,7 +3,7 @@
    buildScene(spec, env) returns a list of parts for the ray tracer, an atlas with their lettering and pictures, a
    distance field for extruded type, and the camera. A spec comes from `window` on a project in data/profile.js:
 
-     { kind: "assembly" }                        every project as one module on a shared board (the entry room)
+     { kind: "assembly" }                        every project as one module on a shared board
      { kind: "video", poster, frames }           the poster as a stack of film frames
      { kind: "image", src }                      one picture, drawn from its own edges and brightness
      { kind: "graph", nodes, links }             blocks on a board joined by conduits
@@ -14,7 +14,7 @@
    Any of them also takes `ground` (a name from GROUNDS) and `view` (camera overrides: az, el, ta, span, persp).
 
    Without a `window` field a project gets the specimen, so a new project needs no drawing work at all. */
-import { MAX_PARTS } from "./glsl.js?v=20270102v44";
+import { MAX_PARTS } from "./glsl.js?v=20270102v5";
 
 /* lit and shaded colour of each pigment */
 export const PIGMENTS = {
@@ -125,7 +125,7 @@ export function depthRange(cam, aspect) { const { R, U, F, ta, dist, persp } = c
 // A window narrower than 3:2 keeps the drawing's width and shows more board above and below.
 export function spanFor(cam, aspect) { return cam.span * Math.max(1, Math.min(1.45, 1.6 / aspect)); }
 
-/* ---------------------------------------------------------------- modules: one small machine per project, chosen by its corridor motif */
+/* ---------------------------------------------------------------- modules: one small machine per project */
 const MODULE = {
   frames(k, x, z, p, env) { const img = env.images[p.media && p.media.poster]; for (let i = 0; i < 8; i++) { const f = k.box(x + .1, .12, z - 1.75 + i * .46, 3.0, 1.70, .07, i === 7 ? "titanium" : i % 3 === 1 ? "ochre" : i % 3 === 2 ? "titanium" : "vermilion"); if (i === 7) k.picture(f, img, "front", { px: 420 }); } k.box(x - 1.28, 0, z - .1, .2, .14, 4.0, "slate"); k.box(x + 1.48, 0, z - .1, .2, .14, 4.0, "slate"); },
   sheets(k, x, z, p) { const n = Math.min(4, (p.surfaces || [1, 2, 3]).length), size = [[2.3, 1.55], [.82, 1.5], [1.9, 1.25], [1.2, 1.2]]; k.drum(x + .55, 0, z - .9, .95, .34, "ochre"); k.drum(x + .55, .40, z - .9, .95, .34, "titanium"); k.drum(x + .55, .80, z - .9, .95, .34, "ochre"); let cx = x - 1.75;

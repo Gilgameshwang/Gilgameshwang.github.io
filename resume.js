@@ -26,14 +26,12 @@
   const h = v => esc(t(v));
   const ui = (k, vars) => Object.entries(vars || {}).reduce((s, [a, b]) => s.replaceAll("{" + a + "}", b), t(UI[k]));
   const uh = (k, vars) => esc(ui(k, vars));
-  const gallery = id => "./?lang=" + lang + (id ? "#room-" + roomOf(id) : "");
-  // The gallery keeps one room for the atelier, so every work behind it sits one door further on.
-  const roomOf = id => { const n = SN.projects.findIndex(p => p.id === id) + 1; return n < SN.easel ? n : n + 1; };
+  const gallery = id => "./?lang=" + lang + (id ? "#work/" + id : "");
   const factByFig = fig => { for (const p of SN.projects) for (const f of p.facts || []) if (f.fig === fig) return { p, f }; return null; };
 
   /* ------------------------------------------------------------ project groups and retros */
 
-  // The same four wings as the gallery.
+  // The same four wings as the homepage.
   const wing = id => SN.wings.find(w => w.id === id), inWing = id => SN.projects.filter(p => p.wing === id);
   const picture = (p, cls) => p.cover && p.wing !== "bench" ? '<img class="' + (cls || "") + '" src="' + SN.resolve(p.cover) + '" alt="" loading="lazy" decoding="async">' : '<canvas class="' + (cls || "") + '" data-cover="' + p.id + '" aria-hidden="true"></canvas>';
 
@@ -54,8 +52,8 @@
     const s = t(v); if (ref[1] == null) return s;
     const all = sentences(s); return all[ref[1] < 0 ? all.length + ref[1] : ref[1]] || "";
   }
-  // Evidence notes are written for the gallery. Sentences about a room there don't apply on this page.
-  const proofNote = p => { const all = sentences(t(p.evidence.how)), here = all.filter(x => !/this room|bench|展厅|工作台/.test(x)); return (here.length ? here : all).join(lang === "zh" ? "" : " "); };
+  // Evidence notes are written for the work pages. Sentences about a page or a bench there don't apply here.
+  const proofNote = p => { const all = sentences(t(p.evidence.how)), here = all.filter(x => !/this page|bench|本页|工作台/.test(x)); return (here.length ? here : all).join(lang === "zh" ? "" : " "); };
   function retro(p) {
     return ["shipped", "observed", "lesson"].map(k => [k, p.retro ? t(p.retro[k]) : quote(p, RETRO[p.id]?.[k])]).filter(x => x[1]);
   }
@@ -329,12 +327,12 @@
   function index() {
     const both = v => v ? (v.en || v) + " " + (v.zh || "") : "", go = href => () => { F.close(); if (location.hash === href) route(); else location.hash = href; };
     const act = (k, run, ic, words, sub) => ({ g: "groupActions", label: ui(k), run: () => { F.close(); run(); }, ic, words: both(UI[k]) + " " + words, sub });
-    return SN.projects.map(p => ({ g: "groupProjects", id: p.id, label: t(p.title), sub: t(p.short), run: go("#work/" + p.id), words: [both(p.title), both(p.short), both(p.room?.name), (p.stack || []).join(" "), (p.facts || []).map(f => f.value + " " + both(f.label)).join(" "), (p.features || []).concat(p.surfaces || []).map(both).join(" "), both(wing(p.wing).name) + " " + both(wing(p.wing).short), both(p.summary)].join(" ") }))
+    return SN.projects.map(p => ({ g: "groupProjects", id: p.id, label: t(p.title), sub: t(p.short), run: go("#work/" + p.id), words: [both(p.title), both(p.short), both(p.name), (p.stack || []).join(" "), (p.facts || []).map(f => f.value + " " + both(f.label)).join(" "), (p.features || []).concat(p.surfaces || []).map(both).join(" "), both(wing(p.wing).name) + " " + both(wing(p.wing).short), both(p.summary)].join(" ") }))
       .concat([["navProof", "#proof"], ["navWork", "#work"], ["navAbout", "#about"], ["navContact", "#contact"]].map(([k, href]) => ({ g: "groupPage", label: ui(k), ic: "down", words: both(UI[k]), run: go(href) })))
       .concat([
         act("mailHint", ACT.mail, "copy", "email mail contact " + mail, mail), act("wechatCopy", ACT.wechat, "copy", "wechat contact " + wechat, wechat), act("copyBio", ACT.bio, "copy", "about intro"),
         act("print", () => setTimeout(ACT.print, 60), "print", "a4 pdf resume cv"), act("switchLang", () => setLang(lang === "zh" ? "en" : "zh"), "next", "language english chinese 中文"),
-        act("galleryLong", () => { location.href = gallery(); }, "next", "3d corridor rooms")
+        act("galleryLong", () => { location.href = gallery(); }, "next", "home sheet folds gallery 作品 首页")
       ], SN.links.map(l => ({ g: "groupActions", label: l.label, sub: l.handle, ic: "out", words: l.label + " " + l.handle, run: () => { F.close(); window.open(l.href, "_blank", "noopener"); } })));
   }
   function search() {
@@ -445,7 +443,7 @@
       }); show(); return () => timers.forEach(clearTimeout);
     },
 
-    /* Two indexes against one. Same ranking as the bench in the gallery: keyword overlap, body before search terms. */
+    /* Two indexes against one. Same ranking as the bench on the work page: keyword overlap, body before search terms. */
     retrieval(root, p) {
       const S = SN.samples.retrieval; let qi = 0, mode = "split";
       const stop = /^(the|a|an|is|are|it|to|of|does|do|what|how|and|in|for|with|i)$/;

@@ -4,59 +4,43 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sun Ning: AI-native full-stack and 60fps visual engineering</title>
-<meta name="description" content="Thirteen works by Sun Ning 孙柠 in four wings: a speech-teaching platform and a tour film for a client, a walkable WebGL2 campus calibrated with satellite and laser data, shader cinema, and engineering benches you can operate.">
-<meta name="theme-color" content="#0a0f15">
+<meta name="description" content="Sun Ning 孙柠 builds apps with AI and makes launch videos with code. Thirteen works on one folded sheet: a speech-teaching platform and a tour film for a client, a walkable WebGL2 campus, shader cinema, and systems you can try in the page.">
+<meta name="theme-color" content="#a7b8bf">
 <meta property="og:title" content="Sun Ning 孙柠: AI-native full-stack and 60fps visual engineering">
-<meta property="og:description" content="Thirteen works in one corridor, drawn on one wall and painted on the other. Every room has something to watch or operate.">
-<meta property="og:image" content="https://sunning.dev/media/social-preview.png">
+<meta property="og:description" content="Thirteen works on one folded sheet. Open a fold and the drawing takes paint.">
+<meta property="og:image" content="https://sunning.dev/media/social-preview.png?v=20270102v5">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Sun Ning’s portfolio: a motion reel taken apart into code, outlines, picture and sound, in front of a dark corridor of project rooms.">
+<meta property="og:image:alt" content="Sun Ning’s portfolio: a long sheet of blue-grey paper folded like an album. Twelve folds are pencil drawings, the open one is painted in oil.">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://sunning.dev/">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://sunning.dev/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111315'/%3E%3Crect x='7' y='7' width='18' height='18' fill='none' stroke='%23D4FF3A' stroke-width='2'/%3E%3Crect x='12' y='12' width='8' height='8' fill='%23D4FF3A'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23a7b8bf'/%3E%3Cpath d='M5 8l5 3v13l-5-3zM27 8l-5 3v13l5-3z' fill='%23182329'/%3E%3Cpath d='M10 11h12v13H10z' fill='%23c8301b'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="shader-window/engine.js?v=20270102v44">
-<link rel="modulepreload" href="shader-window/glsl.js?v=20270102v44">
-<link rel="modulepreload" href="shader-window/scene.js?v=20270102v44">
-<link rel="stylesheet" href="style.css?v=20270102v44">
+<link rel="modulepreload" href="shader-window/engine.js?v=20270102v5">
+<link rel="modulepreload" href="shader-window/glsl.js?v=20270102v5">
+<link rel="modulepreload" href="shader-window/scene.js?v=20270102v5">
+<link rel="stylesheet" href="style.css?v=20270102v5">
+<link rel="stylesheet" href="bench.css?v=20270102v5">
 <!-- profile:start -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfilePage","url":"https://sunning.dev/","mainEntity":{"@type":"Person","@id":"https://sunning.dev/#author","name":"Sun Ning","alternateName":"孙柠","url":"https://sunning.dev/","jobTitle":"AI-native full-stack · 60fps visual engineering","sameAs":["https://github.com/Gilgameshwang","https://www.linkedin.com/in/ning-sun-b05a90454"]},"hasPart":[{"@type":"CreativeWork","name":"Practice & Feedback Platform","alternateName":"课后听评平台","url":"https://sunning.dev/#work/voice-edu-platform","creator":{"@id":"https://sunning.dev/#author"},"description":"A teaching studio needed to hear practice between lessons. I built three surfaces that share one record: the studio’s brand site, a WeChat Mini Program where students submit takes, and a grading console for teachers. All three are in production over HTTPS: real students submit homework and teachers grade it daily. Each grade is bound to one take, and every recording carries a 9-axis radar that is compared with four weeks earlier.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"China Outreach Tour Promo Film V2","alternateName":"中国行宣传片 V2","url":"https://sunning.dev/#work/chinatour-promo-v2","creator":{"@id":"https://sunning.dev/#author"},"description":"A promo film for the same education studio’s outreach tour. Real on-site footage from four provinces is set against a 3D relief map of China and a cathedral-like wall of 32 screens. Seven live chants, recorded in different provinces, are aligned to one beat. The client accepted it and runs it on their homepage.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Xinyu University 3D WebGL2 Digital Twin & Multi-Source GIS Calibration (XYU23)","alternateName":"新余学院三维数字孪生与多源遥感建模校准数据集 (XYU23)","url":"https://sunning.dev/#work/campus-twin","creator":{"@id":"https://sunning.dev/#author"},"description":"A digital twin of Xinyu University in WebGL2, taken from V1 to V23 between 25 December 2026 and 2 January 2027. You can walk it in first or third person, or fly over it. The light is baked offline: 85.28 million ambient-occlusion rays packed into 163 KiB. Buildings and terrain are calibrated against five Sentinel-2 scenes, the CMAB, CBRA and GBA footprint sets, the FABDEM terrain model, and ICESat-2 and GEDI laser altimetry, all of it public data.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"And Then, Light: Procedural Nightfall Excerpt","alternateName":"《乃光》 · 暮色点火高光节选","url":"https://sunning.dev/#work/naiguang","creator":{"@id":"https://sunning.dev/#author"},"description":"A 12.5-second highlight excerpt of a procedural short, rendered in Three.js r188 on WebGL2. A leaf-burn shader eats through a page and opens onto 1,052 instanced rooftop solar panels. Night falls, and 401 procedural windows light up on 171 note onsets. This room shows the excerpt and three stills.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"HOMESPUN: 690,000-Stitch Procedural Embroidery Cinema","alternateName":"《手中线》 · 69 万针纯代码刺绣短片","url":"https://sunning.dev/#work/homespun","creator":{"@id":"https://sunning.dev/#author"},"description":"A 74.5-second film embroidered entirely in code, 690,000 stitches in all. The live theater is a single 1.14 MB WebGL2 file you can open now. Posted organically, it reached about 15,000 plays, 140 likes and 49 saves within 48 hours.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"InkBloom: Multi-Pass GLSL Impasto Oil Shader Engine","alternateName":"《朱砂墨珠》 · 多通道 GLSL 厚涂油彩引擎","url":"https://sunning.dev/#work/inkbloom","creator":{"@id":"https://sunning.dev/#author"},"description":"A multi-pass GLSL engine that paints a scene in thick oil. Four passes run in order: graphite edges, a warm paper wash, Kubelka-Munk pigment mixing, and oil bristles lit from a height field. The impasto pass costs 0.20 ms per frame on a GTX 1050 Ti.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"AI Atelier: Four Tactile Path-Traced Worlds","alternateName":"《四器》 · 物理光追四界微距短片","url":"https://sunning.dev/#work/ai-atelier","creator":{"@id":"https://sunning.dev/#author"},"description":"A path-traced micro-film in Blender 5.3 Cycles with OIDN denoising, 30fps. The orb follows one continuous path through four macro worlds: brass clockwork escapement, frosted acrylic optical prism, knitted wool with fiber optics, walnut desk with a cinnabar seal. Each match cut keeps it within 1.2% of the frame width. The full micro-film runs 28.0 s, the match-cut excerpt 12.0 s.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"ONE SQUARE: Macro Material Triptych (Excerpt)","alternateName":"《一方》 · 微距物性三联节选","url":"https://sunning.dev/#work/yifang","creator":{"@id":"https://sunning.dev/#author"},"description":"Three macro material studies, shown as an excerpt. Inked movable lead type, woven Jiangxi ramie fiber and monocrystalline silicon wafers are built entirely from procedural Python geometry with PIL micro-bump textures, then path-traced in Blender 5.3 Cycles. The macro excerpt runs 15.8 s.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Programmatic Motion & Voice-Sync Engine","alternateName":"60fps 代码化音视频引擎","url":"https://sunning.dev/#work/motion-engine","creator":{"@id":"https://sunning.dev/#author"},"description":"A parametric motion component library built on Remotion: motion blur, spring-timed rhythm and a kit of standard camera moves. A cloud speech pipeline aligns voiceover phrasing to the timeline at millisecond resolution. One source renders to 16:9, 1:1 and 9:16, and the engine powers my own AI and tech videos.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Mandarin Prosody for Synthetic Voice","alternateName":"普通话韵律 × 合成语音","url":"https://sunning.dev/#work/voice-lab","creator":{"@id":"https://sunning.dev/#author"},"description":"Directing cloud text-to-speech with a markup sheet instead of hoping for a good take. Each phrase gets a duration and a pause in milliseconds, a pitch shift and a stress mark, so one choice changes at a time and the difference can be heard.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Agent Guardrails & Roaming Workspace","alternateName":"智能体护栏与工作区漫游","url":"https://sunning.dev/#work/resilient-ops","creator":{"@id":"https://sunning.dev/#author"},"description":"Three safeguards around an AI development workspace. A deterministic policy gate checks every agent command against fixed rules, with 34 of 34 checks passing. A circuit breaker cuts cloud spending off at a cap, and I drilled it to confirm it trips. The workspace itself roams between computers through restic, encrypted with AES-256.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Dual-Index Personal RAG","alternateName":"双库分离个人 RAG","url":"https://sunning.dev/#work/dual-rag","creator":{"@id":"https://sunning.dev/#author"},"description":"My own AI writing knowledge base, split into two physically separate indexes. One holds my writing style, built from revision history. The other holds 531 passages of fact, embedded with BGE-M3. They are searched separately, so an old draft can lend its phrasing without its outdated facts.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Campus Meal Picker","alternateName":"校园减脂选餐","url":"https://sunning.dev/#work/campus-meal","creator":{"@id":"https://sunning.dev/#author"},"description":"A lightweight web app I built to choose canteen meals during a fat-loss phase. It shipped, went through seven deploys in one week, and taught me that a tool used at a counter has to answer in one step.","inLanguage":["en","zh-Hans"]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfilePage","url":"https://sunning.dev/","mainEntity":{"@type":"Person","@id":"https://sunning.dev/#author","name":"Sun Ning","alternateName":"孙柠","url":"https://sunning.dev/","jobTitle":"AI-native full-stack · 60fps visual engineering","sameAs":["https://github.com/Gilgameshwang","https://www.linkedin.com/in/ning-sun-b05a90454"]},"hasPart":[{"@type":"CreativeWork","name":"Practice & Feedback Platform","alternateName":"课后听评平台","url":"https://sunning.dev/#work/voice-edu-platform","creator":{"@id":"https://sunning.dev/#author"},"description":"A teaching studio needed to hear practice between lessons. I built three surfaces that share one record: the studio’s brand site, a WeChat Mini Program where students submit takes, and a grading console for teachers. All three are in production over HTTPS: real students submit homework and teachers grade it daily. Each grade is bound to one take, and every recording carries a 9-axis radar that is compared with four weeks earlier.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"China Outreach Tour Promo Film V2","alternateName":"中国行宣传片 V2","url":"https://sunning.dev/#work/chinatour-promo-v2","creator":{"@id":"https://sunning.dev/#author"},"description":"A promo film for the same education studio’s outreach tour. Real on-site footage from four provinces is set against a 3D relief map of China and a cathedral-like wall of 32 screens. Seven live chants, recorded in different provinces, are aligned to one beat. The client accepted it and runs it on their homepage.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Xinyu University 3D WebGL2 Digital Twin & Multi-Source GIS Calibration (XYU23)","alternateName":"新余学院三维数字孪生与多源遥感建模校准数据集 (XYU23)","url":"https://sunning.dev/#work/campus-twin","creator":{"@id":"https://sunning.dev/#author"},"description":"A digital twin of Xinyu University in WebGL2, taken from V1 to V23 between 25 December 2026 and 2 January 2027. You can walk it in first or third person, or fly over it. The light is baked offline: 85.28 million ambient-occlusion rays packed into 163 KiB. Buildings and terrain are calibrated against five Sentinel-2 scenes, the CMAB, CBRA and GBA footprint sets, the FABDEM terrain model, and ICESat-2 and GEDI laser altimetry, all of it public data.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"And Then, Light: Procedural Nightfall Excerpt","alternateName":"《乃光》 · 暮色点火高光节选","url":"https://sunning.dev/#work/naiguang","creator":{"@id":"https://sunning.dev/#author"},"description":"A 12.5-second highlight excerpt of a procedural short, rendered in Three.js r188 on WebGL2. A leaf-burn shader eats through a page and opens onto 1,052 instanced rooftop solar panels. Night falls, and 401 procedural windows light up on 171 note onsets. This page shows the excerpt and three stills.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"HOMESPUN: 690,000-Stitch Procedural Embroidery Cinema","alternateName":"《手中线》 · 69 万针纯代码刺绣短片","url":"https://sunning.dev/#work/homespun","creator":{"@id":"https://sunning.dev/#author"},"description":"A 74.5-second film embroidered entirely in code, 690,000 stitches in all. The live theater is a single 1.14 MB WebGL2 file you can open now. Posted organically, it reached about 15,000 plays, 140 likes and 49 saves within 48 hours.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"InkBloom: Multi-Pass GLSL Impasto Oil Shader Engine","alternateName":"《朱砂墨珠》 · 多通道 GLSL 厚涂油彩引擎","url":"https://sunning.dev/#work/inkbloom","creator":{"@id":"https://sunning.dev/#author"},"description":"A multi-pass GLSL engine that paints a scene in thick oil. Four passes run in order: graphite edges, a warm paper wash, Kubelka-Munk pigment mixing, and oil bristles lit from a height field. The impasto pass costs 0.20 ms per frame on a GTX 1050 Ti.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"AI Atelier: Four Tactile Path-Traced Worlds","alternateName":"《四器》 · 物理光追四界微距短片","url":"https://sunning.dev/#work/ai-atelier","creator":{"@id":"https://sunning.dev/#author"},"description":"A path-traced micro-film in Blender 5.3 Cycles with OIDN denoising, 30fps. The orb follows one continuous path through four macro worlds: brass clockwork escapement, frosted acrylic optical prism, knitted wool with fiber optics, walnut desk with a cinnabar seal. Each match cut keeps it within 1.2% of the frame width. The full micro-film runs 28.0 s, the match-cut excerpt 12.0 s.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"ONE SQUARE: Macro Material Triptych (Excerpt)","alternateName":"《一方》 · 微距物性三联节选","url":"https://sunning.dev/#work/yifang","creator":{"@id":"https://sunning.dev/#author"},"description":"Three macro material studies, shown as an excerpt. Inked movable lead type, woven Jiangxi ramie fiber and monocrystalline silicon wafers are built entirely from procedural Python geometry with PIL micro-bump textures, then path-traced in Blender 5.3 Cycles. The macro excerpt runs 15.8 s.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Programmatic Motion & Voice-Sync Engine","alternateName":"60fps 代码化音视频引擎","url":"https://sunning.dev/#work/motion-engine","creator":{"@id":"https://sunning.dev/#author"},"description":"A parametric motion component library built on Remotion: motion blur, spring-timed rhythm and a kit of standard camera moves. A cloud speech pipeline aligns voiceover phrasing to the timeline at millisecond resolution. One source renders to 16:9, 1:1 and 9:16, and the engine powers my own AI and tech videos.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Mandarin Prosody for Synthetic Voice","alternateName":"普通话韵律 × 合成语音","url":"https://sunning.dev/#work/voice-lab","creator":{"@id":"https://sunning.dev/#author"},"description":"Directing cloud text-to-speech with a markup sheet instead of hoping for a good take. Each phrase gets a duration and a pause in milliseconds, a pitch shift and a stress mark, so one choice changes at a time and the difference can be heard.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Agent Guardrails & Roaming Workspace","alternateName":"智能体护栏与工作区漫游","url":"https://sunning.dev/#work/resilient-ops","creator":{"@id":"https://sunning.dev/#author"},"description":"Three safeguards around an AI development workspace. A deterministic policy gate checks every agent command against fixed rules, with 34 of 34 checks passing. A circuit breaker cuts cloud spending off at a cap, and I drilled it to confirm it trips. The workspace itself roams between computers through restic, encrypted with AES-256.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Dual-Index Personal RAG","alternateName":"双库分离个人 RAG","url":"https://sunning.dev/#work/dual-rag","creator":{"@id":"https://sunning.dev/#author"},"description":"My own AI writing knowledge base, split into two physically separate indexes. One holds my writing style, built from revision history. The other holds 531 passages of fact, embedded with BGE-M3. They are searched separately, so an old draft can lend its phrasing without its outdated facts.","inLanguage":["en","zh-Hans"]},{"@type":"CreativeWork","name":"Campus Meal Picker","alternateName":"校园减脂选餐","url":"https://sunning.dev/#work/campus-meal","creator":{"@id":"https://sunning.dev/#author"},"description":"A lightweight web app I built to choose canteen meals during a fat-loss phase. It shipped, went through seven deploys in one week, and taught me that a tool used at a counter has to answer in one step.","inLanguage":["en","zh-Hans"]}]}</script>
 <!-- profile:end -->
 </head>
 <body>
-<a class="skip" id="skip" href="#world">Skip to content</a>
-<div class="atmos" aria-hidden="true"></div>
-<canvas class="field" id="field" aria-hidden="true"></canvas>
-
-<div id="hud" data-tone="dark">
-  <header class="top">
-    <a class="mark" id="mark" href="./"><span class="mark__sq" aria-hidden="true"><i></i></span><b id="mark-n">Sun Ning</b><span class="mark__alt" id="mark-a">孙柠</span></a>
-    <button type="button" class="idx" id="dir-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="dir"><span>All works</span><b></b></button>
-    <button type="button" class="avail"><i aria-hidden="true"></i><span id="avail">Open for projects</span></button>
-    <div class="top__r">
-      <a class="cv" id="cv" href="resume.html">Résumé</a>
-      <button type="button" class="snd" aria-pressed="false"></button>
-      <div class="sw2" id="mseg" role="group">
-        <button type="button" data-mv="space" aria-pressed="true"></button>
-        <button type="button" data-mv="flat" aria-pressed="false"></button>
-      </div>
-      <div class="sw2 lang" role="group" aria-label="Language / 语言">
-        <button type="button" data-lang="en" aria-pressed="true" lang="en">EN</button>
-        <button type="button" data-lang="zh" aria-pressed="false" lang="zh-Hans">中文</button>
-      </div>
-    </div>
-  </header>
-  <nav class="gauge" id="gauge"></nav>
-  <div class="ring" id="ring" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="17" aria-valuenow="0">
-    <div class="ring__w"><div class="ring__s" id="ring-s"></div></div><i class="ring__i"></i>
-    <span class="ring__mm" id="ring-mm">50 mm</span><span class="ring__h" id="ring-h"></span>
-  </div>
-</div>
-
-<main class="world" id="world" tabindex="-1">
+<a class="skip" id="skip" href="#home">Skip to the works</a>
+<header class="head">
+  <a class="mark" id="mark" href="./"><b id="mark-n">Sun Ning</b> <span id="mark-a">孙柠</span></a>
+  <a class="all" id="all" href="./"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 8H3M7.5 3.5 3 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span>All works</span></a>
+  <nav class="head__r">
+    <a id="cv" href="resume.html">Résumé</a>
+    <button type="button" id="lang" lang="zh-Hans">中文</button>
+    <a id="hire" href="#with">Work with me</a>
+  </nav>
+</header>
+<main id="home" tabindex="-1"></main>
+<main id="work" tabindex="-1" hidden></main>
+<div id="static">
 <!-- static:start -->
 <section class="fallback">
 <h1>Sun Ning <span lang="zh-Hans">孙柠</span></h1>
@@ -66,7 +50,7 @@
 <h2>Practice &amp; Feedback Platform · <span lang="zh-Hans">课后听评平台</span></h2><p>A teaching studio needed to hear practice between lessons. I built three surfaces that share one record: the studio’s brand site, a WeChat Mini Program where students submit takes, and a grading console for teachers. All three are in production over HTTPS: real students submit homework and teachers grade it daily. Each grade is bound to one take, and every recording carries a 9-axis radar that is compared with four weeks earlier.</p><p lang="zh-Hans">一家教育机构想在两节课之间听到学生的练习。我做了共用一份记录的三个端：品牌官网、学生提交练习的微信小程序、老师打分的听评后台，三端都已通过 HTTPS 投入正式使用，真实学员提交作业，老师每天听评。每条评级只绑定一次练习，每条录音都附一张 9 维雷达，并和四周前对比。</p>
 <h2>China Outreach Tour Promo Film V2 · <span lang="zh-Hans">中国行宣传片 V2</span></h2><p>A promo film for the same education studio’s outreach tour. Real on-site footage from four provinces is set against a 3D relief map of China and a cathedral-like wall of 32 screens. Seven live chants, recorded in different provinces, are aligned to one beat. The client accepted it and runs it on their homepage.</p><p lang="zh-Hans">为同一家教育机构的巡讲活动制作的宣传片。四个省份的现场实拍，放进三维中国地形图和 32 屏环形影像墙。七段在不同省份录下的现场齐诵，全部对齐到同一个节拍。客户已验收，正在官网首页播放。</p>
 <h2>Xinyu University 3D WebGL2 Digital Twin &amp; Multi-Source GIS Calibration (XYU23) · <span lang="zh-Hans">新余学院三维数字孪生与多源遥感建模校准数据集 (XYU23)</span></h2><p>A digital twin of Xinyu University in WebGL2, taken from V1 to V23 between 25 December 2026 and 2 January 2027. You can walk it in first or third person, or fly over it. The light is baked offline: 85.28 million ambient-occlusion rays packed into 163 KiB. Buildings and terrain are calibrated against five Sentinel-2 scenes, the CMAB, CBRA and GBA footprint sets, the FABDEM terrain model, and ICESat-2 and GEDI laser altimetry, all of it public data.</p><p lang="zh-Hans">用 WebGL2 做的新余学院数字孪生，从 2026 年 12 月 25 日到 2027 年 1 月 2 日迭代了 23 版。可以用第一人称、第三人称行走，也可以飞到空中俯瞰。光照离线烘焙：8528 万条环境光遮蔽光线，压缩成 163 KiB。建筑与地形用五景 Sentinel-2 影像、CMAB / CBRA / GBA 建筑轮廓、FABDEM 地形以及 ICESat-2 和 GEDI 激光测高数据校准，全部来自公开数据。</p>
-<h2>And Then, Light: Procedural Nightfall Excerpt · <span lang="zh-Hans">《乃光》 · 暮色点火高光节选</span></h2><p>A 12.5-second highlight excerpt of a procedural short, rendered in Three.js r188 on WebGL2. A leaf-burn shader eats through a page and opens onto 1,052 instanced rooftop solar panels. Night falls, and 401 procedural windows light up on 171 note onsets. This room shows the excerpt and three stills.</p><p lang="zh-Hans">一支程序化短片的 12.5 秒高光节选，用 Three.js r188 在 WebGL2 上渲染。燃烧着色器烧穿一页纸，露出 1,052 块实例化的屋顶光伏板。入夜后，401 扇程序化的窗随着 171 个音符起点依次点亮。这里只展示节选与三张静帧。</p>
+<h2>And Then, Light: Procedural Nightfall Excerpt · <span lang="zh-Hans">《乃光》 · 暮色点火高光节选</span></h2><p>A 12.5-second highlight excerpt of a procedural short, rendered in Three.js r188 on WebGL2. A leaf-burn shader eats through a page and opens onto 1,052 instanced rooftop solar panels. Night falls, and 401 procedural windows light up on 171 note onsets. This page shows the excerpt and three stills.</p><p lang="zh-Hans">一支程序化短片的 12.5 秒高光节选，用 Three.js r188 在 WebGL2 上渲染。燃烧着色器烧穿一页纸，露出 1,052 块实例化的屋顶光伏板。入夜后，401 扇程序化的窗随着 171 个音符起点依次点亮。这里只展示节选与三张静帧。</p>
 <h2>HOMESPUN: 690,000-Stitch Procedural Embroidery Cinema · <span lang="zh-Hans">《手中线》 · 69 万针纯代码刺绣短片</span></h2><p>A 74.5-second film embroidered entirely in code, 690,000 stitches in all. The live theater is a single 1.14 MB WebGL2 file you can open now. Posted organically, it reached about 15,000 plays, 140 likes and 49 saves within 48 hours.</p><p lang="zh-Hans">一支 74.5 秒的短片，全部用代码绣成，一共 69 万针。实时剧场是一个 1.14 MB 的 WebGL2 单文件，现在就能打开。自然发布 48 小时内约 15,000 次播放、140 个赞、49 次收藏。</p>
 <h2>InkBloom: Multi-Pass GLSL Impasto Oil Shader Engine · <span lang="zh-Hans">《朱砂墨珠》 · 多通道 GLSL 厚涂油彩引擎</span></h2><p>A multi-pass GLSL engine that paints a scene in thick oil. Four passes run in order: graphite edges, a warm paper wash, Kubelka-Munk pigment mixing, and oil bristles lit from a height field. The impasto pass costs 0.20 ms per frame on a GTX 1050 Ti.</p><p lang="zh-Hans">一套多通道 GLSL 引擎，把画面画成厚涂油彩。四道工序依次进行：铅笔勾边、暖纸淡彩、Kubelka-Munk 颜料混合，以及由高度场打光的油彩笔触。在 GTX 1050 Ti 上，厚涂这一道每帧只花 0.20 毫秒。</p>
 <h2>AI Atelier: Four Tactile Path-Traced Worlds · <span lang="zh-Hans">《四器》 · 物理光追四界微距短片</span></h2><p>A path-traced micro-film in Blender 5.3 Cycles with OIDN denoising, 30fps. The orb follows one continuous path through four macro worlds: brass clockwork escapement, frosted acrylic optical prism, knitted wool with fiber optics, walnut desk with a cinnabar seal. Each match cut keeps it within 1.2% of the frame width. The full micro-film runs 28.0 s, the match-cut excerpt 12.0 s.</p><p lang="zh-Hans">用 Blender 5.3 Cycles 做的物理光追微距短片，OIDN 降噪，30fps。圆珠沿一条连续轨迹穿过四个微距世界：黄铜擒纵机芯、磨砂亚克力光学棱镜、嵌着光纤的针织毛线、盖着朱砂印的胡桃木书桌。每个匹配剪辑点的位置误差都在画面宽度的 1.2% 以内。完整短片 28.0 秒，匹配剪辑节选 12.0 秒。</p>
@@ -78,42 +62,15 @@
 <h2>Campus Meal Picker · <span lang="zh-Hans">校园减脂选餐</span></h2><p>A lightweight web app I built to choose canteen meals during a fat-loss phase. It shipped, went through seven deploys in one week, and taught me that a tool used at a counter has to answer in one step.</p><p lang="zh-Hans">为减脂期的自己做的轻量网页工具，帮我在食堂快速选餐。上线后一周部署七次，也让我明白：站在窗口前用的工具，必须一步给出答案。</p>
 </section>
 <!-- static:end -->
-</main>
-<div class="spacer" id="spacer" aria-hidden="true"></div>
-
-<nav class="dock">
-  <i class="dock__bar" id="dock-bar" aria-hidden="true"></i>
-  <button type="button" class="dock__now" id="dock-now" aria-haspopup="dialog" aria-expanded="false" aria-controls="dir"><b id="dock-no">00</b><span id="dock-name"></span></button>
-  <div class="dock__step"><button type="button" id="dock-prev">↑</button><button type="button" id="dock-next">↓</button></div>
-</nav>
-<div class="dir" id="dir" hidden>
-  <div class="dir__scrim" data-dclose></div>
-  <div class="dir__panel" role="dialog" aria-modal="true" aria-labelledby="dir-h" tabindex="-1">
-    <div class="dir__top"><h2 id="dir-h"></h2><div class="dir__f" id="dir-f" role="group"></div><button type="button" class="dir__x" data-dclose id="dir-x"></button></div>
-    <div class="dir__b" id="dir-b"></div>
-  </div>
 </div>
-
-<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-h" hidden>
-  <div class="drawer__scrim" data-close></div>
-  <div class="drawer__panel" tabindex="-1">
-    <div class="drawer__top"><span id="dr-k"></span><button type="button" class="drawer__x" data-close id="dr-x"></button></div>
-    <div class="drawer__body" id="dr-body"></div>
-  </div>
-</aside>
-
-<script src="data/profile.js?v=20270102v44"></script>
-<script src="data/samples.js?v=20270102v44"></script>
-<script src="data/slots.js?v=20270102v44"></script>
-<script src="benches.js?v=20270102v44"></script>
-<script src="benches-media.js?v=20270102v44"></script>
-<script src="loupe.js?v=20270102v44"></script>
-<script src="take.js?v=20270102v44"></script>
-<script src="walls.js?v=20270102v44"></script>
-<script src="field.js?v=20270102v44"></script>
-<script src="folds.js?v=20270102v44"></script>
-<script src="shader-window/card.js?v=20270102v44"></script>
-<script src="app.js?v=20270102v44"></script>
-<script type="module" src="shader-window/engine.js?v=20270102v44"></script>
+<script src="data/profile.js?v=20270102v5"></script>
+<script src="data/samples.js?v=20270102v5"></script>
+<script src="data/slots.js?v=20270102v5"></script>
+<script src="benches.js?v=20270102v5"></script>
+<script src="benches-media.js?v=20270102v5"></script>
+<script src="shader-window/easel.js?v=20270102v5"></script>
+<script type="module" src="shader-window/engine.js?v=20270102v5"></script>
+<script src="fold.js?v=20270102v5"></script>
+<script src="app.js?v=20270102v5"></script>
 </body>
 </html>

@@ -1,11 +1,11 @@
 /* The résumé page: chalk paper, ink, one cobalt accent, and six loud covers. The footer and the reel's frame are
-   the same near-black as the 3D gallery they lead to. Print replaces the page with a single A4 sheet (.sheet). */
+   the same near-black the site uses for films. Print replaces the page with a single A4 sheet (.sheet). */
 
 @font-face { font-family: "Instrument Sans"; font-weight: 400 700; font-style: normal; font-display: swap; src: url(assets/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2) format("woff2"); }
 @font-face { font-family: "Fraunces"; font-weight: 100 900; font-style: italic; font-display: swap; src: url(assets/fonts/fraunces/fraunces-latin-wght-italic.woff2) format("woff2"); }
 @font-face { font-family: "IBM Plex Mono"; font-weight: 400 600; font-style: normal; font-display: swap; src: url(assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2) format("woff2"); }
-@font-face { font-family: "Sun CJK"; font-weight: 400 500; font-style: normal; font-display: swap; src: url(assets/fonts/noto-sans-sc/noto-sans-sc-site-400.woff2?v=20270102v44) format("woff2"); unicode-range: U+2E80-2FFF, U+3000-303F, U+4E00-9FFF, U+FF00-FFEF; }
-@font-face { font-family: "Sun CJK"; font-weight: 600 700; font-style: normal; font-display: swap; src: url(assets/fonts/noto-sans-sc/noto-sans-sc-site-600.woff2?v=20270102v44) format("woff2"); unicode-range: U+2E80-2FFF, U+3000-303F, U+4E00-9FFF, U+FF00-FFEF; }
+@font-face { font-family: "Sun CJK"; font-weight: 400 500; font-style: normal; font-display: swap; src: url(assets/fonts/noto-sans-sc/noto-sans-sc-site-400.woff2?v=20270102v5) format("woff2"); unicode-range: U+2E80-2FFF, U+3000-303F, U+4E00-9FFF, U+FF00-FFEF; }
+@font-face { font-family: "Sun CJK"; font-weight: 600 700; font-style: normal; font-display: swap; src: url(assets/fonts/noto-sans-sc/noto-sans-sc-site-600.woff2?v=20270102v5) format("woff2"); unicode-range: U+2E80-2FFF, U+3000-303F, U+4E00-9FFF, U+FF00-FFEF; }
 
 :root {
   --chalk: #f4f5f2; --white: #fff; --ink: #0c0f13; --ink2: #3c434b; --ink3: #5f6770; --line: #d6d9d4; --line2: #b9beb8;

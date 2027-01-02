@@ -10,22 +10,20 @@
  *   4. Media paths are relative to the site root, e.g. "media/motion-reel.mp4".
  *
  * Adding a project
- *   Copy one object in `projects`, give it a new lowercase id, and fill the fields you have.
- *   Its room, gauge entry, portal label, reading-mode section, drawer and index row are generated
- *   from that object, in array order. Only `id`, `title`, `summary` and `wing` are required. Useful extras:
+ *   Copy one object in `projects`, give it a new lowercase id, and fill the fields you have. Its fold on the sheet,
+ *   its page and its entry in the résumé are generated from that object, in array order. Required:
+ *     id, title, summary
  *     wing           an id from `wings`. Works of one wing stand next to each other in the array
- *     short, intro   one line for lists, and the two sentences beside the bench       (fall back to summary)
- *     cover          a real picture for the directory, the drawer and the résumé      (falls back to the painted drawing)
- *     room.name      short name for the gauge and the portal          (falls back to title)
- *     room.headline  the sentence on the wall, "{…}" keeps words together (falls back to title)
- *     room.tone      "mist" | "paper" | "ink"                         (falls back to paper)
- *     room.side      "right" | "left": which side the bench hangs on  (falls back to right)
- *     room.motif     what the room's portal and walls are built from. Counted ones read the first number in
- *                    `facts`: tests (a lamp per test) | checks (a gate per check) | steps (a step per deploy) |
- *                    points (a point per passage) | stations (a stop on the route). Others: film | wave | strata |
- *                    windows | stitch | bristle | squares | figures | formats | frames | none
- *     room.count     the number a counted motif reads, when it isn't the first fact
- *     window         the drawing this project hangs on the corridor wall and in the atelier (shader-window/scene.js):
+ *     name           two or three words, written under the fold
+ *     headline       the sentence at the top of its page, "{…}" keeps words together
+ *     act            what the red button says, starting with a verb
+ *     fold           { weight }                 how wide the fold is next to the others, 1 is usual
+ *                    { cover }                  the picture to draw and paint. Without it `window` is drawn
+ *                    { clip, at, to }           a silent film for the open fold, and the seconds it loops between
+ *   Then run `node scripts/bake-plates.mjs <id>`, which draws and paints the fold's two pictures. Useful extras:
+ *     short, intro   one line for the caption, and the two sentences on its page      (fall back to summary)
+ *     cover          a real picture for the résumé                    (falls back to the painted drawing)
+ *     window         the drawing this project puts on the easel, and on its fold when there is no cover (shader-window/scene.js):
  *                      { kind: "video", poster, frames }   a stack of film frames
  *                      { kind: "image", src }              one picture, drawn from its own edges
  *                      { kind: "graph", nodes, links }     blocks joined by conduits
@@ -33,10 +31,10 @@
  *                      { kind: "panels", srcs }            several pictures standing side by side
  *                      { kind: "specimen" }                type cut from the title and facts
  *                    plus `ground`, what the board is painted with, and `view`, the camera. Without it the
- *                    specimen is used. After a change run scripts/bake-gallery.mjs to paint the wall pictures again.
- *     bench          an id registered in benches.js; without one the room shows a proof sheet
- *                    built from facts, features and media. Four benches show media instead of an exercise:
- *                      screening   media.screen: a film or a set of stills, its scenes and three notes
+ *                    specimen is used. After a change run scripts/bake-gallery.mjs and scripts/bake-plates.mjs again.
+ *     bench          an id registered in benches.js; without one the page shows the cover.
+ *                    Four benches show media first and an exercise second, or none:
+ *                      screening   media.screen: a film or a set of stills, its scenes and a few notes
  *                      survey      media.light, .flights, .stills, with the map layers in data/survey.js
  *                      passes      media.passes: one shot, scrubbed through its shader passes
  *                      ledger      also reads media.surfaces, the captures of the shipped product
@@ -67,10 +65,6 @@
       headline: {
         en: "I build apps with AI and make launch videos with code.",
         zh: "我用 AI 开发产品，用代码制作发布视频。"
-      },
-      hook: {
-        en: "Thirteen works hang ahead in four wings. Walk through all of them, or go straight to the wing you came for.",
-        zh: "前面挂着十三件作品，分在四个展区。可以一路走过去，也可以直接去你想看的那一区。"
       },
       method: {
         en: "I find the real bottleneck, direct AI coding agents through the build, and let automated tests decide what ships.",
@@ -138,16 +132,14 @@
       }
     ],
 
-    /* The collection hangs in four wings. Every project names one in `wing`, and projects of one wing sit next to each
-       other in `projects`. The gauge, the directory, reading mode and the résumé all group by this list. */
+    /* The works stand in four groups. Every project names one in `wing`, and projects of one wing sit next to each
+       other in `projects`. The labels over the folds and the résumé both group by this list. */
     wings: [
       { id: "client", name: { en: "Shipped client work", zh: "客户交付" }, short: { en: "Client work", zh: "客户交付" }, line: { en: "In use by a real client today.", zh: "客户正在使用的产品与影片。" } },
       { id: "twin", name: { en: "Real-time 3D and GIS", zh: "实时三维与地理数据" }, short: { en: "3D and GIS", zh: "三维与 GIS" }, line: { en: "A campus you can walk, checked from orbit.", zh: "可以走进去的校园，用公开卫星数据校准。" } },
       { id: "cinema", name: { en: "Procedural and path-traced cinema", zh: "程序化与光追影像" }, short: { en: "Cinema", zh: "影像" }, line: { en: "Shader films, painted light and macro studies.", zh: "着色器短片、光影绘画与微距习作。" } },
       { id: "bench", name: { en: "Engineering benches", zh: "可交互的工程" }, short: { en: "Engineering", zh: "工程" }, line: { en: "Five systems you can operate with your own hands.", zh: "五套可以亲手操作的系统。" } }
     ],
-    // The atelier's easel keeps room 07, which other pages link to. Projects fill the rooms on either side of it.
-    easel: 7,
 
     projects: [
       {
@@ -155,11 +147,10 @@
         wing: "client",
         kind: "client",
         bench: "ledger",
-        room: {
-          name: { en: "Client platform", zh: "客户项目" },
-          headline: { en: "Every grade {stays with its take.}", zh: "{每条评语，}{都跟着那一次练习。}" },
-          tone: "paper", side: "left", motif: "tests"
-        },
+        name: { en: "Client platform", zh: "客户项目" },
+        headline: { en: "Every grade {stays with its take.}", zh: "{每条评语，}{都跟着那一次练习。}" },
+        act: { en: "See the real product", zh: "看真实产品" },
+        fold: { cover: "media/platform-trio.webp", weight: 1.3, clip: "media/platform-tour.mp4" },
         title: { en: "Practice & Feedback Platform", zh: "课后听评平台" },
         short: { en: "Brand site, Mini Program and grading console, live", zh: "官网、小程序、听评后台，已上线" },
         cover: "media/platform-website.webp",
@@ -256,11 +247,10 @@
         kind: "client",
         bench: "screening",
         cover: "media/tour-map.webp",
-        room: {
-          name: { en: "Tour film", zh: "巡讲宣传片" },
-          headline: { en: "Seven live chants, {one beat.}", zh: "{七地现场齐诵，}{踩在同一拍上。}" },
-          tone: "ink", side: "right", motif: "stations", count: 52
-        },
+        name: { en: "Tour film", zh: "巡讲宣传片" },
+        headline: { en: "Seven live chants, {one beat.}", zh: "{七地现场齐诵，}{踩在同一拍上。}" },
+        act: { en: "Watch the film", zh: "看完整成片" },
+        fold: { cover: "media/tour-map.webp", weight: 1.3, clip: "media/tour-film.mp4", at: 2 },
         title: { en: "China Outreach Tour Promo Film V2", zh: "中国行宣传片 V2" },
         short: { en: "A 58-second client film, accepted and live", zh: "58 秒客户成片，已验收上线" },
         status: { en: "Accepted by the client, live on their homepage", zh: "客户已验收，正在其官网首页播放" },
@@ -319,13 +309,10 @@
         kind: "engine",
         bench: "survey",
         cover: "media/campus-day.webp",
-        room: {
-          name: { en: "Campus twin", zh: "校园孪生" },
-          headline: { en: "A campus, {checked from orbit.}", zh: "{一座校园，}{用卫星数据校准。}" },
-          tone: "mist", side: "left", motif: "strata",
-          // ICESat-2 heights along the track on this bench, in decimetres, model-relative, south to north
-          profile: [-12,-11,-16,14,30,33,39,44,46,51,54,62,72,30,27,41,57,59,68,71,71,74,77,81,80,85,85,82,84,86,96,102,103,104,106,102,104,107,110,143,141,143,164,164,160,170,183,194,192,192]
-        },
+        name: { en: "Campus twin", zh: "校园孪生" },
+        headline: { en: "A campus, {checked from orbit.}", zh: "{一座校园，}{用卫星数据校准。}" },
+        act: { en: "See the campus", zh: "看这座校园" },
+        fold: { cover: "media/campus-columns.webp", weight: 1.3, clip: "media/campus-aerial-skybridge.mp4" },
         title: { en: "Xinyu University 3D WebGL2 Digital Twin & Multi-Source GIS Calibration (XYU23)", zh: "新余学院三维数字孪生与多源遥感建模校准数据集 (XYU23)" },
         short: { en: "A walkable campus, calibrated with open satellite and laser data", zh: "可以走进去的校园，用公开卫星与激光数据校准" },
         status: { en: "Live demo, version 23", zh: "在线可访问，第 23 版" },
@@ -377,9 +364,9 @@
             { src: "media/campus-night.webp", label: { en: "Night", zh: "夜晚" } }
           ],
           flights: [
-            { clip: "media/campus-aerial-rise.mp4", poster: "media/campus-aerial-rise.webp", seconds: 8.4, label: { en: "Rise over the main building", zh: "从主楼升起" } },
             { clip: "media/campus-aerial-skybridge.mp4", poster: "media/campus-aerial-skybridge.webp", seconds: 7.6, label: { en: "Through the skybridge", zh: "穿过连廊" } },
-            { clip: "media/campus-aerial-lake.mp4", poster: "media/campus-aerial-lake.webp", seconds: 9.6, label: { en: "Lake to clock tower", zh: "从湖面到钟楼" } }
+            { clip: "media/campus-aerial-lake.mp4", poster: "media/campus-aerial-lake.webp", seconds: 9.6, label: { en: "Lake to clock tower", zh: "从湖面到钟楼" } },
+            { clip: "media/campus-aerial-rise.mp4", poster: "media/campus-aerial-rise.webp", seconds: 8.4, label: { en: "Rise over the main building", zh: "从主楼升起" } }
           ],
           stills: [
             { src: "media/campus-columns.webp", label: { en: "Colonnade, in real time", zh: "柱廊，实时渲染" } },
@@ -395,11 +382,10 @@
         kind: "engine",
         bench: "screening",
         cover: "media/naiguang-campus-dusk.webp",
-        room: {
-          name: { en: "And Then, Light", zh: "乃光" },
-          headline: { en: "A page burns. {The windows light up.}", zh: "{一页纸烧尽，}{满园的窗亮起来。}" },
-          tone: "ink", side: "right", motif: "windows", count: 401
-        },
+        name: { en: "And Then, Light", zh: "乃光" },
+        headline: { en: "A page burns. {The windows light up.}", zh: "{一页纸烧尽，}{满园的窗亮起来。}" },
+        act: { en: "Watch the excerpt", zh: "看高光节选" },
+        fold: { cover: "media/naiguang-campus-dusk.webp", weight: 1, clip: "media/naiguang-excerpt.mp4", at: 9.4 },
         title: { en: "And Then, Light: Procedural Nightfall Excerpt", zh: "《乃光》 · 暮色点火高光节选" },
         short: { en: "A 12.5-second excerpt, rendered live in WebGL2", zh: "12.5 秒高光节选，WebGL2 实时渲染" },
         status: { en: "Highlight excerpt only", zh: "仅展示高光节选" },
@@ -408,7 +394,7 @@
           zh: "一页旧书烧开，露出一片光伏板。太阳落山，窗户跟着音乐一扇扇亮起来。"
         },
         summary: {
-          en: "A 12.5-second highlight excerpt of a procedural short, rendered in Three.js r188 on WebGL2. A leaf-burn shader eats through a page and opens onto 1,052 instanced rooftop solar panels. Night falls, and 401 procedural windows light up on 171 note onsets. This room shows the excerpt and three stills.",
+          en: "A 12.5-second highlight excerpt of a procedural short, rendered in Three.js r188 on WebGL2. A leaf-burn shader eats through a page and opens onto 1,052 instanced rooftop solar panels. Night falls, and 401 procedural windows light up on 171 note onsets. This page shows the excerpt and three stills.",
           zh: "一支程序化短片的 12.5 秒高光节选，用 Three.js r188 在 WebGL2 上渲染。燃烧着色器烧穿一页纸，露出 1,052 块实例化的屋顶光伏板。入夜后，401 扇程序化的窗随着 171 个音符起点依次点亮。这里只展示节选与三张静帧。"
         },
         facts: [
@@ -435,11 +421,6 @@
               { t: 2.3, still: "media/naiguang-burn.webp", label: { en: "The page burns", zh: "纸页烧开" } },
               { t: 4, still: "media/naiguang-solar.webp", label: { en: "1,052 panels", zh: "1,052 块光伏板" } },
               { t: 9.4, still: "media/naiguang-campus-dusk.webp", label: { en: "401 windows", zh: "401 扇窗" } }
-            ],
-            notes: [
-              { k: { en: "Burn", zh: "燃烧" }, v: { en: "A shader burns the page away from its right edge.", zh: "着色器从右侧边缘开始，把纸页一点点烧开。" } },
-              { k: { en: "Score", zh: "配乐" }, v: { en: "171 note onsets decide which windows come on, and when.", zh: "171 个音符起点决定哪扇窗在什么时候亮。" } },
-              { k: { en: "Scope", zh: "范围" }, v: { en: "A highlight excerpt and three stills.", zh: "高光节选，加三张静帧。" } }
             ]
           }
         }
@@ -450,11 +431,10 @@
         kind: "engine",
         bench: "screening",
         cover: "media/homespun-valley.webp",
-        room: {
-          name: { en: "HOMESPUN", zh: "手中线" },
-          headline: { en: "690,000 stitches, {no thread.}", zh: "{六十九万针，}{没用一根线。}" },
-          tone: "paper", side: "left", motif: "stitch"
-        },
+        name: { en: "HOMESPUN", zh: "手中线" },
+        headline: { en: "690,000 stitches, {no thread.}", zh: "{六十九万针，}{没用一根线。}" },
+        act: { en: "Watch the first 24 s", zh: "看前 24 秒" },
+        fold: { cover: "media/homespun-valley.webp", weight: 1.3, clip: "media/homespun-excerpt.mp4", at: 13 },
         title: { en: "HOMESPUN: 690,000-Stitch Procedural Embroidery Cinema", zh: "《手中线》 · 69 万针纯代码刺绣短片" },
         short: { en: "An embroidered film that runs live in one 1.14 MB file", zh: "一个 1.14 MB 的文件，实时演完整支刺绣短片" },
         status: { en: "Live WebGL2 theater, open source", zh: "WebGL2 实时剧场在线，代码开源" },
@@ -474,7 +454,7 @@
             gist: { en: "People watched it", zh: "有人看，也有人收藏" },
             means: { en: "HOMESPUN reached about 15,000 plays, 140 likes and 49 saves within 48 hours of an organic post.", zh: "《手中线》自然发布 48 小时内，约 15,000 次播放、140 个赞、49 次收藏。" }
           },
-          { value: "74.5 s", label: { en: "running time", zh: "片长" }, means: { en: "The full film runs 74.5 seconds. The first 24 play in this room.", zh: "完整片长 74.5 秒，这个展厅播放前 24 秒。" } }
+          { value: "74.5 s", label: { en: "running time", zh: "片长" }, means: { en: "The full film runs 74.5 seconds. The first 24 play on this page.", zh: "完整片长 74.5 秒，本页播放前 24 秒。" } }
         ],
         features: [
           { en: "690,000 procedural stitches", zh: "69 万针程序化针脚" },
@@ -504,11 +484,6 @@
               { still: "media/homespun-tear.webp", label: { en: "The tear", zh: "裂口" } },
               { still: "media/homespun-coat.webp", label: { en: "The coat", zh: "棉衣" } },
               { still: "media/homespun-home.webp", label: { en: "Home", zh: "回家" } }
-            ],
-            notes: [
-              { k: { en: "Stitch", zh: "针脚" }, v: { en: "690,000 of them, all procedural.", zh: "一共 69 万针，全部由程序生成。" } },
-              { k: { en: "Weight", zh: "体积" }, v: { en: "The film is code, so the whole theater is 1.14 MB.", zh: "整支片子都是代码，所以剧场只有 1.14 MB。" } },
-              { k: { en: "Live", zh: "实时" }, v: { en: "The theater link renders it on your own GPU.", zh: "打开剧场链接，由你的显卡实时渲染。" } }
             ]
           }
         }
@@ -519,11 +494,10 @@
         kind: "engine",
         bench: "passes",
         cover: "media/inkbloom-sphere.webp",
-        room: {
-          name: { en: "InkBloom", zh: "朱砂墨珠" },
-          headline: { en: "Thick oil paint {in 0.20 ms.}", zh: "{一层厚油彩，}{只要 0.20 毫秒。}" },
-          tone: "ink", side: "right", motif: "bristle"
-        },
+        name: { en: "InkBloom", zh: "朱砂墨珠" },
+        headline: { en: "Thick oil paint {in 0.20 ms.}", zh: "{一层厚油彩，}{只要 0.20 毫秒。}" },
+        act: { en: "Paint with it", zh: "动手上色" },
+        fold: { cover: "media/inkbloom-canal.webp", weight: 1.15, clip: "media/inkbloom-scrub.mp4", to: 4.4 },
         title: { en: "InkBloom: Multi-Pass GLSL Impasto Oil Shader Engine", zh: "《朱砂墨珠》 · 多通道 GLSL 厚涂油彩引擎" },
         short: { en: "Graphite, wash, pigment and oil, pass by pass", zh: "铅笔、淡彩、颜料、油彩，一道一道叠上去" },
         status: { en: "Open source", zh: "代码开源" },
@@ -579,11 +553,10 @@
         kind: "engine",
         bench: "screening",
         cover: "media/atelier-prism.webp",
-        room: {
-          name: { en: "Four worlds", zh: "四器" },
-          headline: { en: "One orb, {four materials.}", zh: "{一颗圆珠，}{穿过四种材质。}" },
-          tone: "paper", side: "left", motif: "squares", count: 4
-        },
+        name: { en: "Four worlds", zh: "四器" },
+        headline: { en: "One orb, {four materials.}", zh: "{一颗圆珠，}{穿过四种材质。}" },
+        act: { en: "Look closer", zh: "凑近看" },
+        fold: { cover: "media/atelier-prism.webp", weight: 1 },
         title: { en: "AI Atelier: Four Tactile Path-Traced Worlds", zh: "《四器》 · 物理光追四界微距短片" },
         short: { en: "Brass, acrylic, wool and walnut, path-traced", zh: "黄铜、亚克力、毛线、胡桃木，逐帧光追" },
         status: { en: "Path-traced stills on show", zh: "光追静帧展出中" },
@@ -623,7 +596,6 @@
             ],
             notes: [
               { k: { en: "Light", zh: "光" }, v: { en: "Path-traced in Cycles, cleaned with OIDN.", zh: "Cycles 逐帧光追，OIDN 降噪。" } },
-              { k: { en: "Cuts", zh: "剪辑" }, v: { en: "One orb, one trajectory, aligned within 1.2% of the frame width.", zh: "同一颗圆珠、同一条轨迹，误差在画面宽度的 1.2% 以内。" } },
               { k: { en: "Look closer", zh: "凑近看" }, v: { en: "Point at the picture for a magnifier, or open it full screen.", zh: "指向画面会出现放大镜，也可以全屏看。" } }
             ]
           }
@@ -635,11 +607,10 @@
         kind: "engine",
         bench: "screening",
         cover: "media/yifang-type.webp",
-        room: {
-          name: { en: "ONE SQUARE", zh: "一方" },
-          headline: { en: "Three squares, {seen very close.}", zh: "{三个方块，}{凑到最近看。}" },
-          tone: "ink", side: "right", motif: "squares", count: 3
-        },
+        name: { en: "ONE SQUARE", zh: "一方" },
+        headline: { en: "Three squares, {seen very close.}", zh: "{三个方块，}{凑到最近看。}" },
+        act: { en: "Look closer", zh: "凑近看" },
+        fold: { cover: "media/yifang-type.webp", weight: 1 },
         title: { en: "ONE SQUARE: Macro Material Triptych (Excerpt)", zh: "《一方》 · 微距物性三联节选" },
         short: { en: "Lead type, ramie and silicon, as macro studies", zh: "铅活字、夏布、硅片，三幅微距习作" },
         status: { en: "Macro studies only", zh: "仅展示微距习作" },
@@ -664,7 +635,7 @@
         stack: ["Python", "PIL", "Blender 5.3", "Cycles"],
         evidence: {
           level: "partial",
-          how: { en: "The three studies in this room are an excerpt, and they are what is public.", zh: "这三幅习作是节选，公开的内容就是它们。" }
+          how: { en: "The three studies on this page are an excerpt, and they are what is public.", zh: "这三幅习作是节选，公开的内容就是它们。" }
         },
         window: { kind: "panels", srcs: ["media/yifang-type.webp", "media/yifang-ramie.webp", "media/yifang-cell.webp"], square: true, ground: "lead", view: {} },
         media: {
@@ -675,11 +646,6 @@
               { still: "media/yifang-type.webp", label: { en: "Inked lead type", zh: "上墨铅活字" } },
               { still: "media/yifang-ramie.webp", label: { en: "Jiangxi ramie", zh: "江西夏布" } },
               { still: "media/yifang-cell.webp", label: { en: "Silicon wafer", zh: "单晶硅片" } }
-            ],
-            notes: [
-              { k: { en: "Geometry", zh: "几何" }, v: { en: "All of it is procedural, written in Python.", zh: "全部是程序化建模，由 Python 写成。" } },
-              { k: { en: "Surface", zh: "表面" }, v: { en: "Micro-bump textures drawn with PIL.", zh: "微凹凸纹理用 PIL 绘制。" } },
-              { k: { en: "Scope", zh: "范围" }, v: { en: "Macro studies only, shown as an excerpt.", zh: "只展示微距习作，属于节选。" } }
             ]
           }
         }
@@ -689,11 +655,10 @@
         wing: "bench",
         kind: "engine",
         bench: "frames",
-        room: {
-          name: { en: "Motion engine", zh: "视频引擎" },
-          headline: { en: "Video, {written as code.}", zh: "{用代码写出来的视频。}" },
-          tone: "ink", side: "right", motif: "film"
-        },
+        name: { en: "Motion engine", zh: "视频引擎" },
+        headline: { en: "Video, {written as code.}", zh: "{用代码写出来的视频。}" },
+        act: { en: "Take the reel apart", zh: "把样片拆开看" },
+        fold: { cover: "media/motion-reel-poster.jpg", weight: 1.15, clip: "media/motion-reel.mp4" },
         title: { en: "Programmatic Motion & Voice-Sync Engine", zh: "60fps 代码化音视频引擎" },
         short: { en: "One source, three formats, 60fps", zh: "一份源文件，三种画幅，60fps" },
         cover: "media/motion-reel-poster.jpg",
@@ -768,11 +733,10 @@
         wing: "bench",
         kind: "experiment",
         bench: "prosody",
-        room: {
-          name: { en: "Prosody lab", zh: "韵律实验" },
-          headline: { en: "240 ms {changes the sentence.}", zh: "{多停 240 毫秒，}{这句话就不一样。}" },
-          tone: "mist", side: "right", motif: "wave"
-        },
+        name: { en: "Prosody lab", zh: "韵律实验" },
+        headline: { en: "240 ms {changes the sentence.}", zh: "{多停 240 毫秒，}{这句话就不一样。}" },
+        act: { en: "Move the pause", zh: "动手调停顿" },
+        fold: { weight: .9 },
         title: { en: "Mandarin Prosody for Synthetic Voice", zh: "普通话韵律 × 合成语音" },
         short: { en: "Pause, pitch and stress, in milliseconds", zh: "停顿、音高、重音，以毫秒计" },
         intro: {
@@ -810,11 +774,10 @@
         wing: "bench",
         kind: "experiment",
         bench: "guard",
-        room: {
-          name: { en: "Agent guardrails", zh: "智能体护栏" },
-          headline: { en: "Same command, {same verdict.}", zh: "{同一条命令，}{永远同一个判定。}" },
-          tone: "ink", side: "right", motif: "checks"
-        },
+        name: { en: "Agent guardrails", zh: "智能体护栏" },
+        headline: { en: "Same command, {same verdict.}", zh: "{同一条命令，}{永远同一个判定。}" },
+        act: { en: "Test the rules", zh: "试试这些规则" },
+        fold: { weight: .9 },
         title: { en: "Agent Guardrails & Roaming Workspace", zh: "智能体护栏与工作区漫游" },
         short: { en: "Policy gate, spend breaker, encrypted sync", zh: "策略门禁、支出熔断、加密漫游" },
         status: { en: "Personal infrastructure, engine open-sourced", zh: "个人基础设施，引擎已开源" },
@@ -862,12 +825,10 @@
         wing: "bench",
         kind: "experiment",
         bench: "retrieval",
-        room: {
-          name: { en: "Dual-index RAG", zh: "双库检索" },
-          headline: { en: "Style and facts, {kept apart.}", zh: "{文风和事实，}{分开存放。}" },
-          note: { en: "Each point behind this bench is one of them.", zh: "工作台后面的每一个点，就是其中一段。" },
-          tone: "ink", side: "right", motif: "points"
-        },
+        name: { en: "Dual-index RAG", zh: "双库检索" },
+        headline: { en: "Style and facts, {kept apart.}", zh: "{文风和事实，}{分开存放。}" },
+        act: { en: "Run a search", zh: "搜一次试试" },
+        fold: { weight: .9 },
         title: { en: "Dual-Index Personal RAG", zh: "双库分离个人 RAG" },
         short: { en: "Writing style and facts in separate indexes", zh: "文风与事实分库的 AI 写作" },
         status: { en: "Personal tool", zh: "个人工具" },
@@ -885,7 +846,7 @@
             gist: { en: "Facts kept apart", zh: "事实单独存放" },
             means: { en: "531 passages of fact live in their own index, so an old draft can never pass as a source.", zh: "531 段事实资料单独建库，旧稿不会被当成依据。" }
           },
-          { value: "2", label: { en: "physically separate indexes", zh: "个物理隔离的索引" } }
+          { value: "2", label: { en: "physically separate indexes", zh: "个物理隔离的索引" }, means: { en: "Style and facts sit in two physically separate indexes.", zh: "风格与事实分放在两个物理隔离的索引里。" } }
         ],
         indexes: [
           { id: "style", name: { en: "Style index", zh: "风格库" }, holds: { en: "my revision history, how I write", zh: "改稿记录，我怎么写" } },
@@ -912,11 +873,10 @@
         wing: "bench",
         kind: "shipped",
         bench: "counter",
-        room: {
-          name: { en: "Field test", zh: "实战复盘" },
-          headline: { en: "Seven deploys. {Still one step} {too many.}", zh: "{部署了七次，}{还是多了一步。}" },
-          tone: "paper", side: "left", motif: "steps"
-        },
+        name: { en: "Field test", zh: "实战复盘" },
+        headline: { en: "Seven deploys. {Still one step} {too many.}", zh: "{部署了七次，}{还是多了一步。}" },
+        act: { en: "Try the counter", zh: "去窗口试试" },
+        fold: { weight: .8 },
         title: { en: "Campus Meal Picker", zh: "校园减脂选餐" },
         short: { en: "A shipped app and an honest retro", zh: "上线工具与诚实复盘" },
         status: { en: "Live", zh: "在线" },

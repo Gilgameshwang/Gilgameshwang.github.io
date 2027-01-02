@@ -1,4 +1,4 @@
-The current review is in [`depth-v4/`](depth-v4/README.md). What follows is the one before it.
+The current review is in [`v5/`](v5/README.md). Everything else here describes earlier versions, whose corridor is gone: [`depth-v4/`](depth-v4/README.md), and below it depth v3. [`resume/`](resume/README.md) is the résumé’s own review.
 
 # QA report, depth v3
 

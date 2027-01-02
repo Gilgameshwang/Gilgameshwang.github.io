@@ -1,48 +1,39 @@
-# sunning.dev · Depth V4.2 Architectural WebGL2 Gallery & Live Impasto Atelier
+# sunning.dev
 
-[![Enter Live 3D Portfolio](https://img.shields.io/badge/LIVE_3D_PORTFOLIO-sunning.dev-e2b46d?style=for-the-badge&labelColor=11151e)](https://sunning.dev)
-[![1-Page Printable Résumé](https://img.shields.io/badge/ENGINEERING_RÉSUMÉ-sunning.dev%2Fresume.html-3b6ca8?style=for-the-badge&labelColor=11151e)](https://sunning.dev/resume.html?lang=en)
-[![Zero Dependencies](https://img.shields.io/badge/PLAIN_WEBGL2-ZERO_DEPENDENCIES-1f6f43?style=for-the-badge&labelColor=11151e)](./field.js)
+[![Open the site](https://img.shields.io/badge/PORTFOLIO-sunning.dev-c8301b?style=for-the-badge&labelColor=172a3a)](https://sunning.dev)
+[![Résumé](https://img.shields.io/badge/RÉSUMÉ-one_A4_page-3b6ca8?style=for-the-badge&labelColor=172a3a)](https://sunning.dev/resume.html?lang=en)
+[![No dependencies](https://img.shields.io/badge/PLAIN_WEBGL2-no_dependencies-1f6f43?style=for-the-badge&labelColor=172a3a)](./fold.js)
 
-| Entry Optical Layer Split (`Room 00`) | Architectural Corridor & Wall Recesses |
-| :---: | :---: |
-| <a href="https://sunning.dev"><img src="./qa/depth-v4/entry-rest-en-1920x1080.jpg" width="100%" alt="sunning.dev Entry Optical Layers" /></a> | <a href="https://sunning.dev"><img src="./qa/depth-v4/gallery-1.38-en-1920x1080.jpg" width="100%" alt="3D Gallery Corridor" /></a> |
-| **Room 07 Atelier · Graphite Line State** | **Room 07 Atelier · Real-Time 60fps Impasto Brushwork** |
-| <a href="https://sunning.dev/#room-7"><img src="./qa/depth-v4/atelier-1-line-en-1920x1080.jpg" width="100%" alt="Atelier Line State" /></a> | <a href="https://sunning.dev/#room-7"><img src="./qa/depth-v4/atelier-3-painted-en-1920x1080.jpg" width="100%" alt="Atelier Painted Impasto State" /></a> |
+[![Thirteen works on one folded sheet, one of them open and in colour](./qa/v5/home-en-1440x900.jpg)](https://sunning.dev)
 
-> **Measured GPU Performance Gate (`scripts/perf-scroll.mjs` on GTX 1050 Ti @ 1920×1080)**: `avgFps ≥ 58`, `p95 ≤ 18 ms`, `0` frames `> 50 ms` after warm-up, `0` overlapping WebGL2 contexts per frame, `0` external network requests.
+Sun Ning’s portfolio. Thirteen works stand on one sheet of paper, folded like a Chinese accordion book so that all of them fit on one screen. A folded work is a graphite drawing. Point at it and it opens, takes oil paint and starts to move. Press the red button and you are on its page, where you can use the thing itself: grade a take, scrub a film frame by frame, strip the calibration layers off a map, paint on the easel.
 
----
-
-Sun Ning’s portfolio: a corridor of rooms you move through with the wheel, a finger, the keyboard or the focus ring. Thirteen works hang in four wings: shipped client work, real-time 3D and GIS, procedural and path-traced cinema, and engineering benches. Each work has its own room with something to use in it: a grading console, a screening, a map with calibration layers, a policy gate. Pictures of the works hang on the walls in between, and the atelier in room 07 lets you paint them. Static files, no build step, no requests to other hosts.
+Static files, no build step, no requests to other hosts.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1   # then open http://localhost:8000/
 ```
 
-Serve the folder over HTTP. Opened as a plain file, the page still works, but the browser won’t hand local images to WebGL or load modules. The entry visual falls back to its flat version, the wall frames stay empty and the atelier shows finished pictures.
+Serve the folder over HTTP. Opened as a plain file, browsers won’t hand local images to WebGL.
 
-## Pages
+## How it is organised
+
+There are two places and no others.
 
 | Address | What it is |
 |---|---|
-| `/` | The corridor. `?lang=zh` or `?lang=en` sets the language. |
-| `/#room-3` | Opens at a room. Numbers follow the order below. |
-| “All works” in the header | The directory: every work with its picture, filtered by wing. On a phone it opens from the bar at the bottom. |
-| `/#work/dual-rag` | Opens a project’s details. Use these for links that must last, because room numbers move when a project is added. |
+| `/` | The sheet, then the “Work with me” brief below it. About two screens in all. `?lang=en` or `?lang=zh` sets the language. |
+| `/#work/dual-rag` | One work: the picture, what it is, one thing to press. The part you can operate is under it, then the facts. |
+| `/resume.html` | The same works as a page to skim. Prints on one A4 sheet in either language. |
 | `/gallery.html` | Redirects to `/` and keeps the query and hash. |
-| `/resume.html` | The same works as a page to skim, grouped by the same wings. Prints on one A4 sheet in either language. |
-| `/?perf` | Adds a readout for the current machine: average fps, frame-time percentiles, GPU time where the browser offers it, scene resolution and draw calls. |
 
-| Rooms | Wing |
-|---|---|
-| 00 | Entry |
-| 01–02 | Shipped client work: practice and feedback platform, outreach tour film |
-| 03 | Real-time 3D and GIS: the campus twin and its calibration data |
-| 04–06, 08–09 | Procedural and path-traced cinema: And Then, Light; HOMESPUN; InkBloom; AI Atelier; ONE SQUARE |
-| 07 | The atelier. `SN.easel` holds its number |
-| 10–14 | Engineering benches: motion, prosody, agent guardrails, dual-index RAG, campus meals |
-| 15–17 | The numbers, work with me, contact |
+Three rules keep it calm. Please keep them when you change something.
+
+1. **All the works in one look.** A new work makes the folds narrower. It never makes the page longer.
+2. **One thing in colour, one red button.** Folded works are grey. The open one is in colour, and cinnabar marks the one action that matters on the screen.
+3. **Native scroll.** Nothing takes over the wheel, and nothing moves that you didn’t touch, except a silent film on the open fold.
+
+Old links to `#room-N` from the earlier corridor open the work, or the brief, that stood in that room.
 
 ## Files
 
@@ -50,96 +41,63 @@ Serve the folder over HTTP. Opened as a plain file, the page still works, but th
 |---|---|
 | `data/profile.js` | All facts and copy, in both languages. The only file to edit for content. |
 | `data/samples.js` | Sample data for the benches: simulated practice takes and grades, waveforms, policy rules and cases, retrieval passages. |
-| `data/survey.js` | Calibration layers for the campus bench: footprints, laser points, spacing and elevation. Loaded when that room is reached. Its header lists sources and licences. |
+| `data/survey.js` | Calibration layers for the campus bench. Loaded when that page is opened. Its header lists sources and licences. |
 | `data/slots.js` | Written by `scripts/portfolio.mjs`: which optional films are in `media/`. |
-| `app.js` | Rooms, camera, header, gauge, focus ring, directory, drawer, reading view, language. |
-| `field.js` | The WebGL2 corridor: building, reflections, room data, camera lens. Plain WebGL2, no library. |
-| `walls.js` | The gallery on both walls: recesses, frames, plaques, track lights and their reflection. Drawn inside `field.js`’s context. |
-| `folds.js` | How each room’s cards swing out of the way as the camera passes. |
-| `take.js` | The entry visual: the reel opened into code, structure, picture and sound. Drawn inside `field.js`’s context. |
-| `benches.js` | The benches you operate: ledger, frames, prosody, guard, retrieval, counter. |
-| `benches-media.js` | The benches you watch and inspect: screening, survey, passes, and the full-screen viewer. |
-| `resume.html`, `resume.js`, `resume.css`, `covers.js` | The résumé page. |
-| `shader-window/` | The atelier. `card.js` is the room, `engine.js` bakes and paints, `scene.js` turns a project into a drawing, `glsl.js` holds the shaders. |
-| `loupe.js` | The lens over the numbers. |
-| `style.css` | Everything visual on the page. |
-| `perf.js` | The `?perf` readout. Not loaded otherwise. |
+| `app.js`, `style.css` | The two places, the header, the brief, language, links and keyboard. |
+| `fold.js` | The folded sheet, in plain WebGL2. |
+| `benches.js`, `benches-media.js`, `bench.css` | The parts you operate (ledger, frames, prosody, guard, retrieval, counter), the parts you watch (screening, survey, passes) and the full-size viewer. |
+| `shader-window/` | The easel on the InkBloom page. `easel.js` is the controls, `engine.js` bakes and paints, `scene.js` turns a project into a drawing, `plates.js` makes the sheet’s pictures, `glsl.js` holds the shaders. |
+| `resume.html`, `resume.js`, `resume.css`, `covers.js` | The résumé. |
 | `scripts/portfolio.mjs` | Checks the data and writes the HTML fallback, JSON-LD and `llms.txt`. |
-| `scripts/perf-scroll.mjs` | Scrolls the whole site and paints in the atelier with real input in Playwright, and prints frame-time percentiles. |
-| `scripts/bake-gallery.mjs` | Paints the wall pictures and thumbnails in `media/gallery/` with the atelier’s engine. |
+| `scripts/perf-scroll.mjs` | Uses the site with real input in Playwright. Prints frame times and checks the GPU rules below. |
+| `scripts/bake-plates.mjs` | Draws and paints the sheet’s pictures in `media/fold/`. |
+| `scripts/bake-gallery.mjs` | Paints the easel’s finished pictures and thumbnails in `media/gallery/`. |
 | `scripts/subset-cjk.py` | Rebuilds the small Chinese font from the characters the site uses. |
 
-## Adding a project
+## Adding a work
 
-1. Copy an object in `SN.projects` in `data/profile.js` and give it a new lowercase `id`. Only `id`, `title`, `summary` and `wing` are required. Put it next to the other works of its wing. The comment at the top of the file lists the rest.
-2. Its room, gauge stop, portal, reading section, drawer and index row are generated in array order. Without a `bench` it gets a proof sheet built from its facts, features and media.
-3. Refresh the generated files:
+1. Copy an object in `SN.projects` in `data/profile.js` and give it a new lowercase `id`. Put it next to the other works of its wing. The comment at the top of the file lists the fields.
+2. Draw and paint its fold, then refresh the generated files:
 
 ```sh
-node scripts/portfolio.mjs           # writes index.html sections and llms.txt
+node scripts/bake-plates.mjs <id>    # needs Playwright, not a GPU
+node scripts/bake-gallery.mjs <id>   # its finished picture for the easel
+node scripts/portfolio.mjs           # writes index.html sections, data/slots.js and llms.txt
 node scripts/portfolio.mjs --check   # verifies only
 ```
 
-4. Paint its wall pictures with `node scripts/bake-gallery.mjs <id>`. This needs Playwright, not a GPU. Until then its frames are lit but empty and its atelier thumbnail is blank. The live drawing works either way. The `window` field picks what is drawn.
-5. If the copy uses new Chinese characters, rebuild the font. Until then those characters use the visitor’s system font. The script’s header explains how to get the two source files.
+3. If the copy uses new Chinese characters, run `scripts/subset-cjk.py`. Its header says where to get the two source fonts. The check fails until you do.
+4. After changing any script, style or data file, raise the one cache key (`?v=…`) everywhere it appears. The check fails if two keys are in use.
 
-The résumé builds itself from the same file.
+Its fold, its page and its résumé entry are generated from that one object. Without a `bench` the page shows its picture and facts.
 
 ### Films that arrive later
 
-`ai-atelier` and `yifang` show stills until their excerpts are published. Put the file at `media/atelier-excerpt.mp4` or `media/yifang-excerpt.mp4`, run `node scripts/portfolio.mjs`, and commit. The film takes over the screen in the gallery and the résumé, with no code change. Publish excerpts only, never the full cuts of `naiguang` and `yifang`.
+`ai-atelier` and `yifang` show stills until their excerpts are published. Put the file at `media/atelier-excerpt.mp4` or `media/yifang-excerpt.mp4`, run `node scripts/portfolio.mjs`, and commit. The film takes over the screen, with no code change. Publish excerpts only, never the full cuts of `naiguang` and `yifang`.
 
-## What hangs in the corridor
+## How it stays smooth
 
-Between two portals the walls fold inwards, and each fold holds a framed picture of the project ahead: chalk on the left, oil on the right. The bay before the atelier shows all of them at once. The wall plates open in two batches, the nearest works first. Click a frame to put that project on the easel.
-
-Every portal, and the strip of wall under the pictures, shows its room’s own data. A project picks its motif with `room.motif`. Where a motif is a count, the number comes from the project’s first fact.
-
-| Motif | What you see |
-|---|---|
-| `film` | The reel’s frame marks, one per ten frames, round the door and under the pictures. Frame times of your own visit stand along the floor. |
-| `tests` | One lamp per smoke test round the door, and takes with their pauses left open under the pictures. |
-| `wave` | The reel’s 152 loudness windows, on the frame and under the pictures. |
-| `checks` | One gate per guardrail check. You pass through all of them. |
-| `points` | One point per passage of fact, threaded to its nearest neighbour. Drafts are kept apart, in amber. |
-| `steps` | One step per deploy. |
-| `stations` | One stop per station of the tour, joined by a route. |
-| `strata` | Terrain lines, stacked. |
-| `windows` | A wall of windows, some lit. |
-| `stitch`, `bristle`, `squares` | Thread, paint strokes, and one square cut from three materials. |
-| `studio` | The atelier’s door: one tick per picture, and warm light in the room behind it. |
-| `frames` | The default for a new project: a measured ring. |
-
-## How the corridor stays smooth
-
-- Cards and WebGL share one projection. While the camera moves, a card changes only `transform` and `opacity`. No blur, filter or `z-index` is written per frame. Once the camera passes a room, its cards follow a fold from `folds.js`, which depends only on where the camera is. At rest every card has the same flat transform, so text sits on whole pixels and no layer is rebuilt.
-- There are two WebGL contexts and never two drawing in one frame. The corridor draws only while something in it moves. The easel draws only while the camera is at rest in the atelier, stops the moment it moves, and keeps its baked drawings in memory. `SN.gpu` counts both and any overlap.
-- Every program in both contexts is compiled, linked and drawn once, hidden, before either canvas is shown.
-- Where a picture wall covers the building, the building is not worked out underneath it. The plates load one at a time while the camera is still.
-- The corridor is one full-screen shader plus a handful of instanced draws into a texture, then a lens pass to the screen. While the reel plays and the camera rests, only the lens pass repeats.
-- At speed the scene is drawn at down to three quarters size and sharpens as the camera slows. If a GPU still can’t keep up it drops further, to half at the least. Cards and the entry’s layers always stay sharp.
-- The wheel feeds a critically damped camera. It settles on a room only after 480 ms without wheel input and once it has almost stopped.
-- The frame loop stops when the camera, the pointer and the benches are at rest.
-- Without WebGL2 a 2D canvas draws a simpler corridor. Reduced motion opens the reading view first.
-
-## Measuring it
+- There are two WebGL contexts, the sheet and the easel, and never two drawing in one frame. The easel waits while the sheet moves. The sheet is held while a work page is open.
+- Every program in both contexts is compiled, linked and drawn with once before the sheet is shown.
+- The sheet is thirteen draws of a few triangles, and its loop stops when the last fold comes to rest.
+- Films never pass through WebGL. Once a fold is still, a plain `<video>` lies over the open picture.
+- Without WebGL2 the sheet is laid out with plain images. With reduced motion, folds open at once and nothing plays by itself.
 
 ```sh
 npm i --no-save playwright
-node scripts/perf-scroll.mjs --channel=chrome            # this checkout, on the real GPU
-node scripts/perf-scroll.mjs --channel=chrome --root=../other-checkout
+node scripts/perf-scroll.mjs --channel=chrome --headed            # this checkout, on the real GPU
+node scripts/perf-scroll.mjs --channel=chrome --root=../other     # another checkout
 ```
 
-It measures the corridor on the wheel, there and back, and then the easel under a moving brush. The gate for each is avgFps ≥ 58, p95 ≤ 18 ms and no frame above 50 ms after the first second, on a GTX 1050 Ti class GPU at 1920 × 1080. The script prints the renderer it got and judges frame times only on a real GPU. It fails on any renderer if a shader is compiled after the page is lit, two contexts draw in one frame, anything is drawn at rest, or a request leaves the site. `qa/depth-v4/` holds the last review: screenshots and measured numbers.
+The gate for the sheet, the scroll, the page changes and the easel is avgFps ≥ 58, p95 ≤ 18 ms and no frame above 50 ms, on a GTX 1050 Ti class GPU at 1920 × 1080. Frame times are judged only on a real GPU. On any renderer the script fails if a shader is compiled after the page is lit, two contexts draw in one frame, anything is drawn or requested at rest, a fold or page doesn’t open, a film hides its play button, a request leaves the site or a script throws. The last review is in [`qa/v5/`](qa/v5/README.md).
 
 ## Ground rules
 
-- Client work is “an education studio”. No personal names, prices, contracts or addresses. The only link is the client’s public brand site.
-- Data on a bench that isn’t real says so on the bench. The practice ledger is simulated, because student recordings and grades are private.
+- Client work is “an education studio”. No personal names, prices, contracts, addresses or filing numbers, in text or inside a picture. The only link is the client’s public brand site.
+- Data on a bench that isn’t real says so on the bench. The practice ledger is simulated, because student recordings and grades are private. The product itself is in production, and the page says that too.
 - The calibration layers are estimates from public data. Two of them (GlobalBuildingAtlas, FABDEM) carry non-commercial licences.
-- Sounds are recorded foley from `arsenal/sfx/`, off until the visitor turns them on. Nothing is synthesized.
-- Fonts are self-hosted under the SIL Open Font License. Licences sit next to the files.
+- Sounds are recorded foley from `arsenal/sfx/`, played only when a visitor asks for them. Nothing is synthesized.
+- Fonts are self-hosted under the SIL Open Font License. Licences sit next to the files. Microsoft YaHei and PingFang SC come first among the system fonts, so a missing character never shows as a box.
 - `media/motion-reel.mp4` is the 1080p60 master. `arsenal/video/motion-reel-scrub.mp4` is an all-intra 720p proxy at 30 fps, used only while the scrubber is being dragged.
-- Refresh `media/social-preview.png` (1200 × 630) when the entry room changes.
 
-`portfolio.js`, `portfolio.css`, `stack.js`, `practice-demo.html`, `data/portfolio.js` and `media/builder.png` belong to the earlier homepage. Nothing links to them now.
+`portfolio.js`, `portfolio.css`, `stack.js`, `practice-demo.html`, `data/portfolio.js` and `media/builder.png` belong to an earlier homepage. Nothing links to them now.

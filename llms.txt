@@ -34,7 +34,7 @@ A digital twin of Xinyu University in WebGL2, taken from V1 to V23 between 25 De
 
 ### [And Then, Light: Procedural Nightfall Excerpt / 《乃光》 · 暮色点火高光节选](https://sunning.dev/#work/naiguang)
 
-A 12.5-second highlight excerpt of a procedural short, rendered in Three.js r188 on WebGL2. A leaf-burn shader eats through a page and opens onto 1,052 instanced rooftop solar panels. Night falls, and 401 procedural windows light up on 171 note onsets. This room shows the excerpt and three stills. (12.5 s highlight excerpt; 1,052 instanced solar panels; 401 windows lit by 171 notes.)
+A 12.5-second highlight excerpt of a procedural short, rendered in Three.js r188 on WebGL2. A leaf-burn shader eats through a page and opens onto 1,052 instanced rooftop solar panels. Night falls, and 401 procedural windows light up on 171 note onsets. This page shows the excerpt and three stills. (12.5 s highlight excerpt; 1,052 instanced solar panels; 401 windows lit by 171 notes.)
 
 一支程序化短片的 12.5 秒高光节选，用 Three.js r188 在 WebGL2 上渲染。燃烧着色器烧穿一页纸，露出 1,052 块实例化的屋顶光伏板。入夜后，401 扇程序化的窗随着 171 个音符起点依次点亮。这里只展示节选与三张静帧。（12.5 s 高光节选时长；1,052 块实例化光伏板；401 扇窗，由 171 个音符点亮）
 

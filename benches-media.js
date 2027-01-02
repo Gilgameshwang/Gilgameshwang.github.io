@@ -1,9 +1,8 @@
-/* Three benches made from films and maps, and the viewer they share. Same contract as benches.js: a bench is a factory
-   (ctx, project) that returns objs(), bind(), enter() and leave().
+/* Three benches made from films and maps, and the viewer they share. Same contract as benches.js.
      B.screening   a film with its scenes under it. Without a clip the scenes become a slide show with a magnifier, and
                    the clip takes over as soon as its file is in media/ (see `slot` in data/profile.js and data/slots.js)
-     B.survey      the campus calibration layers on two plates, one camera in three states of light, and the footage
-     B.passes      a shader engine's passes, from graphite to oil, on one slider
+     B.survey      flights over the campus, then the calibration layers on two plates and one camera in three lights
+     B.passes      a shader engine's passes, from graphite to oil, on one slider, and the easel you can paint on yourself
    Nothing here loads before it is asked for: films have preload="none", and the survey layers come with their bench. */
 (function () {
   "use strict";
@@ -19,7 +18,7 @@
       box = document.createElement("dialog"); box.className = "vw"; document.body.appendChild(box);
       box.addEventListener("click", function (e) { if (e.target === box || (e.target.closest && e.target.closest("[data-vclose]"))) box.close(); });
       box.addEventListener("close", function () { var v = $("video", box); if (v) v.pause(); box.innerHTML = ""; document.documentElement.classList.remove("has-viewer"); if (back && document.contains(back)) back.focus({ preventScroll: true }); back = null; });
-      // keys stay in here, so an arrow never walks the corridor behind the picture
+      // keys stay in here, so Escape closes the picture and not the page behind it
       box.addEventListener("keydown", function (e) { e.stopPropagation(); });
     }
     // item: { clip | still, poster, title, loop, tall, at }
@@ -31,26 +30,26 @@
       else { el = new Image(); el.alt = item.title || ""; el.src = SN.resolve(item.still); }
       $(".vw__in", box).appendChild(el); box.showModal(); if (item.clip) play(el);
     }
-    return { open: open, label: function (t) { lab.close = t; }, get on() { return !!(box && box.open); } };
+    return { open: open, close: function () { if (box && box.open) box.close(); }, label: function (t) { lab.close = t; }, get on() { return !!(box && box.open); } };
   })();
 
   /* ------------------------------------------------------------------ a stage: a film or a slide show, with its scenes
      scenes: { t, still, label }            a moment in the one film
              { clip, poster, label }        a film of its own
              { still, label }               a picture
-     `say` gives the corner label. Returns { html, bind, enter, leave }. */
+     A film with sound opens as a silent loop, so the page is alive but quiet. Pressing play starts it from the top with
+     its sound, and the page goes dark. `say` gives the corner label. Returns { html, bind, enter, leave }. */
   function stage(ctx, o) {
-    var L = ctx.L, T = ctx.T, esc = ctx.esc, id = o.id, S = o.scenes, cur = 0, film = !!o.clip || !!S[0].clip, here = false, auto = !film, timer = 0, el = {}, muted = false, want = -1, src = o.clip || S[0].clip || "";
+    var L = ctx.L, T = ctx.T, esc = ctx.esc, id = o.id, S = o.scenes, cur = 0, film = !!o.clip || !!S[0].clip, here = false, auto = !film, timer = 0, el = {}, muted = !o.sound, want = -1, src = o.clip || S[0].clip || "", preview = film && !!o.sound;
     function still(i) { return S[i].still || S[i].poster; }
     function html() {
-      return '<div class="sc" id="' + id + '"><div class="sc__v' + (film ? " is-film" : "") + '"><video playsinline preload="none"' + (src ? ' poster="' + SN.resolve(o.poster || still(0)) + '"' : "") + ' aria-label="' + esc(o.title) + '"></video><div class="sc__p">' + S.map(function (s, i) { return '<img decoding="async" ' + (i ? 'loading="lazy" ' : "") + 'src="' + SN.resolve(still(i)) + '" alt="' + esc(T(s.label)) + '">'; }).join("") + '</div><i class="sc__g" aria-hidden="true"></i><button type="button" class="sc__big">' + ctx.ICON.play + "<span>" + L("Play", "播放") + '</span></button><p class="sc__k"></p></div>' +
-        '<div class="sc__b"><button type="button" class="sc__play"></button><p class="sc__t mono"></p><div class="sc__bar"><i class="sc__on"></i></div><button type="button" class="sc__snd"></button><button type="button" class="sc__full" aria-label="' + L("Open at full size", "放大查看") + '">' + ctx.ICON.full + "</button></div>" +
+      return '<div class="sc" id="' + id + '"><div class="sc__v' + (film ? " is-film" : "") + '"><video playsinline preload="none"' + (src ? ' poster="' + SN.resolve(o.poster || still(0)) + '"' : "") + ' aria-label="' + esc(o.title) + '"></video><div class="sc__p">' + S.map(function (s, i) { return '<img decoding="async" ' + (i ? 'loading="lazy" ' : "") + 'src="' + SN.resolve(still(i)) + '" alt="' + esc(T(s.label)) + '">'; }).join("") + '</div><i class="sc__g" aria-hidden="true"></i><button type="button" class="sc__big">' + ctx.ICON.play + "<span>" + L("Play with sound", "播放，带声音") + "</span>" + (o.sound ? "<small>" + esc(o.tag) + "</small>" : "") + '</button><p class="sc__k"></p><div class="sc__b"><button type="button" class="sc__play"></button><p class="sc__t mono"></p><div class="sc__bar"><i class="sc__on"></i></div><button type="button" class="sc__snd"></button><button type="button" class="sc__full" aria-label="' + L("Open at full size", "放大查看") + '">' + ctx.ICON.full + "</button></div></div>" +
         '<div class="sc__s" style="--n:' + S.length + '">' + S.map(function (s, i) { return '<button type="button" data-sc="' + i + '">' + pic(still(i)) + "<span>" + esc(T(s.label)) + "</span></button>"; }).join("") + "</div></div>";
     }
     function length() { return el.v.duration && isFinite(el.v.duration) ? el.v.duration : o.clip ? o.seconds || 0 : S[cur].seconds || 0; }
     function paint() {
       var v = el.v, d = film ? length() : S.length, t = film ? v.currentTime : cur + 1;
-      el.root.classList.toggle("is-still", !film); el.root.classList.toggle("is-playing", film ? !v.paused : auto);
+      el.root.classList.toggle("is-preview", preview); el.root.classList.toggle("is-still", !film); if (o.sound) ctx.lights(film && !preview && !v.paused); el.root.classList.toggle("is-playing", film ? !v.paused : auto);
       el.time.textContent = film ? clock(t) + " / " + clock(d) : K.pad2(cur + 1) + " / " + K.pad2(S.length); el.on.style.transform = "scaleX(" + (d ? clamp(t / d, 0, 1) : 0).toFixed(4) + ")";
       el.play.innerHTML = (film ? !v.paused : auto) ? ctx.ICON.pause : ctx.ICON.play; el.play.setAttribute("aria-label", film ? (v.paused ? L("Play", "播放") : L("Pause", "暂停")) : auto ? L("Stop the slide show", "停止轮播") : L("Run the slide show", "自动轮播"));
       el.snd.hidden = !film || !o.sound; el.snd.innerHTML = muted ? ctx.ICON.off : ctx.ICON.on; el.snd.setAttribute("aria-label", muted ? L("Unmute", "取消静音") : L("Mute", "静音"));
@@ -60,18 +59,23 @@
       el.k.textContent = o.say ? o.say(film, S[cur]) : ""; el.k.hidden = !el.k.textContent;
     }
     function halt() { if (!el.v.paused) el.v.pause(); }
-    function start() { film = true; auto = false; if (!el.v.getAttribute("src")) { el.v.src = SN.resolve(src); el.v.load(); } el.v.muted = muted; ctx.pauseReel(); play(el.v); }
+    function start() { film = true; auto = false; if (preview) { preview = false; el.v.loop = false; if (want < 0) { el.v.pause(); want = 0; go(); } } if (!el.v.getAttribute("src")) { el.v.src = SN.resolve(src); el.v.load(); } el.v.muted = muted; play(el.v); }
+    // the silent loop that plays until somebody asks for the film
+    function loop() {
+      if (ctx.REDUCED || ctx.SAVE || !film) return; var v = el.v; if (!v.getAttribute("src")) { v.src = SN.resolve(src); v.preload = "auto"; } v.muted = true; v.loop = true;
+      if (preview && o.from && !v.currentTime) { want = o.from; if (v.readyState) go(); } play(v);
+    }
     function seek(t) { want = t; if (!el.v.getAttribute("src")) { el.v.preload = "auto"; el.v.src = SN.resolve(src); } if (el.v.readyState) go(); }
     function go() { if (want < 0 || el.v.seeking) return; var t = want; want = -1; el.v.currentTime = clamp(t, 0, Math.max(0, length() - .05)); }
     function scene(i) {
-      var s = S[i]; ctx.sfx("detent"); cur = i;
+      var s = S[i]; cur = i;
       if (s.clip) { film = true; if (src !== s.clip || !el.v.getAttribute("src")) { src = s.clip; el.v.poster = SN.resolve(s.poster); el.v.src = SN.resolve(src); } start(); }
       else if (o.clip && s.t != null) { film = true; seek(s.t + .01); start(); }
       else { film = false; auto = false; halt(); }
       paint(); cycle();
     }
-    function cycle() { clearInterval(timer); if (!film && auto && here && !ctx.REDUCED) timer = setInterval(function () { if (el.root.matches(":hover") || document.hidden) return; cur = (cur + 1) % S.length; paint(); }, 4200); }
-    function toggle() { if (film) { if (el.v.paused) start(); else halt(); } else if (src && o.clip) start(); else { auto = !auto; cycle(); } paint(); }
+    function cycle() { clearInterval(timer); if (!film && auto && here && !ctx.REDUCED) timer = setInterval(function () { if (el.stage.matches(":hover") || document.hidden) return; cur = (cur + 1) % S.length; paint(); }, 4200); }
+    function toggle() { if (film) { if (preview || el.v.paused) start(); else halt(); } else if (src && o.clip) start(); else { auto = !auto; cycle(); } paint(); }
     function full() { var s = S[cur]; if (film) { var at = el.v.currentTime; halt(); SN.viewer.open({ clip: src, poster: o.poster || s.poster || s.still, title: o.clip ? o.title + L(", ", "，") + o.tag : T(s.label), at: at }, el.full); } else SN.viewer.open({ still: still(cur), title: T(s.label) + (o.tag ? L(", ", "，") + o.tag : "") }, el.full); }
     function bind() {
       var r = $("#" + id), v = $("video", r), hold = el.v; el = { root: r, v: v, play: $(".sc__play", r), time: $(".sc__t", r), bar: $(".sc__bar", r), on: $(".sc__on", r), snd: $(".sc__snd", r), full: $(".sc__full", r), k: $(".sc__k", r), stage: $(".sc__v", r), glass: $(".sc__g", r) };
@@ -93,27 +97,27 @@
         g.style.backgroundSize = iw * k + "px " + ih * k + "px"; g.style.transform = "translate3d(" + (x - w).toFixed(1) + "px," + (y - w).toFixed(1) + "px,0)"; g.style.backgroundPosition = (w - (x - ox) * k).toFixed(1) + "px " + (w - (y - oy) * k).toFixed(1) + "px"; g.classList.add("is-on");
       });
       el.stage.addEventListener("pointerleave", function () { el.glass.classList.remove("is-on"); });
-      paint(); cycle();
+      $(".sc__b", r).addEventListener("click", function (e) { e.stopPropagation(); });
+      paint(); cycle(); if (here && film && (preview || !o.sound)) loop();
     }
-    return { html: html, bind: bind, enter: function () { here = true; cycle(); }, leave: function () { here = false; cycle(); if (el.v) halt(); }, halt: function () { if (el.v) halt(); } };
+    return { html: html, bind: bind, enter: function () { here = true; cycle(); if (film && (preview || !o.sound)) loop(); }, leave: function () { here = false; cycle(); if (el.v) halt(); ctx.lights(false); } };
   }
 
   /* ------------------------------------------------------------------ screening */
   B.screening = function (ctx, p) {
     var L = ctx.L, T = ctx.T, esc = ctx.esc, M = p.media.screen, slot = (M.slot || []).filter(function (f) { return (SN.slots || []).indexOf(f) >= 0; })[0], clip = M.clip || slot;
-    var st = stage(ctx, { id: "sc-" + p.id, scenes: M.scenes, clip: clip, poster: M.poster || (slot && M.scenes[0].still), seconds: M.seconds, sound: M.sound || !!slot, tag: T(slot ? M.clipTag : M.tag), get title() { return T(p.title); }, say: function (film, s) { return film ? "" : clip ? L("Still", "静帧") + L(": ", "：") + T(s.label) : ""; } });
+    var st = stage(ctx, { id: "sc-" + p.id, scenes: M.scenes, clip: clip, poster: M.poster || (slot && M.scenes[0].still), from: p.fold.at, seconds: M.seconds, sound: M.sound || !!slot, tag: T(slot ? M.clipTag : M.tag), get title() { return T(p.title); }, say: function (film, s) { return film ? "" : clip ? L("Still", "静帧") + L(": ", "：") + T(s.label) : ""; } });
     return { objs: function () {
-      return [
-        { cls: "card card--ink b-scr", row: 0, x: 0, w: 700, dz: 0, html: head(clip ? L("Screening", "放映") : L("Stills", "静帧"), '<span class="bh__s bh__tag">' + esc(T(slot ? M.clipTag : M.tag)) + "</span>") + st.html() },
-        { cls: "card" + (p.room.tone === "ink" ? " card--ink" : "") + " b-how", col: "t", row: 1, x: 0, w: 410, dz: -40, html: '<dl class="how">' + M.notes.map(function (n) { return "<div><dt>" + esc(T(n.k)) + "</dt><dd>" + esc(T(n.v)) + "</dd></div>"; }).join("") + "</dl>" }
-      ];
+      return [{ at: "stage", cls: "b-scr", row: 0, w: 700, html: st.html() }].concat(!M.notes ? [] : [
+        { at: "note", cls: "b-how", row: 0, w: 410, html: '<dl class="how">' + M.notes.map(function (n) { return "<div><dt>" + esc(T(n.k)) + "</dt><dd>" + esc(T(n.v)) + "</dd></div>"; }).join("") + "</dl>" }
+      ]);
     }, bind: st.bind, enter: st.enter, leave: st.leave };
   };
 
   /* ------------------------------------------------------------------ campus survey */
   B.survey = function (ctx, p) {
     var L = ctx.L, T = ctx.T, esc = ctx.esc, M = p.media, tab = "map", on = { cmab: true, gba: false, gedi: true, laser: true, spacing: false }, wipe = .5, cuts = [.34, .67], D = null, loading = null, here = false, at = null;
-    var TABS = [["map", { en: "Calibration", zh: "校准数据" }], ["light", { en: "Light", zh: "光照" }], ["film", { en: "Footage", zh: "影像" }]];
+    var TABS = [["map", { en: "Satellite and laser", zh: "卫星与激光" }], ["light", { en: "Three lights", zh: "三种光照" }]];
     var LAYERS = [
       ["cmab", { en: "CMAB footprints", zh: "CMAB 建筑轮廓" }, function () { return D.cmab.length; }, { en: "Building outlines, CC BY 4.0", zh: "建筑轮廓，CC BY 4.0" }],
       ["gba", { en: "GBA footprints", zh: "GBA 建筑轮廓" }, function () { return D.gba.length; }, { en: "Building outlines, CC BY-NC 4.0", zh: "建筑轮廓，CC BY-NC 4.0" }],
@@ -125,20 +129,20 @@
     var GRADE = { 1: { en: "low confidence", zh: "低可信" }, 2: { en: "medium confidence", zh: "中可信" }, 3: { en: "higher confidence", zh: "较高可信" } };
     var reel = stage(ctx, { id: "sv-film", scenes: M.flights.concat(M.stills.map(function (s) { return { still: s.src, label: s.label }; })), get title() { return T(p.title); }, say: function (film, s) { return film ? L("Recorded from the live WebGL2 scene", "实时 WebGL2 场景录屏") : T(s.label); } });
 
-    function load() { return loading || (loading = new Promise(function (ok, no) { if (SN.survey) { ok(); return; } var s = document.createElement("script"); s.src = SN.resolve("data/survey.js?v=20270102v44"); s.onload = ok; s.onerror = no; document.head.appendChild(s); }).then(function () { D = SN.survey; })); }
+    function load() { return loading || (loading = new Promise(function (ok, no) { if (SN.survey) { ok(); return; } var s = document.createElement("script"); s.src = SN.resolve("data/survey.js?v=20270102v5"); s.onload = ok; s.onerror = no; document.head.appendChild(s); }).then(function () { D = SN.survey; })); }
 
     function mapHTML() {
       return '<div class="sv"><div class="sv__m" id="sv-m">' + pic("media/campus-terrain.webp", L("Terrain plate of the campus", "校园地形底图")) + '<div class="sv__a" id="sv-a">' + pic("media/campus-sentinel2.webp", L("Sentinel-2 image of the campus", "校园的 Sentinel-2 影像")) + '</div><svg id="sv-o" viewBox="0 0 4600 6100" aria-hidden="true"></svg><div class="wp" id="sv-w" aria-label="' + L("Wipe between satellite image and terrain", "在卫星影像与地形之间擦拭") + '"><i></i></div><span class="sv__l sv__l--a">Sentinel-2</span><span class="sv__l sv__l--b">' + L("Terrain", "地形") + "</span></div>" +
-        '<div class="sv__p"><div class="lys" id="sv-k" role="group" aria-label="' + L("Layers", "图层") + '"></div><p class="sv__q" id="sv-q" aria-live="polite"></p></div></div>' +
-        '<div class="tr"><p class="tr__h"><b>' + L("Ground height along the ICESat-2 track", "沿 ICESat-2 轨迹的地面高度") + '</b><span><i class="k k--line"></i>FABDEM</span><span><i class="k k--dot"></i>' + L("Laser, kept", "激光，采用") + '</span><span><i class="k k--ring"></i>' + L("Laser, left out", "激光，未采用") + '</span></p><div class="tr__p" id="sv-t"></div></div>' +
+        '<div class="sv__p"><div class="lys" id="sv-k" role="group" aria-label="' + L("Layers", "图层") + '"></div><p class="sv__q" id="sv-q" aria-live="polite"></p>' +
+        '<div class="tr"><p class="tr__h"><b>' + L("Ground height along the ICESat-2 track", "沿 ICESat-2 轨迹的地面高度") + '</b><span><i class="k k--line"></i>FABDEM</span><span><i class="k k--dot"></i>' + L("Laser, kept", "激光，采用") + '</span><span><i class="k k--ring"></i>' + L("Laser, left out", "激光，未采用") + '</span></p><div class="tr__p" id="sv-t"></div></div></div></div>' +
         '<p class="sv__c">' + L("Estimates from public data, not a ground survey. Contains modified Copernicus Sentinel data (2026). CMAB (Zhang, Zhao and Long 2025), GlobalBuildingAtlas (Zhu et al. 2025), FABDEM © University of Bristol, CC BY-NC-SA 4.0, NASA ICESat-2 ATL08 and GEDI L2A. Control points © OpenStreetMap contributors.", "数据为公开资料估算，并非实地测绘。含修改后的 Copernicus Sentinel 数据（2026）。CMAB（Zhang、Zhao、Long 2025）、GlobalBuildingAtlas（Zhu 等 2025）、FABDEM © University of Bristol（CC BY-NC-SA 4.0）、NASA ICESat-2 ATL08 与 GEDI L2A；控制点 © OpenStreetMap 贡献者。") + "</p>";
     }
     function lightHTML() {
       var W = M.light; return '<div class="lt3" id="sv-l">' + W.map(function (w, i) { return '<div class="lt3__i" data-li="' + i + '">' + pic(w.src, esc(T(w.label))) + "<span>" + esc(T(w.label)) + "</span></div>"; }).join("") + '<div class="wp" data-cut="0" aria-label="' + esc(T(W[0].label)) + " / " + esc(T(W[1].label)) + '"><i></i></div><div class="wp" data-cut="1" aria-label="' + esc(T(W[1].label)) + " / " + esc(T(W[2].label)) + '"><i></i></div></div>' +
         '<p class="sv__n">' + L("One camera, three states of light. Drag either line. The ambient shading comes from 85.28 million rays computed offline.", "同一个机位，三种光照，拖动任意一条线对比。环境光阴影来自离线算好的 8528 万条光线。") + "</p>";
     }
-    function body() { return tab === "map" ? mapHTML() : tab === "light" ? lightHTML() : reel.html(); }
-    function card() { return '<div class="bh"><div class="tabs" role="tablist" aria-label="' + L("Survey views", "校准视图") + '">' + TABS.map(function (t) { return '<button type="button" role="tab" id="sv-t-' + t[0] + '" aria-selected="' + (t[0] === tab) + '" tabindex="' + (t[0] === tab ? 0 : -1) + '" data-tab="' + t[0] + '">' + esc(T(t[1])) + "</button>"; }).join("") + '</div><span class="bh__s">' + (tab === "map" ? L("5 Sentinel-2 scenes, 100% public data", "5 景 Sentinel-2，全部公开数据") : tab === "light" ? L("Real-time renders", "实时渲染") : L("3 flights, 4 stills", "3 段飞行，4 张静帧")) + '</span></div><div role="tabpanel" aria-labelledby="sv-t-' + tab + '">' + body() + "</div>"; }
+    function body() { return tab === "map" ? mapHTML() : lightHTML(); }
+    function card() { return '<div class="bh"><div class="tabs" role="tablist" aria-label="' + L("Survey views", "校准视图") + '">' + TABS.map(function (t) { return '<button type="button" role="tab" id="sv-t-' + t[0] + '" aria-selected="' + (t[0] === tab) + '" tabindex="' + (t[0] === tab ? 0 : -1) + '" data-tab="' + t[0] + '">' + esc(T(t[1])) + "</button>"; }).join("") + '</div><span class="bh__s">' + (tab === "map" ? L("5 Sentinel-2 scenes, 100% public data", "5 景 Sentinel-2，全部公开数据") : L("Real-time renders", "实时渲染")) + '</span></div><div role="tabpanel" aria-labelledby="sv-t-' + tab + '">' + body() + "</div>"; }
 
     /* the map: outlines carry a dark casing so they read on either plate, and every layer has its own shape as well */
     function pts(a) { var s = ""; for (var i = 0; i < a.length; i += 2) s += a[i] + "," + a[i + 1] + " "; return s; }
@@ -151,7 +155,7 @@
     }
     function keys() {
       $("#sv-k").innerHTML = LAYERS.map(function (y) { return '<button type="button" data-layer="' + y[0] + '" aria-pressed="' + on[y[0]] + '"><i class="k k--' + y[0] + '"></i><span>' + esc(T(y[1])) + "<small>" + esc(T(y[3])) + "</small></span><b>" + y[2]() + "</b></button>"; }).join("");
-      $$("[data-layer]").forEach(function (b) { b.addEventListener("click", function () { var k = b.dataset.layer; on[k] = !on[k]; b.setAttribute("aria-pressed", String(on[k])); $('[data-ly="' + k + '"]').classList.toggle("is-off", !on[k]); ctx.sfx("detent"); }); });
+      $$("[data-layer]").forEach(function (b) { b.addEventListener("click", function () { var k = b.dataset.layer; on[k] = !on[k]; b.setAttribute("aria-pressed", String(on[k])); $('[data-ly="' + k + '"]').classList.toggle("is-off", !on[k]); }); });
     }
     function ground(x, y) { var g = D.fabdem, u = (x / 10 - g.from[0]) / (g.to[0] - g.from[0]) * (g.nx - 1), v = (y / 10 - g.from[1]) / (g.to[1] - g.from[1]) * (g.ny - 1), i = clamp(Math.floor(u), 0, g.nx - 2), j = clamp(Math.floor(v), 0, g.ny - 2), a = clamp(u - i, 0, 1), b = clamp(v - j, 0, 1), q = function (m, n) { return g.cm[n * g.nx + m]; }; return ((q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b) / 100; }
     function near(list, x, y, r, f) { var best = null, d = r; list.forEach(function (s) { var q = f ? f(s) : s, e = Math.hypot(q[0] - x, q[1] - y); if (e < d) { d = e; best = s; } }); return best; }
@@ -167,7 +171,7 @@
     /* the transect: one axis, both series in metres above the model's zero. The track has gaps, and the line keeps them */
     var TW = 660, TH = 112, PX = { l: 34, r: 8, t: 8, b: 20 };
     function plot() {
-      var bw = ctx.is3d() ? 0 : $("#sv-t").clientWidth; TW = bw && bw < 640 ? Math.max(280, bw) : 660; TH = TW < 640 ? 148 : 112;   // drawn at its real size, so type and dots keep theirs
+      TW = Math.max(280, $("#sv-t").clientWidth || 660); TH = TW < 640 ? 148 : 132;   // drawn at its real size, so type and dots keep theirs
       var R = D.laser, x0 = R[0][6], x1 = R[R.length - 1][6], y1 = 20, y0 = -2, X = function (n) { return PX.l + (n - x0) / (x1 - x0) * (TW - PX.l - PX.r); }, Y = function (m) { return PX.t + (y1 - m) / (y1 - y0) * (TH - PX.t - PX.b); }, d = "", s = "";
       [0, 10, 20].forEach(function (m) { s += '<line class="tr__g" x1="' + PX.l + '" x2="' + (TW - PX.r) + '" y1="' + Y(m).toFixed(1) + '" y2="' + Y(m).toFixed(1) + '"/><text x="' + (PX.l - 7) + '" y="' + (Y(m) + 3.6).toFixed(1) + '" text-anchor="end">' + m + (m === 20 ? " m" : "") + "</text>"; });
       [[x0, L("South", "南"), "start"], [x1, L("North", "北"), "end"]].forEach(function (e) { s += '<text x="' + X(e[0]).toFixed(1) + '" y="' + (TH - 4) + '" text-anchor="' + e[2] + '">' + e[1] + "</text>"; });
@@ -189,7 +193,7 @@
       var m = $("#sv-m"), w = $("#sv-w"); function cut(v) { wipe = clamp(v, 0, 1); m.style.setProperty("--w", (wipe * 100).toFixed(2) + "%"); } cut(wipe);
       slider(w, { min: 0, max: 100, step: 2, big: 10, get: function () { return wipe * 100; }, text: function (v) { return Math.round(v) + "% Sentinel-2"; }, set: function (v) { cut(v / 100); }, move: function (e) { var b = m.getBoundingClientRect(); cut((e.clientX - b.left) / b.width); } });
       load().then(function () {
-        if (tab !== "map" || !$("#sv-o")) return; $("#sv-o").innerHTML = overlay(); keys(); plot(); $("#sv-q").innerHTML = idle(); if (ctx.is3d()) ctx.refit();
+        if (tab !== "map" || !$("#sv-o")) return; $("#sv-o").innerHTML = overlay(); keys(); plot(); $("#sv-q").innerHTML = idle();
         m.addEventListener("pointermove", function (e) { var b = m.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 4600, y = (e.clientY - b.top) / b.height * 6100, q = probe(x, y); $("#sv-q").innerHTML = q.html; if (q.laser) mark(D.laser.indexOf(q.laser)); else if (at != null) mark(-1); });
         m.addEventListener("pointerleave", function () { $("#sv-q").innerHTML = idle(); if (at != null) mark(-1); });
       }, function () { loading = null; var q = $("#sv-q"); if (q) q.textContent = L("The survey layers didn’t load. The two plates still compare.", "校准图层没有加载成功，两张底图仍可对比。"); });
@@ -198,14 +202,18 @@
       var box = $("#sv-l"), set = function () { box.style.setProperty("--a", (cuts[0] * 100).toFixed(2) + "%"); box.style.setProperty("--b", (cuts[1] * 100).toFixed(2) + "%"); }; set();
       $$("[data-cut]", box).forEach(function (h) { var i = +h.dataset.cut, put = function (v) { cuts[i] = i ? clamp(v, cuts[0] + .04, .98) : clamp(v, .02, cuts[1] - .04); set(); }; slider(h, { min: 2, max: 98, step: 2, big: 10, get: function () { return cuts[i] * 100; }, text: function (v) { return Math.round(v) + "%"; }, set: function (v) { put(v / 100); }, move: function (e) { var b = box.getBoundingClientRect(); put((e.clientX - b.left) / b.width); } }); });
     }
-    function bind() {
+    function bind() { reel.bind(); tabs(); }
+    function tabs() {
       $$(".b-sv [data-tab]").forEach(function (b) {
-        b.addEventListener("click", function () { if (b.dataset.tab === tab) return; reel.leave(); tab = b.dataset.tab; ctx.sfx("tap"); $(".b-sv").innerHTML = card(); bind(); ctx.refit(); $('.b-sv [data-tab="' + tab + '"]').focus({ preventScroll: true }); });
+        b.addEventListener("click", function () { if (b.dataset.tab === tab) return; tab = b.dataset.tab; $(".b-sv").innerHTML = card(); tabs(); $('.b-sv [data-tab="' + tab + '"]').focus({ preventScroll: true }); });
         b.addEventListener("keydown", function (e) { var d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); var i = TABS.findIndex(function (t) { return t[0] === tab; }); $('.b-sv [data-tab="' + TABS[(i + d + TABS.length) % TABS.length][0] + '"]').click(); });
       });
-      if (tab === "map") { if (here || D) bindMap(); } else if (tab === "light") bindLight(); else { reel.bind(); if (here) reel.enter(); }
+      if (tab === "map") { if (here || D) bindMap(); } else bindLight();
     }
-    return { objs: function () { return [{ cls: "card card--ink b-sv", row: 0, x: 0, w: 700, dz: 0, html: card() }]; }, bind: bind, enter: function () { var first = !here && !D; here = true; if (tab === "map" && first) bindMap(); if (tab === "film") reel.enter(); }, leave: function () { here = false; reel.leave(); } };
+    return { title: function () { return L("Check the model against the data", "拿数据核对这座模型"); },
+      objs: function () { return [{ at: "stage", cls: "b-scr", row: 0, w: 700, html: reel.html() }, { at: "bench", cls: "b-sv", row: 0, w: 700, html: card() }]; },
+      bind: bind, fit: function () { if (D && tab === "map" && $("#sv-t")) plot(); },
+      enter: function () { var first = !here && !D; here = true; if (tab === "map" && first) bindMap(); reel.enter(); }, leave: function () { here = false; reel.leave(); } };
   };
 
   /* ------------------------------------------------------------------ passes: from graphite to oil on one slider */
@@ -213,24 +221,25 @@
     var L = ctx.L, T = ctx.T, esc = ctx.esc, M = p.media.passes, cur = 0, q = .5, v = null, want = -1, raf = 0, shown = false;
     function objs() {
       return [
-        { cls: "card card--ink b-ps", row: 0, x: 0, w: 700, dz: 0, html: head(L("From graphite to oil", "从铅笔到油彩"), '<div class="tabs tabs--s" role="group" aria-label="' + L("Scene", "场景") + '">' + M.scenes.map(function (s, i) { return '<button type="button" data-ps="' + i + '">' + esc(T(s.label)) + "</button>"; }).join("") + "</div>") +
-          '<div class="ps" id="ps"><video muted playsinline preload="none" poster="' + SN.resolve(M.poster) + '" aria-label="' + esc(T(p.title)) + '"></video>' + M.scenes.map(function (s) { return pic(s.still); }).join("") + '</div><div class="ps__s" id="ps-s" aria-label="' + L("How far the painting has got", "上色进度") + '"><i></i></div><p class="ps__l"><span>' + L("Graphite", "铅笔线稿") + "</span><span>" + L("Finished oil", "完成的油彩") + "</span></p>" },
-        { cls: "card" + (p.room.tone === "ink" ? " card--ink" : "") + " b-pl", row: 1, x: 0, w: 700, dz: -60, html: '<ol class="pa">' + M.steps.map(function (s, i) { return "<li><b>" + (i + 1) + "</b><h3>" + esc(T(s.name)) + "</h3><p>" + esc(T(s.does)) + "</p></li>"; }).join("") + '</ol><div class="bu"><p><b>' + M.ms.toFixed(2) + " ms</b> " + L("for the impasto pass, out of a " + M.frame + " ms frame at 60fps. Measured on a GTX 1050 Ti.", "厚涂通道耗时，60fps 的一帧有 " + M.frame + " 毫秒。在 GTX 1050 Ti 上测得。") + '</p><div class="bu__b" aria-hidden="true"><i style="width:' + (M.ms / M.frame * 100).toFixed(2) + '%"></i></div></div>' }
+        { at: "stage", cls: "b-ps", row: 0, w: 700, html: '<div class="ps" id="ps"><video muted playsinline preload="none" poster="' + SN.resolve(M.poster) + '" aria-label="' + esc(T(p.title)) + '"></video>' + M.scenes.map(function (s) { return pic(s.still); }).join("") + "</div>" +
+          '<div class="ps__f"><p class="ps__l">' + L("Graphite", "铅笔") + '</p><div class="ps__s" id="ps-s" aria-label="' + L("How far the painting has got", "上色进度") + '"><i></i></div><p class="ps__l">' + L("Oil", "油彩") + '</p></div><div class="sc__s" style="--n:3">' + M.scenes.map(function (s, i) { return '<button type="button" data-ps="' + i + '">' + pic(s.still) + "<span>" + esc(T(s.label)) + "</span></button>"; }).join("") + "</div>" },
+        { at: "bench", cls: "b-easel", row: 0, w: 700, html: SN.easel.html(ctx) },
+        { at: "after", cls: "b-pl", row: 0, w: 700, html: '<h2 class="bh__t">' + L("How a frame gets painted", "一帧画面是怎么画出来的") + '</h2><ol class="pa">' + M.steps.map(function (s) { return "<li><h3>" + esc(T(s.name)) + "</h3><p>" + esc(T(s.does)) + "</p></li>"; }).join("") + '</ol>' }
       ];
     }
     function time() { var s = M.scenes[cur]; return s.from + .03 + q * (s.to - s.from - .1); }
     function need() { if (!v.getAttribute("src")) { v.preload = "auto"; v.src = SN.resolve(M.clip); } }
     function go() { if (want < 0 || v.seeking || !v.readyState) return; var t = want; want = -1; v.currentTime = t; }
-    function paint() { $("#ps-s").style.setProperty("--p", (q * 100).toFixed(2) + "%"); $$("[data-ps]").forEach(function (b, i) { b.setAttribute("aria-pressed", String(i === cur)); }); $$("#ps img").forEach(function (m, i) { m.classList.toggle("is-on", i === cur && !v.readyState); }); }
+    function paint() { if (!$("#ps-s")) return; $("#ps-s").style.setProperty("--p", (q * 100).toFixed(2) + "%"); $$("[data-ps]").forEach(function (b, i) { b.setAttribute("aria-pressed", String(i === cur)); }); $$("#ps img").forEach(function (m, i) { m.classList.toggle("is-on", i === cur && !v.readyState); }); }
     function put(x) { q = clamp(x, 0, 1); need(); want = time(); go(); paint(); }
-    // one sweep from bare graphite, the first time the room is entered
+    // one sweep from bare graphite, the first time the page is opened
     function sweep() { cancelAnimationFrame(raf); if (ctx.REDUCED) { put(1); return; } var t0 = 0; (function step(now) { if (!v.isConnected) return; if (v.readyState > 1) { t0 = t0 || now; var k = clamp((now - t0) / 2600, 0, 1); put(.02 + .7 * k * k * (3 - 2 * k)); if (k >= 1) return; } raf = requestAnimationFrame(step); })(performance.now()); }
-    return { objs: objs, bind: function () {
+    return { objs: objs, covers: ["4"], bind: function () {
       var box = $("#ps"); v = $("video", box); cancelAnimationFrame(raf); v.addEventListener("loadeddata", function () { go(); paint(); }); v.addEventListener("seeked", go);
       var bar = $("#ps-s"), hand = function (e, f) { cancelAnimationFrame(raf); var b = (f || bar).getBoundingClientRect(); put((e.clientX - b.left) / b.width); };
       slider(bar, { min: 0, max: 100, step: 2, big: 10, get: function () { return q * 100; }, text: function (x) { return Math.round(x) + "%"; }, set: function (x) { cancelAnimationFrame(raf); put(x / 100); }, down: function (e) { hand(e); }, move: function (e) { hand(e); } });
-      box.addEventListener("pointermove", function (e) { if (e.pointerType === "touch" || ctx.moving()) return; hand(e, box); sync(); }); box.addEventListener("click", function (e) { hand(e, box); sync(); }); function sync() { bar.setAttribute("aria-valuenow", Math.round(q * 100)); }
-      $$("[data-ps]").forEach(function (b) { b.addEventListener("click", function () { cur = +b.dataset.ps; ctx.sfx("detent"); need(); sweep(); }); }); paint(); if (shown) put(q);
-    }, enter: function () { if (shown) return; shown = true; need(); sweep(); }, leave: function () { cancelAnimationFrame(raf); } };
+      box.addEventListener("pointermove", function (e) { if (e.pointerType === "touch") return; hand(e, box); sync(); }); box.addEventListener("click", function (e) { hand(e, box); sync(); }); function sync() { bar.setAttribute("aria-valuenow", Math.round(q * 100)); }
+      $$("[data-ps]").forEach(function (b) { b.addEventListener("click", function () { cur = +b.dataset.ps; need(); sweep(); }); }); paint(); if (shown) put(q); SN.easel.bind();
+    }, title: function () { return L("Now paint one yourself", "现在，你来画一幅"); }, fit: SN.easel.fit, enter: function () { SN.easel.enter(); if (shown) return; shown = true; need(); sweep(); }, leave: function () { cancelAnimationFrame(raf); SN.easel.leave(); } };
   };
 })();

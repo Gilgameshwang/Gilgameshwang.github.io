@@ -4,10 +4,10 @@
      frame   trail → composite                  only while the brush, a wave or the opening is moving
 
    When nothing moves the loop stops itself and the last picture stays on screen, with its baked layers in memory.
-   The corridor always goes first: `cfg.busy()` is true while it is drawing, and then this engine draws nothing, so
+   The sheet always goes first: `cfg.busy()` is true while it is drawing, and then this engine draws nothing, so
    only one WebGL context works in any frame. `cfg.mark()` records every frame for the ?perf readout to check. */
-import { VERT, NOISE, WORLD, PAINT, LAYERS, NEAR, TRAIL, COMPOSITE, MAX_PARTS } from "./glsl.js?v=20270102v44";
-import { PALETTE, PIGMENTS, buildScene, pick, spanFor, depthRange } from "./scene.js?v=20270102v44";
+import { VERT, NOISE, WORLD, PAINT, LAYERS, NEAR, TRAIL, COMPOSITE, MAX_PARTS } from "./glsl.js?v=20270102v5";
+import { PALETTE, PIGMENTS, buildScene, pick, spanFor, depthRange } from "./scene.js?v=20270102v5";
 
 const MARGIN = 20; // css px of drawing beyond every edge, so leaning the layers never runs out of picture
 const LEVELS = [ // sheet pixel ratio, sheet pixel budget, ray traced pixel budget
@@ -85,7 +85,7 @@ export class Engine {
   }
 
   // A heavy pass goes out in bands, and each band has to finish before the next is sent. A fast GPU takes the sheet in
-  // a few frames. A slow one gets thinner bands. While the corridor is moving nothing is sent at all, and once the room
+  // a few frames. A slow one gets thinner bands. While the sheet is moving nothing is sent at all, and once the page
   // is left the bake waits where it is, without a timer.
   async bands(name, to, values, live) {
     const gl = this.gl; let y = 0, rows = Math.ceil(to.h / 8);
@@ -135,7 +135,7 @@ export class Engine {
   wake() { if (this.reduced || this.awake || !this.running || !this.set || this.lost) return; this.awake = true; this.last = 0; this.gaps.length = 0; this.cfg.onState("draw"); const loop = (now) => { if (!this.awake) return; this.raf = requestAnimationFrame(loop); this.tick(now); }; this.raf = requestAnimationFrame(loop); }
 
   tick(now) {
-    if (this.cfg.busy() || this.baking) { this.stats.yields++; this.last = 0; return; }        // the corridor has this frame
+    if (this.cfg.busy() || this.baking) { this.stats.yields++; this.last = 0; return; }        // the sheet has this frame
     const gap = this.last ? now - this.last : 16.7, dt = clamp(gap / 1000, .001, .05), P = this.P; this.last = now; this.t += dt; if (gap < 250) { this.pace.push(gap); if (this.pace.length > 90) this.pace.shift(); if (this.t > 5) this.govern(gap); }
     // The opening: chalk, then one guided stroke, then the brush is the visitor's. A hand on the pointer takes over at once.
     let seg = [P.px, P.py, P.x, P.y]; const G = this.set.scene.gesture;
