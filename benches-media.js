@@ -125,7 +125,7 @@
     var GRADE = { 1: { en: "low confidence", zh: "低可信" }, 2: { en: "medium confidence", zh: "中可信" }, 3: { en: "higher confidence", zh: "较高可信" } };
     var reel = stage(ctx, { id: "sv-film", scenes: M.flights.concat(M.stills.map(function (s) { return { still: s.src, label: s.label }; })), get title() { return T(p.title); }, say: function (film, s) { return film ? L("Recorded from the live WebGL2 scene", "实时 WebGL2 场景录屏") : T(s.label); } });
 
-    function load() { return loading || (loading = new Promise(function (ok, no) { if (SN.survey) { ok(); return; } var s = document.createElement("script"); s.src = SN.resolve("data/survey.js?v=20270102v44"); s.onload = ok; s.onerror = no; document.head.appendChild(s); }).then(function () { D = SN.survey; })); }
+    function load() { return loading || (loading = new Promise(function (ok, no) { if (SN.survey) { ok(); return; } var s = document.createElement("script"); s.src = SN.resolve("data/survey.js?v=20270103v6a"); s.onload = ok; s.onerror = no; document.head.appendChild(s); }).then(function () { D = SN.survey; })); }
 
     function mapHTML() {
       return '<div class="sv"><div class="sv__m" id="sv-m">' + pic("media/campus-terrain.webp", L("Terrain plate of the campus", "校园地形底图")) + '<div class="sv__a" id="sv-a">' + pic("media/campus-sentinel2.webp", L("Sentinel-2 image of the campus", "校园的 Sentinel-2 影像")) + '</div><svg id="sv-o" viewBox="0 0 4600 6100" aria-hidden="true"></svg><div class="wp" id="sv-w" aria-label="' + L("Wipe between satellite image and terrain", "在卫星影像与地形之间擦拭") + '"><i></i></div><span class="sv__l sv__l--a">Sentinel-2</span><span class="sv__l sv__l--b">' + L("Terrain", "地形") + "</span></div>" +

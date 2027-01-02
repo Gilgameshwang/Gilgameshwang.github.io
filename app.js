@@ -1,9 +1,11 @@
-/* Sun Ning (sunning.dev): a spatial gallery you walk through along the z-axis.
-   Classic script, no build step. Content comes from data/profile.js, benches from benches.js, the loupes from
-   loupe.js, and the corridor behind the rooms from field.js and take.js (WebGL2, optional: the page works without it).
+/* Sun Ning (sunning.dev): a folded screen with every work on it, and a corridor of rooms behind it.
+   Classic script, no build step. Content comes from data/profile.js, the entry hall from hall.js and fold.js, benches
+   from benches.js, the loupes from loupe.js, and the corridor behind the rooms from field.js, walls.js and take.js
+   (WebGL2, optional: the page works without it).
 
    The camera
-     Position is measured in rooms. Wheel, drag, keys, gauge and focus ring only ever move a goal. One critically
+     Position is measured in rooms, and room 0 is the hall with the screen. A work is entered through its own picture
+     (hall.js), so no walk is longer than one door. In the corridor wheel, drag and keys only ever move a goal. One critically
      damped spring carries the camera to it, so a 120px mouse notch and a trackpad glide arrive as the same smooth
      velocity. Nothing snaps mid-gesture. After 480ms without input, and only once the velocity has died, the goal
      eases to the next focal plane.
@@ -39,6 +41,7 @@
 
   var ICON = {
     copy: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M11 3V2.5A.5.5 0 0 0 10.5 2h-8a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5H3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+    fold: '<svg viewBox="0 0 20 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M1.5 2l4.2 2.4L10 2l4.3 2.4L18.5 2v11l-4.2 2L10 13l-4.3 2-4.2-2zM5.7 4.4V15M10 2v11M14.3 4.4V15"/></svg>',
     off: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 6h3l4-3v10L5 10H2z"/><path d="M11 6l4 4M15 6l-4 4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>',
     on: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 6h3l4-3v10L5 10H2z"/><path d="M11 5.5c1.2 1.3 1.2 3.7 0 5M13 3.8c2.2 2.3 2.2 6.1 0 8.4" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>',
     full: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>',
@@ -75,10 +78,10 @@
   var HUNG = SN.projects.map(function (p, i) {
     var r = p.room || {}; return { kind: "project", p: p, i: i, wing: p.wing, tone: r.tone || "paper", motif: r.motif || "frames", count: r.count || parseInt(String(((p.facts || [])[0] || {}).value).replace(/,/g, ""), 10) || 0, profile: r.profile, side: r.side || (i % 2 ? "left" : "right"), name: r.name || p.title, headline: r.headline || p.title };
   });
-  // The atelier keeps its room number (SN.easel): it interrupts the walk half way, with the collection on both sides of it.
+  // A work's room has the work's own number. The atelier (SN.easel) comes after the last of them.
   var HALF = clamp((SN.easel || HUNG.length + 1) - 1, 0, HUNG.length);
-  var ROOMS = [{ kind: "entry", tone: "mist", motif: "none", name: { en: "Entry", zh: "入口" } }].concat(
-    HUNG.slice(0, HALF), [{ kind: "atelier", tone: "paper", motif: "studio", warm: .55, count: SN.projects.length, name: { en: "The atelier", zh: "画室" } }], HUNG.slice(HALF), [{ kind: "numbers", tone: "ink", motif: "figures", warm: 1, name: { en: "The numbers", zh: "数字背后" } }, { kind: "work", tone: "paper", motif: "formats", name: { en: "Work with me", zh: "合作" } }, { kind: "contact", tone: "mist", motif: "none", name: { en: "Contact", zh: "联系" } }]);
+  var ROOMS = [{ kind: "entry", tone: "mist", motif: "none", name: { en: "The folded screen", zh: "屏风大厅" } }].concat(
+    HUNG.slice(0, HALF), [{ kind: "atelier", tone: "paper", motif: "studio", warm: .55, count: SN.projects.length, name: { en: "The atelier", zh: "画室" }, tab: { en: "Atelier", zh: "画室" } }], HUNG.slice(HALF), [{ kind: "numbers", tone: "ink", motif: "figures", warm: 1, name: { en: "The numbers", zh: "数字背后" }, tab: { en: "Numbers", zh: "数字" } }, { kind: "work", tone: "paper", motif: "formats", name: { en: "Work with me", zh: "合作" } }, { kind: "contact", tone: "mist", motif: "none", name: { en: "Contact", zh: "联系" } }]);
   var N = ROOMS.length, LAST = N - 1;
   var FOLDS = window.SNFolds, PLAN = FOLDS ? FOLDS.plan(ROOMS) : [];
   function roomOf(kind) { for (var i = 0; i < N; i++) if (ROOMS[i].kind === kind) return i; return 0; }
@@ -89,7 +92,7 @@
   function wingOf(id) { return WINGS.filter(function (w) { return w.id === id; })[0]; }
   /* what hangs in the bay before each room: a project's own chalk and oil, then the collection, then details of it.
      Plates come in pairs, chalk first, in the order of SN.projects. */
-  var PLATES = SN.projects.reduce(function (a, p) { return a.concat(["line", "paint"].map(function (k) { return "media/gallery/" + p.id + "-" + k + ".webp?v=20270102v44"; })); }, []);
+  var PLATES = SN.projects.reduce(function (a, p) { return a.concat(["line", "paint"].map(function (k) { return "media/gallery/" + p.id + "-" + k + ".webp?v=20270103v6a"; })); }, []);
   function hangings() {
     var chalk = L("Chalk on graphite", "石墨底，粉笔"), oil = L("Impasto on graphite", "石墨底，厚涂"), n = SN.projects.length, last = 0, grid = n > 8 ? [5, Math.ceil(n / 5)] : [2, Math.ceil(n / 2)];
     function one(i, k, crop) { var p = SN.projects[i % n]; return { plate: i % n * 2 + k, frame: k, crop: crop, go: i % n, plaque: { no: pad2(roomOfProject(p.id)), name: T((p.room || {}).name || p.title), note: crop ? L("Detail, ", "局部，") + (k ? oil : chalk) : k ? oil : chalk } }; }
@@ -116,7 +119,7 @@
   function corridorBusy() { return MODE !== "flat" && (running || (GPU.who === "corridor" && GPU.at === frameNow())); }
   var ctx = { L: L, T: T, esc: esc, fmt: fmt, fig: fig, ICON: ICON, REDUCED: REDUCED, sfx: sfx, lang: function () { return lang; }, field: function () { return FIELD; }, kick: function () { kick(); }, is3d: function () { return MODE3D; }, quiet: function () { return MOVING; }, moving: function () { return MOVING; }, busy: corridorBusy, mark: GPU.mark, studio: function () { studio(); }, onRest: function () {}, goRoom: function (k) { goRoom(k); }, refit: function () { refit(); }, thumb: thumb, roomOf: function (id) { return roomOfProject(id); }, pauseReel: function () { reelPaused = true; if (mv) mv.pause(); } };
   // One tile of the strip of painted thumbnails, as a background. r: the tile's width, as a share of a whole thumbnail
-  function thumb(i, r) { var n = SN.projects.length; return "background:#221e1a url('" + SN.resolve("media/gallery/thumbs.webp?v=20270102v44") + "') " + ((i + (1 - r) / 2) / (n - r || 1) * 100).toFixed(3) + "% 0 / auto 100% no-repeat"; }
+  function thumb(i, r) { var n = SN.projects.length; return "background:#221e1a url('" + SN.resolve("media/gallery/thumbs.webp?v=20270103v6a") + "') " + ((i + (1 - r) / 2) / (n - r || 1) * 100).toFixed(3) + "% 0 / auto 100% no-repeat"; }
   ROOMS.forEach(function (r) { if (r.p) r.bench = (SN.benches[r.p.bench] || SN.benches.proof)(ctx, r.p); });
   if (SN.atelier) EASEL = ROOMS[RM.atelier].bench = SN.atelier.room(ctx);
 
@@ -124,11 +127,16 @@
   var FIGS = []; SN.projects.forEach(function (p) { (p.facts || []).forEach(function (f) { if (f.fig) FIGS.push({ p: p, f: f, id: f.fig, room: roomOfProject(p.id) }); }); });
   FIGS.sort(function (a, b) { return a.id < b.id ? -1 : 1; });
 
+  /* ---------------------------------------------------------------- the entry hall */
+  var engine = SN.project("motion-engine"), MEDIA = (engine && engine.media) || {};
+  var HALL = SN.hall.create({ L: L, T: T, esc: esc, fig: fig, clauses: clauses, F: F, REDUCED: REDUCED, sfx: sfx, version: "20270103v6a", poster: MEDIA.poster, lang: function () { return lang; }, contact: function () { return RM.contact; }, field: function () { return FIELD; }, kick: function () { kick(); }, running: function () { return running; }, ready: function () { return LIT; }, held: function () { return nav.hold; },
+    sway: function () { return cam.x * .8; }, nod: function () { return cam.y * .8; }, lit: function () { return [(cam.x / 90 + .5) * W, (cam.y / 56 + .5) * H]; }, goRoom: function (k) { goRoom(k); }, reelOn: function () { return !!(FIELD && FIELD.take && FIELD.take.ready); }, cut: function (into) { cut(into); }, landed: function () { REST = null; } });
+
   /* ---------------------------------------------------------------- building the world */
   function obj(o) { return '<div class="obj ' + o.cls + '" data-col="' + (o.col || "b") + '" data-row="' + (o.row || 0) + '" data-p="' + [o.x || 0, o.dz || 0, o.w || 0].join(",") + '">' + o.html + "</div>"; }
   function link(l) { return '<a class="go" href="' + esc(l.href) + '" target="_blank" rel="noopener">' + esc(T(l.label)) + " ↗</a>"; }
   function details(p) { return '<button type="button" class="btn btn--s" data-inspect="' + esc(p.id) + '">' + L("Details", "详情") + "</button>"; }
-  function roomHead(k) { var w = wingOf(ROOMS[k].wing); return '<p class="room__no"><b>' + pad2(k) + "</b>" + esc(T(ROOMS[k].name)) + (w ? '<button type="button" class="wing" data-dir="' + w.id + '">' + esc(T(w.name)) + "</button>" : "") + "</p>"; }
+  function roomHead(k) { var w = wingOf(ROOMS[k].wing); return '<p class="room__no"><b>' + pad2(k) + "</b>" + esc(T(ROOMS[k].name)) + (w ? '<button type="button" class="wing" data-wing="' + w.id + '">' + esc(T(w.name)) + "</button>" : "") + "</p>"; }
 
   function projectRoom(r, k) {
     var p = r.p, left = r.side === "left", tx = left ? 407 : -372, bx = left ? -227 : 262;
@@ -139,12 +147,8 @@
     return out;
   }
   function entryRoom() {
-    var P = SN.person;
-    return obj({ cls: "o-name", col: "t", row: 0, x: -372, w: 430, html: '<p class="role">' + esc(T(P.role)) + "</p><h1>" + esc(T(P.name)) + '<i aria-hidden="true"></i></h1><p class="say">' + clauses(T(P.headline)) + "</p>" }) +
-      obj({ cls: "o-intro", col: "t", row: 1, x: -372, w: 430, html: '<p class="hook">' + esc(T(P.hook)) + '</p><div class="cta"><button type="button" class="btn btn--ink" data-go="1">' + L("Walk in", "走进展厅") + ' <span aria-hidden="true">↓</span></button><button type="button" class="btn" data-go="' + RM.contact + '">' + L("Get in touch", "联系我") + "</button></div>" }) +
-      obj({ cls: "o-wings", col: "t", row: 2, x: -372, w: 430, html: '<h2 class="vh">' + L("Wings", "展区") + "</h2><ul>" + WINGS.map(function (w) { var a = w.rooms[0], b = w.rooms[w.rooms.length - 1]; return '<li><button type="button" data-go="' + a + '"><b>' + pad2(a) + (b > a ? "–" + pad2(b) : "") + "</b><span>" + esc(T(w.name)) + "</span><i>→</i></button></li>"; }).join("") + "</ul>" }) +
-      obj({ cls: "o-take", row: 0, x: 250, w: 730, html: '<h2 class="vh">' + L("Motion reel", "动效样片") + '</h2><div class="take" id="take"><div class="take__v" id="reel-v"></div><pre class="take__code" id="take-code" aria-hidden="true"></pre>' +
-        '<div class="take__m"><p class="take__t"><b>' + L("Motion reel", "动效样片") + "</b><span>" + L("Rendered from code, 1080p60", "由代码渲染，1080p60") + '</span></p><p class="take__f" aria-hidden="true"><b id="reel-f">0001</b><span>/ ' + ((MEDIA.reel || {}).frames || "") + '</span></p><div class="take__b" id="reel-btn"></div></div><div class="take__w" id="reel-w"></div><div class="take__c" id="reel-bar"></div></div>' });
+    return HALL.html('<div class="take" id="take"><h2 class="vh">' + L("Motion reel", "动效样片") + '</h2><div class="take__v" id="reel-v"></div><pre class="take__code" id="take-code" aria-hidden="true"></pre><div class="take__w" id="reel-w"></div><div class="take__c" id="reel-bar"></div>' +
+      '<div class="take__m"><p class="take__t"><b>' + L("Motion reel", "动效样片") + "</b><span>" + L("Rendered from code, 1080p60", "由代码渲染，1080p60") + '</span></p><p class="take__f" aria-hidden="true"><b id="reel-f">0001</b><span>/ ' + ((MEDIA.reel || {}).frames || "") + '</span></p><div class="take__b" id="reel-btn"></div></div></div>');
   }
   function atelierRoom(k) { return EASEL ? EASEL.parts(k, roomHead(k)).map(obj).join("") : ""; }
   function numbersRoom(k) {
@@ -170,7 +174,7 @@
         '<div class="brief__h"><button type="button" class="btn btn--ink" id="brief-copy">' + ICON.copy + '<span aria-live="polite">' + L("Copy message", "复制消息") + "</span></button><p>" + L("Copy your draft, then send it by email or WeChat. Nothing is submitted here.", "复制后发到邮箱或微信即可，内容只留在当前页面。") + "</p></div>" +
         '<div class="links"><a class="btn" href="mailto:' + esc(mail) + '">' + ICON.mail + "<span>" + esc(mail) + '</span></a><div class="wx"><button type="button" class="btn" id="wechat-copy">' + ICON.wechat + '<span aria-live="polite">' + L("WeChat ", "微信 ") + esc(wx) + "</span></button></div>" +
         SN.links.map(function (l) { return '<a class="btn" href="' + esc(l.href) + '" target="_blank" rel="noopener">' + (ICON[l.id] || "") + "<span>" + esc(l.label) + "</span></a>"; }).join("") + "</div>" }) +
-      obj({ cls: "card o-index", col: "t", row: 0, x: 358, w: 510, dz: -50, html: '<div class="bh"><h3 class="bh__t">' + L("All work", "全部作品") + '</h3><button type="button" class="go" data-dir="">' + L("With pictures", "看图片目录") + "</button></div>" + WINGS.map(function (w) { return "<h4>" + esc(T(w.short || w.name)) + "</h4><ol>" + w.rooms.map(function (k) { var p = ROOMS[k].p; return '<li><button type="button" data-inspect="' + esc(p.id) + '" title="' + esc(T(p.short || p.summary)) + '"><b>' + pad2(k) + "</b><span>" + esc(T(p.title)) + "</span></button></li>"; }).join("") + "</ol>"; }).join("") }) +
+      obj({ cls: "card o-index", col: "t", row: 0, x: 358, w: 510, dz: -50, html: '<div class="bh"><h3 class="bh__t">' + L("All work", "全部作品") + '</h3><button type="button" class="go" data-go="0">' + L("Back to the screen", "回到屏风") + "</button></div>" + WINGS.map(function (w) { return "<h4>" + esc(T(w.short || w.name)) + "</h4><ol>" + w.rooms.map(function (k) { var p = ROOMS[k].p; return '<li><button type="button" data-inspect="' + esc(p.id) + '" title="' + esc(T(p.short || p.summary)) + '"><b>' + pad2(k) + "</b><span>" + esc(T(p.title)) + "</span></button></li>"; }).join("") + "</ol>"; }).join("") }) +
       obj({ cls: "o-about", col: "t", row: 1, x: 358, w: 510, dz: 60, html: '<p>' + esc(T(P.method)) + '</p><p><b>' + L("Background", "背景") + "</b> " + esc(T(P.study)) + L(". ", "。") + esc(T(P.ear)) + "</p><p>" + esc(T(SN.mode)) + L(". ", "。") + esc(T(SN.seeking)) + "</p>" });
   }
 
@@ -187,7 +191,7 @@
     OBJS.forEach(function (o) { var mates = OBJS.filter(function (x) { return x.room === o.room; }); o.box.i = mates.indexOf(o); o.box.n = mates.length; });
     // Paint order never changes while moving: cards hung deeper go first.
     OBJS.slice().sort(function (a, b) { return b.z - a.z; }).forEach(function (o, i) { o.el.style.zIndex = i + 1; });
-    bindBrief(); buildReel(); bindPlate();
+    HALL.bind(); bindBrief(); buildReel(); bindPlate();
     ROOMS.forEach(function (r) { if (r.bench) r.bench.bind(); });
     ACT = -1; observe();
   }
@@ -220,7 +224,7 @@
   /* ---------------------------------------------------------------- entry: the reel and its layers
      The markup lays the four layers out and carries the controls. In the corridor take.js draws them as plates of
      glass in the same places; everywhere else this markup is the picture. */
-  var mv = null, reelVis = false, reelPaused = REDUCED || !!(navigator.connection && navigator.connection.saveData), engine = SN.project("motion-engine"), MEDIA = (engine && engine.media) || {}, reelPlace = null;
+  var mv = null, reelVis = false, reelPaused = REDUCED || !!(navigator.connection && navigator.connection.saveData), reelPlace = null;
   function buildReel() {
     var host = $("#reel-v"), bar = $("#reel-bar"), wv = $("#reel-w"), R = MEDIA.reel; if (!host || !MEDIA.video) return;
     var v = document.createElement("video"), keep = mv ? { t: mv.currentTime, m: mv.muted } : { t: 0, m: true }; if (mv) mv.pause();
@@ -251,16 +255,16 @@
     function at(e) { var b = wv.getBoundingClientRect(), t = clamp((e.clientX - b.left) / b.width, 0, .9995) * R.frames; want = (Math.floor(t) + .5) / R.fps; paint(t); seek(); }
     wv.addEventListener("pointerdown", function (e) { if (e.button) return; e.preventDefault(); wv.setPointerCapture(e.pointerId); held = true; v.pause(); at(e); }); wv.addEventListener("pointermove", function (e) { if (held) at(e); });
     var drop = function () { if (!held) return; held = false; seek(); if (!reelPaused) playReel(); }; wv.addEventListener("pointerup", drop); wv.addEventListener("pointercancel", drop);
-    host.addEventListener("pointermove", function (e) { if (e.pointerType === "touch" || !FIELD || !FIELD.take || !MODE3D) return; var b = host.getBoundingClientRect(); FIELD.take.point((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); });
+    host.addEventListener("pointermove", function (e) { if (e.pointerType === "touch" || !FIELD || !FIELD.take || !MODE3D) return; HALL.touch(); var b = host.getBoundingClientRect(); FIELD.take.point((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); });
     host.addEventListener("pointerleave", function () { if (FIELD && FIELD.take) FIELD.take.point(null); });
     v.addEventListener("play", sync); v.addEventListener("pause", sync); v.addEventListener("seeked", function () { if (want >= 0) seek(); if (!MOVING) paint(v.currentTime * R.fps, true); }); v.addEventListener("loadeddata", function () { if (!MOVING && v.currentTime > 0) paint(v.currentTime * R.fps, true); });
     if (v.requestVideoFrameCallback) { var tick = function (_, m) { if (v !== mv) return; if (!MOVING && !held) paint(m.mediaTime * R.fps + .01, true); v.requestVideoFrameCallback(tick); }; v.requestVideoFrameCallback(tick); } else v.addEventListener("timeupdate", function () { if (!MOVING) paint(v.currentTime * R.fps, true); });
     sync(); sound(); paint(keep.t * R.fps); reelVis = false;
     // hand the resting places to the plates, in page pixels from the corridor's axis
     reelPlace = function () {
-      var take = FIELD && FIELD.take, o = OBJS.filter(function (x) { return x.take; })[0]; if (!take || !o || !MODE3D) return;
-      function box(e) { return inside(o, e); }
-      take.place({ pic: box(host), code: box(code), wave: box(wv), u: U });
+      var take = FIELD && FIELD.take, r = HALL.rect(), at = $("#take"); if (!take || !at || !MODE3D) return;
+      function box(e) { var x = 0, y = 0, n = e; for (; n && n !== at; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return { x: r.x + x + e.offsetWidth / 2, y: r.y + y + e.offsetHeight / 2, w: e.offsetWidth, h: e.offsetHeight }; }
+      take.place({ pic: box(host), code: box(code), wave: box(wv), u: U, cu: U * .84 });
     };
   }
   var reelTimer = 0;
@@ -290,7 +294,7 @@
   /* ---------------------------------------------------------------- jumps */
   document.addEventListener("click", function (e) {
     var g = e.target.closest && e.target.closest("[data-go]"); if (!g) return;
-    e.preventDefault(); if (!drawer.hidden) closeWork(true); closeDir(true); if (g.dataset.offer != null) chooseOffer(+g.dataset.offer);
+    e.preventDefault(); if (!drawer.hidden) closeWork(true); if (g.dataset.offer != null) chooseOffer(+g.dataset.offer);
     sfx("tap"); goRoom(+g.dataset.go);
   });
 
@@ -300,8 +304,8 @@
   // The easel's one switch. In the corridor it is on while the camera rests in the room, in a column while it is in view.
   function studio() { if (EASEL) SN.atelier.wake(!covered() && !document.hidden && (MODE3D ? !MOVING && Math.round(nav.p) === RM.atelier : EASEL.inview)); }
 
-  // Something lies over the page and takes the wheel, the keys and the drag: the drawer, the directory or the viewer.
-  function covered() { return !drawer.hidden || !dir.hidden || SN.viewer.on; }
+  // Something lies over the page and takes the wheel, the keys and the drag: the drawer or the viewer.
+  function covered() { return !drawer.hidden || SN.viewer.on; }
 
   /* ---------------------------------------------------------------- project drawer */
   var drawer = $("#drawer"), lastFocus = null, cur = -1;
@@ -333,7 +337,12 @@
   $$("[data-close]", drawer).forEach(function (e) { e.addEventListener("click", function () { closeWork(); }); });
   function trap(e, root) { var f = $$("button, a[href], input, [tabindex='0']", root).filter(function (x) { return x.offsetParent && !x.disabled; }); if (!f.length) return; var a = document.activeElement; if (e.shiftKey && (a === f[0] || a === root)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } }
   drawer.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); closeWork(); } else if (e.key === "Tab") trap(e, $(".drawer__panel")); else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); renderWork(cur + (e.key === "ArrowRight" ? 1 : -1)); } });
-  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-inspect]"); if (!b) return; var i = SN.projects.findIndex(function (p) { return p.id === b.dataset.inspect; }); if (i >= 0) { var back = dir.hidden ? b : dirFrom; closeDir(true); openWork(i, back); } });
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-inspect]"); if (!b) return; var i = SN.projects.findIndex(function (p) { return p.id === b.dataset.inspect; }); if (i >= 0) openWork(i, b); });
+  // "Walk in" under an open leaf, and a wing's name over a room, which opens the screen at that wing
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-dive], [data-wing]"); if (!b) return; sfx("tap"); if (b.dataset.dive) { goRoom(+b.dataset.dive); return; }
+    var w = wingOf(b.dataset.wing); if (!w) return; var i = ROOMS[w.rooms[0]].i + 1; if (!MODE3D) { HALL.open(i); goRoom(0); } else toHall(i);
+  });
 
   /* ---------------------------------------------------------------- measuring */
   var W = 0, H = 0, U = 1, CX = 0, CY = 0, MODE = "", MODE3D = false, ROOMTOP = [], DOCH = 0;
@@ -352,7 +361,7 @@
   function measure() {
     W = window.innerWidth; H = window.innerHeight; U = clamp(Math.min(W / 1440, (H - 72) / 800), .5, 1.6);
     html.style.fontSize = MODE3D ? (16 * U).toFixed(3) + "px" : "";                 // the rooms are set in rem, so they scale by layout and stay sharp
-    CX = W / 2 + 62 * Math.min(U, 1.1); CY = 56 + (H - 56 - 52) / 2;
+    CX = W / 2 - 14 * U; CY = 56 + (H - 56 - 52) / 2; HALL.measure({ mode: MODE, W: W, H: H, U: U, CX: CX, CY: CY });
     OBJS.forEach(function (o) { var s = o.el.style; s.width = MODE3D && o.w ? o.w / 16 + "rem" : ""; s.minHeight = ""; s.left = s.top = s.transformOrigin = ""; });
     ROOMS.forEach(function (r) { if (r.bench && r.bench.fit) r.bench.fit(); });
     OBJS.forEach(function (o) { o.ow = o.el.offsetWidth; o.oh = o.el.offsetHeight; });
@@ -364,7 +373,6 @@
     DOCH = html.scrollHeight;
     if (reelPlace) reelPlace(); if (loupePlate && !listView) loupePlate.measure();
     if (FIELD) { FIELD.resize(W, H); plates(); }
-    ringMeasure();
   }
   // Rows of one column are stacked with an even gap and centred on the axis. Cards in a row share its height.
   function stack(list) {
@@ -382,15 +390,15 @@
   function inside(o, e) { var w = e.offsetWidth, h = e.offsetHeight, x = o.left, y = o.topPx; for (var n = e; n && n !== o.el; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return { x: Math.round(x) + w / 2 - CX, y: Math.round(y) + h / 2 - CY, w: w, h: h }; }
   function plates() {
     if (!FIELD) return; if (!MODE3D) { FIELD.setPlates([]); FIELD.setClearings([]); return; }
-    var fixed = [$("#gauge"), $("#ring"), $(".top")].map(function (e) { var b = e.getBoundingClientRect(), g = e.id === "gauge"; return { fixed: 1, soft: g ? 1 : 0, x: g ? b.left + (W > 1560 ? 78 : 28) : b.left + b.width / 2, y: b.top + b.height / 2, w: g ? (W > 1560 ? 170 : 70) : b.width, h: b.height }; });
-    FIELD.setClearings(OBJS.filter(function (o) { return !o.card && !o.take; }).map(function (o) { var q = (F + o.dz) / F; return { x: o.x * q, y: o.y * q, z: o.z, w: o.ow / U * q, h: o.oh / U * q, rest: F + o.dz }; }).concat(fixed, OBJS.filter(function (o) { return o.take && o.left != null; }).map(function (o) { var b = inside(o, $(".take__m", o.el)); return { x: b.x / U, y: b.y / U, z: o.z, w: b.w / U, h: b.h / U, rest: F }; })));
+    var fixed = [$("#strip"), $(".top")].map(function (e) { var b = e.getBoundingClientRect(); return { fixed: 1, x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height }; });
+    FIELD.setClearings(OBJS.filter(function (o) { return !o.card; }).map(function (o) { var q = (F + o.dz) / F; return { x: o.x * q, y: o.y * q, z: o.z, w: o.ow / U * q, h: o.oh / U * q, rest: F + o.dz }; }).concat(HALL.quiet(), fixed));
     FIELD.setPlates(OBJS.filter(function (o) { return o.card && o.oh; }).map(function (o) { var q = (F + o.dz) / F; return { room: o.room, x: o.x * q, y: o.y * q, z: o.z, w: o.ow / U * q, h: o.oh / U * q, ink: o.el.classList.contains("card--ink"), rest: F + o.dz }; }));
   }
   function refit() { measure(); OBJS.forEach(function (o) { o.st = {}; o.on = null; }); REST = null; kick(); }
 
   /* ---------------------------------------------------------------- the camera */
   // p: position in rooms · v: velocity in rooms per second · t: goal · s: the goal after a short low-pass
-  var nav = { p: 0, v: 0, t: 0, s: 0, w: 9, mode: "rest", last: -1e9, dir: 0, timer: 0 }, IDLE = 480, GAIN = 1 / 590, SCROLL = 640;
+  var nav = { p: 0, v: 0, t: 0, s: 0, w: 9, mode: "rest", last: -1e9, dir: 0, timer: 0 }, IDLE = 380, GAIN = 1 / 210, SCROLL = 640;
   var cam = { z: 0, x: 0, y: 0, tx: 0, ty: 0, f: F, breath: 0 }, MOVING = false, DETENT = .5;
   // Rooms are wells in the track: the same travel moves the camera less near a focal plane and more in between.
   function track(p) { var k = Math.round(p), u = p - k; return (k + u - DETENT * Math.sin(6.283185 * u) / 6.283185) * S; }
@@ -402,21 +410,35 @@
   function push(d, rate) {
     // Taking over from a glide starts from where the camera would coast to, so there is no jump.
     if (nav.mode !== "free") { nav.t = nav.s = nav.p + nav.v / nav.w; nav.mode = "free"; }
-    nav.w = rate || 9; nav.dir = d > 0 ? 1 : -1; nav.last = performance.now(); nav.t = clamp(clamp(nav.t + d, nav.p - 2.6, nav.p + 2.6), 0, LAST); hintOff(); armSettle(); kick();
+    nav.w = rate || 9; nav.dir = d > 0 ? 1 : -1; nav.last = performance.now(); nav.t = clamp(clamp(nav.t + d, nav.p - 2.6, nav.p + 2.6), 0, LAST); armSettle(); kick();
   }
   function armSettle() { clearTimeout(nav.timer); nav.timer = setTimeout(settle, IDLE); }
   function settle() {
     if (!MODE3D || nav.mode === "go" || nav.hold) return; var idle = performance.now() - nav.last;
     if (idle < IDLE - 2 || Math.abs(nav.v) > .03) { clearTimeout(nav.timer); nav.timer = setTimeout(settle, Math.max(40, IDLE - idle)); return; }
     var k = Math.round(nav.p), u = nav.p - k; if (Math.abs(u) < 1e-3) return;
-    if (Math.abs(u) > .1 && u * nav.dir > 0) k += nav.dir;                          // carry on the way the visitor was heading
+    if (Math.abs(u) > .24 && u * nav.dir > 0) k += nav.dir;                          // carry on the way the visitor was heading
     nav.mode = "settle"; nav.t = clamp(k, 0, LAST); nav.w = 4.4; kick();
   }
   function goRoom(k, now) {
-    k = clamp(Math.round(k), 0, LAST); hintOff();
+    k = clamp(Math.round(k), 0, LAST); var at = clamp(Math.round(nav.p), 0, LAST), work = ROOMS[k].kind === "project";
     if (!MODE3D) { window.scrollTo({ top: k ? Math.max(0, ROOMTOP[k] - (MODE === "flat" ? 55 : 0)) : 0, behavior: now || REDUCED ? "auto" : "smooth" }); kick(); return; }
-    clearTimeout(nav.timer); nav.mode = "go"; nav.t = k; nav.w = 6 / (1 + .12 * Math.max(0, Math.abs(k - nav.p) - 1));
-    if (now || REDUCED) { nav.p = nav.s = k; nav.v = 0; cam.z = track(k); } kick();
+    clearTimeout(nav.timer); if (now || REDUCED) { HALL.land(); if (work) HALL.cur = k; nav.mode = "go"; nav.p = nav.s = nav.t = k; nav.v = 0; cam.z = track(k); kick(); return; }
+    if (HALL.diving) { if (k !== (nav.t || (inHall() ? HALL.cur : 0))) HALL.land(); else return; }
+    if (k === 0 && at > 0 && ROOMS[at].kind === "project") { toHall(at); return; }                   // out through the same picture
+    if (work && nav.p < .01) { HALL.dive(k); return; }                                                // in through its picture
+    fly(k);
+  }
+  // A long way in the corridor is cut short in the middle, by whole rooms and at full speed. One bay looks like the next from there.
+  function fly(k) { nav.mode = "go"; nav.t = k; var n = Math.abs(k - nav.p); nav.w = 6 / (1 + .12 * Math.max(0, Math.min(n, 4) - 1)); nav.skip = n > 4.5 ? { n: Math.floor(n - 4), d: k > nav.p ? 1 : -1 } : null; if (nav.skip) { nav.s = nav.p; nav.t = k - nav.skip.n * nav.skip.d; } kick(); }
+  function jump() { var x = nav.skip; if (!x || (nav.t - nav.p) * x.d > 2.1) return; nav.skip = null; nav.p += x.n * x.d; nav.s += x.n * x.d; nav.t += x.n * x.d; }
+  function inHall() { return nav.p < .01 && nav.t < .01; }
+  // i: the leaf that should be open on arrival
+  function toHall(i) { if (!MODE3D) { goRoom(0); return; } if (inHall()) { HALL.open(i == null ? HALL.cur : i, [.5, .5]); return; } clearTimeout(nav.timer); if (REDUCED) { HALL.cur = i || HALL.cur; goRoom(0, true); return; } if (!FIELD || !FIELD.fold) { if (i != null) HALL.cur = i; fly(0); return; } nav.skip = null; nav.mode = "go"; nav.t = nav.s = nav.p; HALL.back(i); }
+  // The picture fills the window: this is where the hall and a room are swapped for each other.
+  function cut(into) {
+    nav.skip = null; if (into) { var k = HALL.cur; nav.p = nav.s = k - .62; nav.t = k; nav.v = 1.0; nav.w = 5.2; nav.mode = "go"; cam.z = track(nav.p); }
+    else { nav.p = nav.s = nav.t = 0; nav.v = 0; nav.mode = "rest"; cam.z = 0; }
   }
   function goal() { return clamp(Math.round(nav.mode === "free" ? nav.p : nav.t), 0, LAST); }
 
@@ -424,25 +446,27 @@
   window.addEventListener("wheel", function (e) {
     if (!MODE3D || e.ctrlKey || covered()) return; var d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX; if (scrollable(e.target, d)) return;
     e.preventDefault(); if (!d) return; d *= e.deltaMode === 1 ? 34 : e.deltaMode === 2 ? 600 : 1; d = clamp(d, -220, 220);
+    if (HALL.diving) return; if (inHall()) { if (HALL.wheel(d, performance.now()) === false) goRoom(HALL.last + 1); return; }
     if (REDUCED) { nav.acc = (performance.now() - nav.last > 300 ? 0 : nav.acc || 0) + d; nav.last = performance.now(); if (Math.abs(nav.acc) > 90) { goRoom(goal() + (nav.acc > 0 ? 1 : -1)); nav.acc = 0; } return; }
-    push(d * GAIN);
+    // a notch of a mouse wheel is one room. A trackpad sends a stream, and that moves the camera by fractions
+    var n = performance.now(), notch = Math.abs(d) >= 96 && n - (nav.tick || 0) > 55; nav.tick = n; push(notch ? (d > 0 ? 1 : -1) : d * GAIN);
   }, { passive: false });
   // Native scrolling still works for touch, scrollbars and assistive tech. The page offset maps to the same goal.
   var own = -1;
   function syncScroll() { if (!MODE3D) return; var y = Math.round(nav.p * SCROLL); if (Math.abs(window.scrollY - y) > 1) { own = y; window.scrollTo(0, y); } }
   window.addEventListener("scroll", function () {
     if (!MODE3D) { kick(); return; } var y = window.scrollY; if (Math.abs(y - own) < 2) return; own = y;
-    var d = y / SCROLL - nav.t; if (Math.abs(d) > .002) { nav.mode = "free"; nav.w = 12; nav.dir = d > 0 ? 1 : -1; nav.last = performance.now(); nav.t = clamp(y / SCROLL, 0, LAST); hintOff(); armSettle(); kick(); }
+    var d = y / SCROLL - nav.t; if (Math.abs(d) > .002) { nav.mode = "free"; nav.w = 12; nav.dir = d > 0 ? 1 : -1; nav.last = performance.now(); nav.t = clamp(y / SCROLL, 0, LAST); armSettle(); kick(); }
   }, { passive: true });
   // Drag the empty space to push the camera.
   (function () {
     var from = null;
-    window.addEventListener("pointerdown", function (e) { if (!MODE3D || REDUCED || e.button || e.pointerType === "touch" || covered() || (e.target.closest && e.target.closest(".obj, #hud"))) return; from = { x: e.clientX, y: e.clientY, l: e.clientY, t: performance.now(), t0: performance.now(), v: 0, far: 0 }; nav.hold = true; html.classList.add("is-drag"); e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); });
-    window.addEventListener("pointermove", function (e) { if (!from) return; var n = performance.now(), d = from.l - e.clientY; from.v = from.v * .7 + d / Math.max(4, n - from.t) * .3; from.l = e.clientY; from.t = n; from.far = Math.max(from.far, Math.abs(e.clientX - from.x) + Math.abs(e.clientY - from.y)); if (from.far > 5 && d) push(d / 420, 14); });
+    window.addEventListener("pointerdown", function (e) { if (!MODE3D || REDUCED || e.button || e.pointerType === "touch" || covered() || HALL.diving || (e.target.closest && e.target.closest(".obj, .hall, #hud"))) return; from = { x: e.clientX, y: e.clientY, l: e.clientY, t: performance.now(), t0: performance.now(), v: 0, far: 0 }; nav.hold = true; html.classList.add("is-drag"); e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); });
+    window.addEventListener("pointermove", function (e) { if (!from) return; var n = performance.now(), d = from.l - e.clientY; from.v = from.v * .7 + d / Math.max(4, n - from.t) * .3; from.l = e.clientY; from.t = n; from.far = Math.max(from.far, Math.abs(e.clientX - from.x) + Math.abs(e.clientY - from.y)); if (from.far > 5 && d) { if (inHall()) HALL.wheel(d * 2.4, n); else push(d / 420, 14); } });
     var end = function (e) {
       if (!from) return; var g = from, v = g.v; from = null; nav.hold = false; html.classList.remove("is-drag");
       if (g.far <= 5) { if (e.type === "pointerup" && performance.now() - g.t0 < 600) { var w = frameAt(e.clientX, e.clientY); if (w) { toEasel(SN.projects[w.go].id); return; } } armSettle(); return; }
-      push(clamp(v * .5, -.9, .9) || 1e-6, 7);
+      if (!inHall()) push(clamp(v * .5, -.9, .9) || 1e-6, 7);
     }; window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end); window.addEventListener("blur", end);
   })();
   // Which picture on the wall is under this point, if the page has nothing in front of it.
@@ -450,10 +474,10 @@
   function frameAt(x, y) { return MODE3D && LIT && SNAP && FIELD && FIELD.wall && FIELD.wall.ready && EASEL ? FIELD.wall.hit(SNAP, x, y) : null; }
   function hover(w) {
     var t = w ? SN.projects[w.go] : null; if (!FIELD || !FIELD.wall || !FIELD.wall.hover(w)) return; html.classList.toggle("is-frame", !!w); kick();
-    var h = $("#ring-h"); if (t) { h.textContent = L("Click to paint it: ", "点击去上色：") + T((t.room || {}).name || t.title); h.classList.remove("is-off"); tip = t; } else if (tip) { tip = null; h.classList.add("is-off"); }
+    var h = $("#hint"); if (t) { h.textContent = L("Click to paint it: ", "点击去上色：") + T((t.room || {}).name || t.title); h.classList.add("is-on"); tip = t; } else if (tip) { tip = null; h.classList.remove("is-on"); }
   }
   window.addEventListener("pointermove", function (e) {
-    if (!MODE3D || e.pointerType === "touch") return; if (!nav.hold && !covered()) hover(Math.abs(nav.v) < 1.2 && !(e.target.closest && e.target.closest(".obj, #hud, .drawer")) ? frameAt(e.clientX, e.clientY) : null);
+    if (!MODE3D || e.pointerType === "touch") return; if (!nav.hold && !covered()) hover(Math.abs(nav.v) < 1.2 && !(e.target.closest && e.target.closest(".obj, .hall, #hud, .drawer")) ? frameAt(e.clientX, e.clientY) : null);
     if (REDUCED) return;
     // while the easel is being painted the corridor holds still, so the two never share a frame
     if (EASEL && SN.atelier.holding()) { if (cam.tx !== cam.x || cam.ty !== cam.y) { cam.tx = cam.x; cam.ty = cam.y; } return; }
@@ -463,10 +487,15 @@
     if (covered() || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return; var t = e.target, tag = t.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t.getAttribute && /^(slider|radio)$/.test(t.getAttribute("role") || ""))) return;
     var k = MODE3D ? goal() : roomNow(), d = { j: 1, "]": 1, k: -1, "[": -1 }[e.key]; if (MODE3D) d = d || { ArrowDown: 1, PageDown: 1, ArrowRight: 1, ArrowUp: -1, PageUp: -1, ArrowLeft: -1 }[e.key] || (e.key === " " && tag !== "BUTTON" && tag !== "A" ? (e.shiftKey ? -1 : 1) : 0);
+    if (e.key === "Escape" && MODE3D && !inHall()) { e.preventDefault(); goRoom(0); return; }
+    if (MODE3D && inHall() && !HALL.diving) {                                                         // in the hall the keys turn the leaves
+      if (d || e.key === "Home" || e.key === "End") { e.preventDefault(); var to = e.key === "Home" ? 0 : e.key === "End" ? HALL.last : HALL.cur + d; if (to > HALL.last) goRoom(to); else { HALL.open(to, [d > 0 ? .04 : .96, .5]); if (t.closest && t.closest(".leaf")) $(".leaf__b", $$("#fold .leaf")[Math.max(0, to)]).focus({ preventScroll: true }); } }
+      else if (e.key === "Enter" && tag !== "BUTTON" && tag !== "A" && HALL.cur) { e.preventDefault(); goRoom(HALL.cur); } return;
+    }
     if (d) { e.preventDefault(); if (e.repeat && MODE3D && Math.abs(nav.p - nav.t) > .55) return; goRoom(k + d); } else if (MODE3D && e.key === "Home") { e.preventDefault(); goRoom(0); } else if (MODE3D && e.key === "End") { e.preventDefault(); goRoom(LAST); }
   });
   // Keyboard focus carries the camera to the room that holds the focused control.
-  document.addEventListener("focusin", function (e) { if (!MODE3D) return; var o = e.target.closest && e.target.closest(".room"); if (o && +o.dataset.r !== goal()) goRoom(+o.dataset.r); });
+  document.addEventListener("focusin", function (e) { if (!MODE3D) return; var o = e.target.closest && e.target.closest(".room"); if (o && +o.dataset.r !== goal() && !HALL.diving) goRoom(+o.dataset.r); });
   $("#world").addEventListener("scroll", function () { if (MODE3D) this.scrollTop = this.scrollLeft = 0; });
 
   /* ---------------------------------------------------------------- projection: transform and opacity only */
@@ -475,7 +504,7 @@
   var FLAT = "translate3d(0px,0px,0) rotateX(0deg) rotateY(0deg) scale(1)", PASS = 560, DRIFT = .34;
   function pose(x, y, q) { return FOLDS ? FOLDS.flat(x, y, q) : "translate3d(" + x.toFixed(2) + "px," + y.toFixed(2) + "px,0) scale(" + q.toFixed(5) + ")"; }
   function project() {
-    var near = Math.round(nav.p), off = cam.z - near * S, lock = 1 - smooth(140, 900, Math.abs(off)), calm = REDUCED ? 1 : 1 - smooth(2.5, 4.4, Math.abs(nav.v)), gl = html.classList.contains("is-gl");
+    var near = Math.round(nav.p), off = cam.z - near * S, lock = 1 - smooth(140, 900, Math.abs(off)), calm = (nav.p < .01 ? 0 : 1) * (REDUCED ? 1 : 1 - smooth(2.5, 4.4, Math.abs(nav.v))) * (HALL.D > 1 ? smooth(1.1, 1.6, HALL.D) : 1);
     for (var i = 0; i < OBJS.length; i++) {
       var o = OBJS[i], rem = o.room * S - cam.z, a = 0, d = 0, e = 0;
       if (rem > -620 && rem < 1700) {
@@ -483,7 +512,7 @@
         if (rem > 0) { a = 1 - smooth(240, 1500, rem + o.dz * 1.4); if (o.fold && !REDUCED && o.room === LAST) e = smooth(80, 1050, rem); }
         else if (o.fold && !REDUCED) { e = clamp((-rem - 18) / (PASS - 18), 0, 1); d -= rem * DRIFT; a = 1 - smooth(.62, 1, e); }
         else a = 1 - smooth(120, 520, -rem - o.dz * .5);
-        a *= calm; if (o.take && gl) a *= 1 - smooth(8, 130, Math.abs(rem));
+        a *= calm;
       }
       // a card out of range keeps its layer and its raster: nearly clear, never gone, and back at its resting size
       if (a < .012 || d < 120) { if (o.on !== false) { o.on = false; o.el.classList.remove("is-on", "is-live"); o.live = false; put(o, "opacity", ".0004"); put(o, "transform", FLAT); } continue; }
@@ -509,7 +538,7 @@
   }
 
   // On a phone the clearings follow the text up the screen, so words never sit on top of the drawing.
-  function pocketClear() { var y = window.scrollY, out = []; OBJS.forEach(function (o) { var t = o.top - y; if (t < H + 60 && t + o.oh > -60 && !o.card) out.push({ fixed: 1, a: .7, x: W / 2, y: t + o.oh / 2, w: W + 80, h: o.oh }); }); FIELD.setClearings(out); }
+  function pocketClear() { var y = window.scrollY, out = []; OBJS.forEach(function (o) { var t = o.top - y; if (t < H + 60 && t + o.oh > -60 && !o.card) out.push({ fixed: 1, a: .7, x: W / 2, y: t + o.oh / 2, w: W + 80, h: o.oh }); }); if (y < H) $$(".hall__id, .hall__go, .cap").forEach(function (e) { var b = e.getBoundingClientRect(); if (b.height) out.push({ fixed: 1, a: .9, x: W / 2, y: b.top + b.height / 2, w: W + 120, h: b.height + 10 }); }); FIELD.setClearings(out); }
 
   /* ---------------------------------------------------------------- atmosphere */
   var TONE = { d: 0, p: 0, set: false }, theme = $('meta[name="theme-color"]');
@@ -522,40 +551,31 @@
     TONE.d += clamp(t.d - TONE.d, -m, m); TONE.p += clamp(t.p - TONE.p, -m, m); return MODE !== "flat" && (Math.abs(t.d - TONE.d) > .002 || Math.abs(t.p - TONE.p) > .002);
   }
 
-  /* ---------------------------------------------------------------- gauge, focus ring, dock */
-  var gauge = { ys: [], el: null }, RING = 104, ACT = -1, curRoom = -1, mm = 0;
+  /* ---------------------------------------------------------------- header, strip, dock
+     The strip is the folded screen again, small, under every room: thirteen swatches, the one you are in named. */
+  var ACT = -1, curRoom = -1, more = null;
   function buildHUD() {
-    $("#gauge").innerHTML = '<i class="gauge__n" id="needle"></i>' + ROOMS.map(function (r, k) { return '<button type="button" data-room="' + k + '"' + (k && r.wing !== ROOMS[k - 1].wing ? ' class="is-first"' : "") + '><b>' + pad2(k) + "</b><span>" + esc(T(r.name)) + "</span></button>"; }).join(""); $("#gauge").setAttribute("aria-label", L("Rooms", "展厅"));
     var m = $("#mseg"); m.setAttribute("aria-label", L("View", "视图")); $('[data-mv="space"]', m).innerHTML = ICON.space + "<span>" + L("Spatial", "空间") + "</span>"; $('[data-mv="flat"]', m).innerHTML = ICON.flat + "<span>" + L("Reading", "阅读") + "</span>";
-    $("#ring-s").innerHTML = ROOMS.map(function (r, k) { return '<b style="left:' + k * RING + 'px">' + pad2(k) + "</b>"; }).join(""); $("#ring-s").style.setProperty("--w", LAST * RING + 1040 + "px"); $("#ring").setAttribute("aria-label", L("Focus ring: drag to travel", "对焦环：拖动即可移动")); $("#ring-h").textContent = L("Scroll to walk in, or turn this ring", "滚动走进去，或转动这个对焦环");
-    $("#avail").textContent = L("Open for projects", "开放合作"); $("#cv").textContent = L("Résumé", "履历"); $("#cv").href = "resume.html?lang=" + lang; $("#skip").textContent = L("Skip to content", "跳到正文");
-    $("#dock-prev").setAttribute("aria-label", L("Previous room", "上一个展厅")); $("#dock-next").setAttribute("aria-label", L("Next room", "下一个展厅")); $("#dock-now").setAttribute("aria-label", L("Open the directory", "打开作品目录")); SN.viewer.label(L("Close", "关闭")); buildDir();
-    $$("#gauge [data-room]").forEach(function (b) { b.addEventListener("click", function () { sfx("tap"); goRoom(+b.dataset.room); }); });
-    setSound(SFX.on && !!SFX.ctx); curRoom = -1; viewButtons(); ringMeasure();
+    $("#all").innerHTML = ICON.fold + "<span>" + L("All " + SN.projects.length + " works", "全部 " + SN.projects.length + " 件") + "</span>"; $("#all").setAttribute("aria-label", L("All works: back to the folded screen", "全部作品：回到屏风"));
+    $("#tabs").setAttribute("aria-label", L("Other rooms", "其他房间")); $("#tabs").innerHTML = REST_ROOMS.map(function (k) { return '<button type="button" data-room="' + k + '">' + esc(T(ROOMS[k].tab || ROOMS[k].name)) + "</button>"; }).join("");
+    $("#cv").textContent = L("Résumé", "履历"); $("#cv").href = "resume.html?lang=" + lang; $("#skip").textContent = L("Skip to content", "跳到正文");
+    $("#strip").setAttribute("aria-label", L("All works", "全部作品")); $("#strip").innerHTML = '<ol>' + ROOMS.map(function (r, k) { return r.p ? '<li' + (k > 1 && ROOMS[k - 1].wing !== r.wing ? ' class="is-first"' : "") + '><button type="button" data-room="' + k + '" aria-label="' + esc(pad2(k) + " " + T(r.name)) + '"><i style="' + thumb(r.i, .30) + '"></i><span><b>' + pad2(k) + "</b>" + esc(T(r.name)) + "</span></button></li>" : ""; }).join("") + "</ol>";
+    $("#dock-prev").setAttribute("aria-label", L("Previous room", "上一个展厅")); $("#dock-next").setAttribute("aria-label", L("Next room", "下一个展厅")); $("#dock-now").setAttribute("aria-label", L("Back to all works", "回到全部作品")); SN.viewer.label(L("Close", "关闭"));
+    $$("#strip [data-room], #tabs [data-room]").forEach(function (b) { b.addEventListener("click", function () { sfx("tap"); goRoom(+b.dataset.room); }); });
+    setSound(SFX.on && !!SFX.ctx); curRoom = -1; viewButtons();
   }
   function viewButtons() { $$("#mseg [data-mv]").forEach(function (b) { b.setAttribute("aria-pressed", String((b.dataset.mv === "flat") === (MODE === "flat"))); }); }
-  function ringMeasure() { gauge.ys = $$("#gauge [data-room]").map(function (b) { return b.offsetTop + b.offsetHeight / 2; }); gauge.el = $("#needle"); }
   function roomNow() { if (MODE3D) return clamp(Math.round(nav.p), 0, LAST); var k = 0, q = window.scrollY + H * .42; for (var i = 0; i < N; i++) if (ROOMTOP[i] <= q) k = i; if (window.scrollY + H >= DOCH - 4) k = LAST; return k; }
-  function hud(lock) {
+  function hud() {
     var k = roomNow();
     if (k !== curRoom) {
-      if (curRoom >= 0 && MODE3D && nav.v) sfx("detent"); curRoom = k; $$("[data-room]").forEach(function (b) { b.setAttribute("aria-current", String(+b.dataset.room === k)); });
-      $("#dock-no").textContent = pad2(k); $("#dock-name").textContent = T(ROOMS[k].name); var r = $("#ring"); r.setAttribute("aria-valuemin", 0); r.setAttribute("aria-valuemax", LAST); r.setAttribute("aria-valuenow", k); r.setAttribute("aria-valuetext", pad2(k) + " " + T(ROOMS[k].name)); $$("#ring-s b").forEach(function (b, i) { b.classList.toggle("is-on", i === k); });
+      if (curRoom >= 0 && MODE3D && nav.v) sfx("detent"); curRoom = k; $$("[data-room]").forEach(function (b) { b.setAttribute("aria-current", String(+b.dataset.room === k)); }); html.classList.toggle("is-hall", k === 0); if (MODE3D && ROOMS[k].kind === "project" && !HALL.diving) HALL.cur = k;
+      $("#dock-no").textContent = pad2(k); $("#dock-name").textContent = T(ROOMS[k].name);
     }
     if (!MODE3D) { var ms = Math.max(1, DOCH - H); $("#dock-bar").style.transform = "scaleX(" + clamp(window.scrollY / ms, 0, 1).toFixed(4) + ")"; return; }
-    var g0 = clamp(Math.floor(nav.p), 0, LAST), ya = gauge.ys[g0] || 0, yb = gauge.ys[Math.min(LAST, g0 + 1)] || ya; gauge.el.style.transform = "translate3d(0," + (ya + (yb - ya) * (nav.p - g0) - 3.5).toFixed(1) + "px,0)"; $("#ring-s").style.transform = "translate3d(" + (-nav.p * RING).toFixed(1) + "px,0,0)";
-    var n = Math.round(50 * cam.f / F); if (n !== mm) { mm = n; $("#ring-mm").textContent = n + " mm"; } var foc = lock > .985; if (foc !== hud.f) { hud.f = foc; $("#ring").classList.toggle("is-lock", foc); }
     act(Math.abs(nav.p - k) < .1 && Math.abs(nav.v) < .6 ? k : -1);
   }
   function act(k) { if (k === ACT || (k < 0 && ACT >= 0 && Math.abs(nav.p - ACT) < .12)) return; if (ACT >= 0 && ROOMS[ACT].bench) ROOMS[ACT].bench.leave(); ACT = k; if (k >= 0 && ROOMS[k].bench) ROOMS[k].bench.enter(); }
-  function hintOff() { if (hintOff.d) return; hintOff.d = 1; $("#ring-h").classList.add("is-off"); }
-  (function () {
-    var r = $("#ring"), from = null;
-    r.addEventListener("pointerdown", function (e) { if (e.button) return; e.preventDefault(); r.setPointerCapture(e.pointerId); r.focus({ preventScroll: true }); from = { x: e.clientX, x0: e.clientX }; nav.hold = true; r.classList.add("is-drag"); });
-    r.addEventListener("pointermove", function (e) { if (!from) return; var d = from.x - e.clientX; from.x = e.clientX; if (d) push(d / RING, 16); });
-    var end = function (e) { if (!from) return; var tap = Math.abs(e.clientX - from.x0) < 4, x0 = from.x0; from = null; nav.hold = false; r.classList.remove("is-drag"); if (tap && e.type === "pointerup") { var b = r.getBoundingClientRect(); goRoom(nav.p + (x0 - b.left - b.width / 2) / RING); } else { nav.last = performance.now(); armSettle(); } }; r.addEventListener("pointerup", end); r.addEventListener("pointercancel", end);
-    r.addEventListener("keydown", function (e) { var d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageDown: 1, PageUp: -1 }[e.key]; if (d) { e.preventDefault(); goRoom(goal() + d); } else if (e.key === "Home") { e.preventDefault(); goRoom(0); } else if (e.key === "End") { e.preventDefault(); goRoom(LAST); } });
-  })();
 
   /* in the column views a bench wakes when it scrolls into view */
   var IO = "IntersectionObserver" in window ? new IntersectionObserver(function (es) { if (MODE3D) return; es.forEach(function (e) { if (e.target.id === "reel-v") { reelVisible(e.isIntersecting); return; } var b = ROOMS[+e.target.dataset.r].bench; if (!b || !!e.target.inview === e.isIntersecting) return; e.target.inview = e.isIntersecting; b[e.isIntersecting ? "enter" : "leave"](); }); }, { threshold: 0, rootMargin: "0px 0px -22% 0px" }) : null;
@@ -567,20 +587,21 @@
   function loop(now) {
     var raw = lastT ? now - lastT : 16.7, dt = clamp(raw / 1000, .001, .1), more = false, lock = 1; lastT = now;
     if (MODE3D) {
-      integrate(dt); cam.z = track(nav.p); var speed = REDUCED ? 0 : Math.abs(nav.v), b = smooth(.35, 5, speed);
+      integrate(dt); jump(); cam.z = track(nav.p); var speed = REDUCED ? 0 : Math.abs(nav.v), b = smooth(.35, 5, speed), turning = HALL.step(dt, nav.p);
       cam.breath += (b - cam.breath) * (1 - Math.exp(-dt * 9)); if (Math.abs(b - cam.breath) < 1e-3) cam.breath = b; cam.f = F * (1 - .2 * cam.breath);     // the lens widens on a fast dolly and closes as it settles
       var g = REDUCED ? 1 : 1 - Math.exp(-dt * 7); cam.x += (cam.tx - cam.x) * g; cam.y += (cam.ty - cam.y) * g; if (Math.abs(cam.tx - cam.x) + Math.abs(cam.ty - cam.y) < .12) { cam.x = cam.tx; cam.y = cam.ty; }
-      MOVING = nav.v !== 0 || nav.p !== nav.t || cam.breath > 0; if (MOVING) rest(false); lock = project(); reelVisible(cam.z < 420);
-      more = MOVING || cam.x !== cam.tx || cam.y !== cam.ty; if (!MOVING && REST !== true) { rest(true); if (nav.mode === "settle" || nav.mode === "go") sfx("lock", .45); nav.mode = "rest"; }
+      MOVING = nav.v !== 0 || nav.p !== nav.t || cam.breath > 0 || HALL.diving; if (MOVING) rest(false); lock = project(); reelVisible(nav.p < .3 && HALL.cur === 0 && !HALL.diving);
+      more = MOVING || turning || cam.x !== cam.tx || cam.y !== cam.ty; if (!MOVING && REST !== true) { rest(true); if (nav.mode === "settle" || nav.mode === "go") sfx("lock", .45); nav.mode = "rest"; }
     } else {
       MOVING = false; if (MODE === "pocket") { var z = pocketZ(window.scrollY), pz = cam.z; cam.z = REDUCED ? z : cam.z + (z - cam.z) * (1 - Math.exp(-dt * 13)); if (Math.abs(z - cam.z) < 1) cam.z = z; nav.v = (cam.z - pz) / S / dt; pocketFrame(); more = cam.z !== z || Math.abs(nav.v) > .01; if (!more) nav.v = 0; }
     }
     if (tone(dt)) more = true; studio();
     if (MODE !== "flat") {
-      var P3 = MODE3D, st = { narrow: !P3, x: P3 ? cam.x * .8 : 0, y: P3 ? cam.y * .8 : 0, z: cam.z, f: P3 ? cam.f : F, u: P3 ? U : W / 900, cx: P3 ? CX : W / 2, cy: P3 ? CY : H * .47, wx: P3 ? 1 : .5, wy: P3 ? 1 : 1.25, deep: TONE.d, warm: TONE.p, gal: P3 ? gallery() : 0, rush: REDUCED ? 0 : smooth(.6, 5.6, Math.abs(nav.v)), moving: MOVING, streak: REDUCED ? 0 : clamp(nav.v * (P3 ? 62 : 40), -620, 620), lock: P3 ? lock : 1, ret: P3 && !REDUCED ? smooth(.02, .16, Math.abs(nav.v)) * .9 : 0, split: P3 ? 1 - lock : 0 };
+      var P3 = MODE3D, st = { narrow: !P3, x: P3 ? cam.x * .8 : 0, y: P3 ? cam.y * .8 : 0, z: cam.z, f: P3 ? cam.f : F, u: P3 ? U : W / 900, cx: P3 ? CX : W / 2, cy: P3 ? CY : H * .47, wx: P3 ? 1 : .5, wy: P3 ? 1 : 1.25, deep: TONE.d, warm: TONE.p, gal: P3 ? gallery() : 0, rush: REDUCED ? 0 : smooth(.6, 5.6, Math.abs(nav.v)), moving: MOVING, streak: REDUCED ? 0 : clamp(nav.v * (P3 ? 62 : 40), -620, 620), hall: null, lock: P3 ? lock : 1, ret: P3 && !HALL.diving && !REDUCED ? smooth(.02, .16, Math.abs(nav.v)) * .9 : 0, split: P3 ? 1 - lock : 0 };
+      if (P3) { var e = HALL.view(st.x, st.y, nav.p, cam.z); st.hall = HALL.state(e, [(cam.x / 90 + .5) * W, (cam.y / 56 + .5) * H]); if (HALL.D <= 1) { st.ox = e[0] - st.x; st.oy = e[1] - st.y; st.x = e[0]; st.y = e[1]; if (inHall()) st.z = e[2]; } st.reel = inHall() ? (HALL.cur === 0 ? HALL.leaves[0].o : 0) * (1 - smooth(0, .2, HALL.D)) : nav.p < .3 && HALL.cur === 0 ? 1 - smooth(.01, .22, nav.p) : 0; if (nav.p < .6) st.ret = 0; }
       SNAP = st; if (FIELD && LIT) { if (!P3) pocketClear(); GPU.mark("corridor"); if (FIELD.draw(st, dt)) more = true; if (MOVING && lastT) FIELD.pace(raw); } else if (NOGL) sketch(st);
     }
-    hud(lock); if (more) requestAnimationFrame(loop); else running = false;
+    hud(); if (more) requestAnimationFrame(loop); else running = false;
   }
   // The lamps are down in the entry, low while a room is being read, and come up as the camera walks.
   function gallery() { var k = Math.round(cam.z / S), a = smooth(40, 480, Math.abs(cam.z - k * S)), b = k ? .34 : .05; return b + (1 - b) * a; }
@@ -592,39 +613,15 @@
 
   /* ---------------------------------------------------------------- views */
   function setMode(m, keep) {
-    var room = curRoom < 0 ? 0 : curRoom; if (ACT >= 0 && ROOMS[ACT].bench) ROOMS[ACT].bench.leave(); ACT = -1;
+    var room = curRoom < 0 ? 0 : curRoom; if (ACT >= 0 && ROOMS[ACT].bench) ROOMS[ACT].bench.leave(); ACT = -1; HALL.land();
     MODE = m; MODE3D = m === "3d"; html.classList.toggle("is-3d", MODE3D); html.classList.toggle("is-pocket", m === "pocket"); html.classList.toggle("is-flat", m === "flat"); html.classList.remove("is-moving");
-    OBJS.forEach(function (o) { o.el.style.transform = o.el.style.opacity = ""; o.el.classList.remove("is-on", "is-live"); o.on = o.live = null; o.st = {}; }); REST = null; TONE.set = false; hud.f = null; hudEl.dataset.tone = m === "flat" ? "light" : "dark"; if (theme) theme.content = m === "flat" ? "#e9ece8" : "#0a0f15"; glOn();
-    measure(); viewButtons(); observe(); hangPlates(); reelVis = false; if (keep) goRoom(room, true); if (MODE3D) syncScroll(); curRoom = -1; kick();
+    OBJS.forEach(function (o) { o.el.style.transform = o.el.style.opacity = ""; o.el.classList.remove("is-on", "is-live"); o.on = o.live = null; o.st = {}; }); REST = null; TONE.set = false; hudEl.dataset.tone = m === "flat" ? "light" : "dark"; if (theme) theme.content = m === "flat" ? "#e9ece8" : "#0a0f15"; glOn();
+    measure(); viewButtons(); observe(); HALL.watch(); hangPlates(); reelVis = false; if (keep) goRoom(room, true); if (MODE3D) syncScroll(); curRoom = -1; kick();
   }
   $$("#mseg [data-mv]").forEach(function (b) { b.addEventListener("click", function () { var flat = b.dataset.mv === "flat", m = flat ? "flat" : WIDE.matches ? "3d" : "pocket"; setPref(WIDE.matches ? "sn4-view" : "sn4-mview", flat ? "flat" : "space"); sfx("tap"); if (m !== MODE) setMode(m, true); }); });
   $$(".snd").forEach(function (b) { b.addEventListener("click", function () { setSound(!SFX.on); }); });
 
-  /* the directory: every work with its picture, by wing. One list for all three views */
-  var dir = $("#dir"), dirFrom = null, wingOn = "";
-  function buildDir() {
-    $("#dir-open span").textContent = L("All works", "作品目录"); $("#dir-open b").textContent = SN.projects.length; $("#dir-h").textContent = L("All works", "作品目录"); $("#dir-x").textContent = L("Close", "关闭"); $("#dir-f").setAttribute("aria-label", L("Filter by wing", "按展区筛选"));
-    $("#dir-f").innerHTML = '<button type="button" data-wing="">' + L("All", "全部") + " <small>" + SN.projects.length + "</small></button>" + WINGS.map(function (w) { return '<button type="button" data-wing="' + w.id + '">' + esc(T(w.short || w.name)) + " <small>" + w.rooms.length + "</small></button>"; }).join("");
-    $("#dir-b").innerHTML = WINGS.map(function (w) {
-      return '<section class="dw dw--' + w.id + '" data-in="' + w.id + '" style="--n:' + w.rooms.length + '"><header><h3>' + esc(T(w.name)) + "</h3><p>" + esc(T(w.line)) + "</p></header><ul>" + w.rooms.map(function (k) {
-        var p = ROOMS[k].p; return '<li><button type="button" class="dt" data-room="' + k + '"><span class="dt__p" ' + (p.cover ? 'data-cover="' + SN.resolve(p.cover) + '"' : 'style="' + thumb(ROOMS[k].i, 1) + '"') + '></span><span class="dt__n"><b>' + pad2(k) + "</b>" + esc(T(p.title)) + "</span><small>" + esc(T(p.short || p.summary)) + '</small></button><button type="button" class="dt__i" data-inspect="' + esc(p.id) + '" aria-label="' + esc(L("Details: ", "详情：") + T(p.title)) + '">' + L("Details", "详情") + "</button></li>";
-      }).join("") + "</ul></section>";
-    }).join("") + '<section class="dw dw--more" data-in=""><header><h3>' + L("Also in the corridor", "走廊里的其他房间") + "</h3></header><ul>" + [0].concat(REST_ROOMS).map(function (k) { return '<li><button type="button" class="btn btn--s" data-room="' + k + '"><b>' + pad2(k) + "</b>" + esc(T(ROOMS[k].name)) + "</button></li>"; }).join("") + '<li><a class="btn btn--s" href="resume.html?lang=' + lang + '">' + L("One-page résumé", "一页履历") + "</a></li></ul></section>";
-    $$("[data-wing]", dir).forEach(function (b) { b.addEventListener("click", function () { sfx("detent"); filter(b.dataset.wing); }); });
-    $$("[data-room]", dir).forEach(function (b) { b.addEventListener("click", function () { closeDir(true); sfx("tap"); goRoom(+b.dataset.room); }); }); filter(wingOn); if (!dir.hidden) covers();
-  }
-  function filter(id) { wingOn = id; dir.classList.toggle("is-f", !!id); $$("[data-wing]", dir).forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.wing === id)); }); $$("[data-in]", dir).forEach(function (s) { s.hidden = !!id && s.dataset.in !== id; }); $("#dir-b").scrollTop = 0; }
-  // the pictures load when the directory is first opened
-  function covers() { $$("[data-cover]", dir).forEach(function (s) { s.style.backgroundImage = "url('" + s.dataset.cover + "')"; s.removeAttribute("data-cover"); }); }
-  function openDir(id, from) { dirFrom = from || document.activeElement; if (!drawer.hidden) closeWork(true); filter(id || ""); covers(); dir.hidden = false; studio(); html.classList.add("has-drawer"); $$("#dock-now, #dir-open").forEach(function (b) { b.setAttribute("aria-expanded", "true"); }); sfx("paper"); requestAnimationFrame(function () { dir.classList.add("is-open"); $(".dir__panel").focus({ preventScroll: true }); var c = $('#dir-b .dt[aria-current="true"]'); if (c) c.scrollIntoView({ block: "center" }); }); }
-  function closeDir(quiet) {
-    if (dir.hidden) return; dir.classList.remove("is-open"); html.classList.remove("has-drawer"); $$("#dock-now, #dir-open").forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
-    setTimeout(function () { if (!dir.classList.contains("is-open")) { dir.hidden = true; studio(); } }, REDUCED ? 0 : 220); if (!quiet && dirFrom && document.contains(dirFrom)) dirFrom.focus({ preventScroll: true });
-  }
-  $("#dir-open").addEventListener("click", function () { openDir("", this); }); $("#dock-now").addEventListener("click", function () { if (dir.hidden) openDir("", this); else closeDir(); });
-  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-dir]"); if (b) openDir(b.dataset.dir, b); });
-  $$("[data-dclose]", dir).forEach(function (e) { e.addEventListener("click", function () { closeDir(); }); });
-  dir.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); closeDir(); } else if (e.key === "Tab") trap(e, $(".dir__panel")); });
+  $("#all").addEventListener("click", function () { sfx("tap"); closeWork(true); goRoom(0); }); $("#dock-now").addEventListener("click", function () { sfx("tap"); goRoom(0); });
   $("#dock-prev").addEventListener("click", function () { goRoom(roomNow() - 1); }); $("#dock-next").addEventListener("click", function () { goRoom(roomNow() + 1); });
 
   var rz = 0, seenW = 0;
@@ -648,10 +645,9 @@
     var i = SN.projects.findIndex(function (p) { return p.id === m[2]; }); if (i < 0) return; goRoom(roomOfProject(m[2]), true); openWork(i, $("#mark"));
   }
   window.addEventListener("hashchange", visit); $("#mark").addEventListener("click", function (e) { e.preventDefault(); closeWork(true); goRoom(0); });
-  $("#avail").addEventListener("click", function () { sfx("tap"); goRoom(RM.contact); });
 
   /* ---------------------------------------------------------------- WebGL corridor */
-  function labels() { var c = getComputedStyle(document.body); hangings(); FIELD.build(ROOMS.map(function (r) { return { label: T(r.name), motif: r.motif, count: r.count, profile: r.profile, warm: r.warm || 0, hang: r.hang, flip: r.side === "left" }; })); FIELD.drawLabels({ sans: c.fontFamily, mono: '"IBM Plex Mono", monospace' }); plates(); }
+  function labels() { var c = getComputedStyle(document.body); hangings(); HALL.pictures(); FIELD.build(ROOMS.map(function (r) { return { label: T(r.name), motif: r.motif, count: r.count, profile: r.profile, warm: r.warm || 0, hang: r.hang, flip: r.side === "left" }; })); FIELD.drawLabels({ sans: c.fontFamily, mono: '"IBM Plex Mono", monospace' }); plates(); }
   // The entry's layers belong to WebGL from the start, so the plain version never flashes up first. On a machine that
   // needs longer than a second to compile, the plain version stands in until the corridor is ready.
   var SLOW = false;
@@ -663,15 +659,15 @@
     Promise.all([corridor, Promise.race([easel, new Promise(function (ok) { setTimeout(ok, 12000); })])]).then(function () { clearTimeout(late); LIT = true; GPU.litAt = Math.round(performance.now()); if (FIELD) $("#field").classList.add("is-on"); glOn(); if (MODE3D) refit(); else kick(); });
   }
   // The pictures are fetched once the corridor is on show. The column views have no walls to hang them on.
-  function hangPlates() { if (hangPlates.d || !MODE3D || !FIELD || !FIELD.wall || (navigator.connection && navigator.connection.saveData)) return; hangPlates.d = 1; FIELD.wall.hang(PLATES.map(function (x) { return SN.resolve(x); })); }
+  function hangPlates() { if (MODE3D) HALL.pictures(); if (hangPlates.d || !MODE3D || !FIELD || !FIELD.wall || (navigator.connection && navigator.connection.saveData)) return; hangPlates.d = 1; FIELD.wall.hang(PLATES.map(function (x) { return SN.resolve(x); })); }
   function initField() {
     var done, corridor = new Promise(function (ok) { done = ok; }); if (window.SNField) try {
       FIELD = window.SNField.create($("#field"), { F: F, S: S, roomZ: roomZ, waveform: MEDIA.waveform, reel: location.protocol === "file:" ? null : MEDIA.reel, reduced: REDUCED, figures: FIGS.map(function (x) { return x.f.value; }), verdicts: SN.samples.guard.cases.map(function (c) { return c[1]; }), kick: kick, mark: function () { GPU.mark("corridor"); },
-        ready: function () { done(); if (LIT) { if (MODE3D) refit(); else kick(); } }, fail: function () { FIELD = null; NOGL = true; done(); glOn(); kick(); } });
+        ready: function () { done(); if (LIT) { if (MODE3D) refit(); else kick(); } }, fail: function () { FIELD = null; NOGL = true; HALL.stills(); done(); glOn(); kick(); } });
     } catch (e) { FIELD = null; }
-    light(corridor); if (!FIELD) { NOGL = true; done(); kick(); return; }
+    light(corridor); if (!FIELD) { NOGL = true; HALL.stills(); done(); kick(); return; }
     glOn(); labels(); var r = ROOMS.findIndex(function (x) { return x.motif === "points"; }); hangPlates(); if (r > 0) FIELD.constellation(r, ROOMS[r].count || 531, 72);
-    FIELD.resize(W, H); if (reelPlace) reelPlace(); FIELD.start(); if (r > 0 && ROOMS[r].bench && ROOMS[r].bench.relink) ROOMS[r].bench.relink(); SN.stage = { field: FIELD, nav: nav, cam: cam, get lit() { return LIT; } };
+    FIELD.resize(W, H); if (reelPlace) reelPlace(); FIELD.start(); if (r > 0 && ROOMS[r].bench && ROOMS[r].bench.relink) ROOMS[r].bench.relink(); SN.stage = { field: FIELD, nav: nav, cam: cam, hall: HALL, get lit() { return LIT; } };
     [["uMural", MEDIA.strip], ["", MEDIA.poster]].forEach(function (m) { if (!m[1]) return; var im = new Image(); im.onload = function () { if (!FIELD) return; if (m[0]) FIELD.image(m[0], im); else if (FIELD.take) FIELD.take.poster(im); kick(); }; im.src = SN.resolve(m[1]); });
   }
 
@@ -681,5 +677,5 @@
   visit(); TONE.set = false; remember.on = true; kick();
   initField();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { refit(); if (FIELD) labels(); });
-  if (/[?&]perf\b/.test(location.search)) { var s = document.createElement("script"); s.src = "perf.js?v=20270102v44"; document.body.appendChild(s); }
+  if (/[?&]perf\b/.test(location.search)) { var s = document.createElement("script"); s.src = "perf.js?v=20270103v6a"; document.body.appendChild(s); }
 })();

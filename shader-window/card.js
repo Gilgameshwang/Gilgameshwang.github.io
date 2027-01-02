@@ -73,7 +73,7 @@
   function act(what) { if (!E || !on) return; if (what === "fill") { if (c.REDUCED) E.still(); else E.splash(.5, .5, 2.2, 1.1); } else E.clear(); }
   // the plate that stands in for the engine: chalk while a drawing is prepared, the finished oil where there is no engine
   function still() {
-    if (!root) return; root.classList.toggle("is-off", dark); var i = $(".easel__still", root), src = SN.resolve("media/gallery/" + key + (dark && chan.paint ? "-paint" : "-line") + ".webp?v=20270102v44"); if (i.getAttribute("src") !== src) i.src = src; if (!E || !E.shown) root.classList.toggle("is-wait", !dark);
+    if (!root) return; root.classList.toggle("is-off", dark); var i = $(".easel__still", root), src = SN.resolve("media/gallery/" + key + (dark && chan.paint ? "-paint" : "-line") + ".webp?v=20270103v6a"); if (i.getAttribute("src") !== src) i.src = src; if (!E || !E.shown) root.classList.toggle("is-wait", !dark);
   }
   function paint() {
     $$("[data-chan]", root).forEach(function (b) { b.setAttribute("aria-pressed", String(chan[b.dataset.chan])); }); $$("[data-draw]", root).forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.draw === key)); });

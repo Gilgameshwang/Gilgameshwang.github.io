@@ -2,13 +2,16 @@
    app.js owns the camera and the frame loop. This file never schedules a frame of its own: it draws when asked and
    reports whether one of its own tweens still needs another frame, so a camera at rest costs nothing.
 
+   Guests draw in this context too: walls.js, take.js and fold.js bring their own shaders and are called from here.
+
    Two passes
      scene   the building (one full-screen shader that intersects each pixel with the corridor, its portals and their
              reflection in the floor), the pictures on its walls (walls.js), then the data that hangs in it: lines, panels,
              points, soft cards. Drawn into a
              texture at a scale that follows the GPU while the camera moves, and always at full size at rest.
      screen  that texture through the lens (colour splits at the edge on a fast dolly, dither against banding), then
-             the entry's plates from take.js. While the reel plays and the camera rests, only this pass repeats.
+             the folded screen of the entry hall (fold.js) and the reel's plates in front of it (take.js).
+             While a film plays and the camera rests, only this pass repeats.
 
    Everything is projected with the formula app.js uses for the DOM cards (scale = focal / distance), so WebGL and
    page agree to the pixel. Edges are antialiased in the shaders. Every program is compiled, linked and drawn once
@@ -237,6 +240,7 @@ void main() {
   vec2 q = vec2(position.x, position.y * .5 + .5); vec3 w = flip(aP + aX * q.x + aY * q.y); float d = w.z - uCam.z;
   gl_Position = worldClip(w, d); vT = mix(aT.xy, aT.zw, q); vQ = q; vS = aS;
   vA = aS.y * (aS.x > .5 && aS.x < 1.5 ? smoothstep(300., 900., d) * exp(-pow(max(d - 900., 0.) / 3800., 1.4)) : fog(d) * smoothstep(${f(NEAR)}, 460., d)) * mix(1., .20, uMirror);
+  if (aS.x > 3.5 || (aS.x < .5 && aS.w <= 1.)) vA *= smoothstep(.06, .30, uGal);                          // the names over the portals belong to the walk, not to the hall
   if (aS.x < .5 && aS.w > 1.) vA *= smoothstep(60., 800., abs(uCam.z - aS.w));                               // wall lettering makes room for the page while the camera is parked in front of it
 }`;
   var PANEL_F = HEAD + /* glsl */`
@@ -300,7 +304,8 @@ void main() {
     var SRC = { build: [FULL_V, BUILD_F], line: [LINE_V, LINE_F], dust: [DUST_V, DUST_F], card: [CARD_V, CARD_F], clear: [CLEAR_V, CLEAR_F], panel: [PANEL_V, PANEL_F], point: [POINT_V, POINT_F], lens: [FULL_V, LENS_F] };
     if (window.SNTake) { var t = window.SNTake.shaders(HEAD, VERT); Object.keys(t).forEach(function (k) { SRC[k] = t[k]; }); }
     if (WALLS) { var wt = WALLS.shaders(HEAD, VERT); Object.keys(wt).forEach(function (k) { SRC[k] = wt[k]; }); }
-    var UNITS = { uMural: 0, uMap: 1, uScene: 2, uVid: 3, uCode: 4, uWave: 5, uArt: 6, uPlq: 7 };
+    if (window.SNFold) { var ft = window.SNFold.shaders(HEAD, VERT); Object.keys(ft).forEach(function (k) { SRC[k] = ft[k]; }); }
+    var UNITS = { uMural: 0, uMap: 1, uScene: 2, uVid: 3, uCode: 4, uWave: 5, uArt: 6, uPlq: 7, uLeaf: 8, uFilm: 9, uCur: 10, uGrain: 11, uCurF: 12 };
     function start() {
       G = { P: {}, L: {}, T: {}, cam: new Float32Array(20) };
       function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
@@ -326,7 +331,7 @@ void main() {
     function warm() {
       var st = last || { x: 0, y: 0, z: 0, f: F, u: 1, cx: w / 2, cy: h / 2, wx: 1, wy: 1, deep: 0, warm: 0, gal: 1, rush: 0, streak: 0, lock: 1, ret: 1, split: 0 }, l = Object.keys(G.L).filter(function (k) { return !G.L[k].n; });
       l.forEach(function (k) { fill(k, new Float32Array(G.L[k].size), true); }); ready = true;
-      target(); draw(Object.assign({}, st, { ret: 1 }), .016); if (take) take.warm(); l.forEach(function (k) { G.L[k].n = 0; }); gl.finish();
+      target(); draw(Object.assign({}, st, { ret: 1 }), .016); if (fold) fold.warm(st); if (take) take.warm(); l.forEach(function (k) { G.L[k].n = 0; }); gl.finish();
     }
 
     /* ---------------------------------------------------------------- instanced layers */
@@ -551,14 +556,14 @@ void main() {
     function screen(st, k) {
       if (k !== 1 || !st) camera(st, 1 / q); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, G.tw, G.th); gl.disable(gl.BLEND);
       var u = use("lens"), W = Math.round(G.tw * k) / G.tw, H = Math.round(G.th * k) / G.th; gl.uniform3f(u.uFit, W, H, .014 * st.rush); gl.bindVertexArray(G.full); gl.drawArrays(gl.TRIANGLES, 0, 3); calls++; OVER();
-      if (take) calls += take.draw(st, w, h);
+      if (fold) calls += fold.draw(st); if (take) calls += take.draw(st, w, h);
     }
     function draw(st, dt) {
       if (!ready) { last = st; return false; }
       // at speed the scene softens anyway, so it is drawn at three quarters size and sharpens as the camera slows
       var busy = false, k = 1 - Math.exp(-dt * 5), s = st.moving ? Math.max(.5, Math.round(scale * (1 - .28 * st.rush) * 32) / 32) : 1; calls = 0; last = st; G.now = null;
       [["mix", "mixTo"], ["hit", "hitTo"]].forEach(function (e) { if (Math.abs(R[e[0]] - R[e[1]]) > .004) { R[e[0]] += (R[e[1]] - R[e[0]]) * k; busy = true; } else R[e[0]] = R[e[1]]; });
-      if (take && take.update(st, dt)) busy = true; if (wall && wall.update(dt)) busy = true;
+      if (take && take.update(st, dt)) busy = true; if (wall && wall.update(dt)) busy = true; if (fold && fold.pending) { fold.upload(); busy = true; }
       ln = 0; telemetry(st);
       if (R.hit > .01 && st.lock > .4 && Math.abs(st.z - (R.z - F)) < S) R.hits.forEach(function (x) {
         var p = R.pts[x.i], a = R.hit * (st.lock - .4) / .6; if (!p) return; var c = p.k ? p.s.map(function (v, i) { return v + (p.m[i] - v) * R.mix; }) : p.s;
@@ -574,13 +579,14 @@ void main() {
     /* ---------------------------------------------------------------- boot, loss and recovery */
     function boot() { start(); (function wait() { if (lost) return; if (!linked()) { setTimeout(wait, 12); return; } try { finish(); warm(); } catch (e) { ready = false; if (window.console) console.error(e.message); if (cfg.fail) cfg.fail(); return; } if (wall) wall.again(); if (cfg.ready) cfg.ready(); if (cfg.kick) cfg.kick(); })(); }
     canvas.addEventListener("webglcontextlost", function (e) { e.preventDefault(); lost = true; ready = false; });
-    canvas.addEventListener("webglcontextrestored", function () { lost = false; G = null; aniso = gl.getExtension("EXT_texture_filter_anisotropic"); if (take) take.lose(); if (wall) wall.lose(); boot(); });
+    canvas.addEventListener("webglcontextrestored", function () { lost = false; G = null; aniso = gl.getExtension("EXT_texture_filter_anisotropic"); if (take) take.lose(); if (wall) wall.lose(); if (fold) fold.lose(); boot(); });
     var api = {
       gl: gl, build: build, resize: resize, pace: pace, setPlates: setCards, setClearings: setClearings, drawLabels: drawLabels, constellation: constellation, findPoint: findPoint, setHits: setHits, tick: tick,
       start: boot, image: function (name, src) { try { texture(name, src); } catch (e) { delete IMG[name]; } /* file:// images are off limits */ }, setMix: function (v) { R.mixTo = v; }, draw: function (st, dt) { return lost ? false : draw(st, dt); }, get ready() { return ready; }, get scale() { return G && G.s || 1; }, get info() { return { calls: calls, ticks: ticks, programs: Object.keys(SRC).length }; }
     };
     var take = window.SNTake ? window.SNTake.create({ gl: gl, F: F, use: use, texture: texture, geo: function () { return G; }, X: X, Y: Y, kick: cfg.kick, tick: tick, reel: cfg.reel, waveform: cfg.waveform, reduced: cfg.reduced }) : null; api.take = take;
     var wall = WALLS ? WALLS.create({ gl: gl, X: X, Y: Y, use: use, stamp: stamp, fill: fill, flat: flat, units: UNITS, aniso: aniso, kick: cfg.kick, moving: function () { return !!(last && last.moving); }, geo: function () { return ready || G ? G : null; } }) : null; api.wall = wall;
+    var fold = window.SNFold ? window.SNFold.create({ gl: gl, use: use, units: UNITS, kick: cfg.kick, q: function () { return q; }, geo: function () { return G; } }) : null; api.fold = fold;
     return api;
   }
   window.SNField = { create: create };

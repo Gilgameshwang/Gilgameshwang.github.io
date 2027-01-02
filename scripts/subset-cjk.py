@@ -13,7 +13,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 root = pathlib.Path(__file__).resolve().parent.parent
-files = ["index.html", "resume.html", "app.js", "benches.js", "benches-media.js", "field.js", "take.js", "loupe.js", "walls.js", "folds.js", "shader-window/card.js", "shader-window/scene.js", "data/profile.js", "data/samples.js", "data/survey.js", "resume.js", "covers.js"]
+files = ["index.html", "resume.html", "app.js", "benches.js", "benches-media.js", "field.js", "take.js", "loupe.js", "walls.js", "folds.js", "shader-window/card.js", "shader-window/scene.js", "data/profile.js", "data/samples.js", "data/survey.js", "resume.js", "covers.js", "live.js", "hall.js"]
 used = {c for f in files for c in (root / f).read_text("utf8") if 0x2E80 <= ord(c) <= 0x9FFF or 0xFF00 <= ord(c) <= 0xFFEF}
 out = root / "assets/fonts/noto-sans-sc"
 out.mkdir(parents=True, exist_ok=True)

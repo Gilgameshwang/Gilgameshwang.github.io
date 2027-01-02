@@ -6,8 +6,8 @@
    When nothing moves the loop stops itself and the last picture stays on screen, with its baked layers in memory.
    The corridor always goes first: `cfg.busy()` is true while it is drawing, and then this engine draws nothing, so
    only one WebGL context works in any frame. `cfg.mark()` records every frame for the ?perf readout to check. */
-import { VERT, NOISE, WORLD, PAINT, LAYERS, NEAR, TRAIL, COMPOSITE, MAX_PARTS } from "./glsl.js?v=20270102v44";
-import { PALETTE, PIGMENTS, buildScene, pick, spanFor, depthRange } from "./scene.js?v=20270102v44";
+import { VERT, NOISE, WORLD, PAINT, LAYERS, NEAR, TRAIL, COMPOSITE, MAX_PARTS } from "./glsl.js?v=20270103v6a";
+import { PALETTE, PIGMENTS, buildScene, pick, spanFor, depthRange } from "./scene.js?v=20270103v6a";
 
 const MARGIN = 20; // css px of drawing beyond every edge, so leaning the layers never runs out of picture
 const LEVELS = [ // sheet pixel ratio, sheet pixel budget, ray traced pixel budget

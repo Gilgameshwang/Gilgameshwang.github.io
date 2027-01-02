@@ -3,9 +3,9 @@
      structure  the live frame reduced to its edges, computed from the video in the shader
      picture    the live frame itself
      sound      the film strip, its 152 loudness windows and the playhead
-   At rest they lie flat and register with each other: structure and picture share one frame, split by a cut that
-   follows the pointer. When the camera moves, the plates come apart along the axis and turn, and the camera passes
-   between them. They live in the corridor's own coordinates and are drawn in its screen pass (see field.js), so there
+   At rest they lie flat in front of the folded screen's cover and register with each other: structure and picture share
+   one frame, split by a cut that follows the pointer. On arrival they hang apart along the axis and slide into register
+   while the screen unfolds. When another leaf opens they part again. They live in the corridor's own coordinates and are drawn in its screen pass (see field.js), so there
    is no second context and nothing runs while the camera is elsewhere.
 
    The page still owns the layout. app.js measures the plates' places in the DOM and hands them over, so the controls
@@ -107,7 +107,7 @@ void main() {
 
     function paint() {
       if (!P || !o.geo()) return; dirty = false; var W = Math.round(P.code.w * q), H = Math.round(P.code.h * q), c; if (!W || !H) return; sheet.width = W; sheet.height = H * 4; c = sheet.getContext("2d"); c.clearRect(0, 0, W, H * 4); c.scale(q, q);
-      var u = P.u, lh = 17 * u, x = 15 * u, INK = { p: "#8fa1b3", c: "#eaf2fa", s: "#a9d4ff", n: "#d4ff3a" }; c.textBaseline = "alphabetic";
+      var u = P.cu || P.u, lh = 17 * u, x = 15 * u, INK = { p: "#8fa1b3", c: "#eaf2fa", s: "#a9d4ff", n: "#d4ff3a" }; c.textBaseline = "alphabetic";
       code.forEach(function (d, i) {
         var y = i * P.code.h + 21 * u; c.font = "500 " + 11 * u + "px 'IBM Plex Mono', monospace"; c.fillStyle = "#8fa1b3"; c.fillText(d.name, x, y);
         c.fillStyle = "rgba(168,212,255,.20)"; c.fillRect(0, i * P.code.h + 31 * u, P.code.w, 1 / q); y = i * P.code.h + 49 * u; c.font = "400 " + 11.5 * u + "px 'IBM Plex Mono', monospace";
@@ -116,13 +116,13 @@ void main() {
       o.texture("uCode", sheet);
       if (!wave) { wave = true; var v = o.waveform || [0], row = document.createElement("canvas"); row.width = v.length; row.height = 1; var k = row.getContext("2d"), im = k.createImageData(v.length, 1); v.forEach(function (a, i) { im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = a * 2.55; im.data[i * 4 + 3] = 255; }); k.putImageData(im, 0, 0); o.texture("uWave", row); }
     }
-    // rects: centre and size of each plate at rest, in page pixels from the corridor's axis
+    // P.u scales the plates, P.cu the lettering on the code plate. rects: centre and size of each plate at rest, in page pixels from the corridor's axis
     function place(r) { P = r; dirty = true; }
 
     /* a plate's pose: centre, turn, tilt and size, between lying in the page and hanging on the axis */
     function pose(rest, st, open, lead, e, turn, tilt) {
-      var k = ease(e), z0 = F + (rest.z || 0), s = z0 / F / st.u, keep = 1 - (rest.p || 0) * (1 - k), lock = st.lock;
-      var c = [mix(rest.x * s + st.x * lock * keep, open[0], k), mix(rest.y * s + st.y * lock * keep, open[1], k), mix(z0, open[2], k)], W = mix(rest.w * s, open[3], k), H = mix(rest.h * s, open[4], k), a = turn, b = tilt;
+      var k = ease(e), z0 = F + (rest.z || 0), s = z0 / F / st.u, keep = 1 - (rest.p || 0) * (1 - k), lock = st.lock, ox = st.ox || 0, oy = st.oy || 0;     // ox, oy: where the hall's camera stands. The rest is the sway of the hand
+      var c = [mix(rest.x * s + ox + (st.x - ox) * lock * keep, open[0] + ox, k), mix(rest.y * s + oy + (st.y - oy) * lock * keep, open[1] + oy, k), mix(z0, open[2], k)], W = mix(rest.w * s, open[3], k), H = mix(rest.h * s, open[4], k), a = turn, b = tilt;
       var ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), X = [ca * W, 0, -sa * W], Y = [sa * sb * H, cb * H, ca * sb * H];
       return { o: [c[0] - X[0] / 2 - Y[0] / 2, c[1] - X[1] / 2 - Y[1] / 2, c[2] - X[2] / 2 - Y[2] / 2], x: X, y: Y, n: [sa * cb, -sb, ca * cb], w: W, h: H, z: c[2] };
     }
@@ -133,10 +133,10 @@ void main() {
     function side(p, t, right) { var o0 = p.o, n = p.n, a = right ? p.x : [0, 0, 0]; return { o: [o0[0] + a[0], o0[1] + a[1], o0[2] + a[2]], x: [n[0] * t, n[1] * t, n[2] * t], y: p.y, w: t, h: p.h }; }
 
     function update(st, dt) {
-      S.alive = !st.narrow && !!P && st.z < F + 420 && st.z > -200; if (!S.alive || !hasPic) { S.vo = 0; return false; }
-      // open with distance from the focal plane, and a little with the pointer
-      var away = clamp(Math.abs(st.z) / 280, 0, 1), to = STILL ? 0 : ease(away), w = away > 0 ? 13 : 3.4, d = S.open - to, e = Math.exp(-w * dt), v = (S.vo + w * d) * dt, busy = false;
-      S.open = to + (d + v) * e; S.vo = (S.vo - w * v) * e; if (Math.abs(S.open - to) < 8e-4 && Math.abs(S.vo) < .01) { S.open = to; S.vo = 0; } else busy = true;
+      S.alive = !st.narrow && !!P && (st.reel || 0) > .02; if (!S.alive || !hasPic) { S.vo = 0; return false; }
+      // apart while their leaf is folded, together once it is open
+      var away = 1 - clamp(st.reel, 0, 1), to = STILL ? 0 : ease(away) * .55, w = away > .01 && S.met ? 9 : 3.4, d = S.open - to, e = Math.exp(-w * dt), v = (S.vo + w * d) * dt, busy = false;
+      S.open = to + (d + v) * e; S.vo = (S.vo - w * v) * e; if (Math.abs(S.open - to) < 8e-4 && Math.abs(S.vo) < .01) { S.open = to; S.vo = 0; if (!to) S.met = true; } else busy = true;
       var k = 1 - Math.exp(-dt * 11), cut = S.want == null ? .40 : S.want, h = S.want == null || STILL ? 0 : 1;
       [["cut", cut, 5e-4], ["hover", h, 2e-3], ["px", h ? S.tx : 0, 2e-3], ["py", h ? S.ty : 0, 2e-3]].forEach(function (x) { var g = x[1] - S[x[0]]; if (Math.abs(g) < x[2]) S[x[0]] = x[1]; else { S[x[0]] += g * k; busy = true; } });
       return busy;
@@ -151,8 +151,8 @@ void main() {
       var str = pose({ x: v.x, y: v.y, w: v.w, h: v.h, z: lift * -.2, p: .10 }, st, hang(20, -84, 640, 360), 0, eS, turn(eS, 1), tl(eS, 1));
       var cod = pose({ x: c.x, y: c.y, w: c.w, h: c.h, z: -34 - lift, p: .22 }, st, hang(-300, 44, 540, 540 * c.h / c.w), 0, eC, turn(eC, 1.2), tl(eC, 1.2));
       var wav = pose({ x: s.x, y: s.y, w: s.w, h: s.h, z: 0, p: 0 }, st, hang(20, 292, 720, 190), 0, eW, turn(eW, 0), 1.22 * ease(eW));
-      gl.bindVertexArray(o.geo().full); var G = o.geo(), oe = ease(E), fade = 1;
-      gl.uniform3f(u.uFit, 1, 1, 0); gl.uniform1f(u.uPlay, S.play); gl.uniform1f(u.uLive, S.chap); gl.uniform1f(u.uOpen, oe); gl.uniform1f(u.uRow, (45.5 + 17 * code[S.chap].at) / (c.h / P.u));
+      gl.bindVertexArray(o.geo().full); var G = o.geo(), oe = ease(E), fade = ease((st.reel - .3) / .62); if (fade <= 0) return 0;
+      gl.uniform3f(u.uFit, 1, 1, 0); gl.uniform1f(u.uPlay, S.play); gl.uniform1f(u.uLive, S.chap); gl.uniform1f(u.uOpen, oe); gl.uniform1f(u.uRow, (45.5 + 17 * code[S.chap].at) / (c.h / (P.cu || P.u)));
       gl.uniform4f(u.uMarks, R.chapters[1].f / R.frames, R.chapters[2].f / R.frames, R.chapters[3].f / R.frames, (o.waveform || [0]).length); if (G.s && G.s < 1) gl.uniform3f(u.uFit, G.s, G.s, 0);
       if (oe > .02) { var film = side(pic, 900, true); film.w = 900; if (pic.o[0] + pic.x[0] > 0) n += plate(u, film, 5, fade, 0); }
       n += plate(u, pic, 6, fade * .9, 54); n += plate(u, pic, 0, fade, 2, { uCut: S.cut * (1 - ease(eP)), uOpen: oe }); if (oe > .02) n += plate(u, side(pic, 9, true), 4, fade, 0);
@@ -165,7 +165,7 @@ void main() {
     function image(src) { if (!o.geo() || !o.geo().T) return; gl.activeTexture(gl.TEXTURE3); try { o.texture("uVid", src); hasPic = true; } catch (e) { /* a frame that is not ready yet */ } }
     var poster = null;
     return {
-      update: update, draw: draw, place: place, resize: function (n) { q = n; dirty = true; }, warm: function () { var a = S.alive, b = P, c = hasPic; if (!P) return; S.alive = hasPic = true; draw({ x: 0, y: 0, z: 0, u: 1, lock: 1 }); S.alive = a; P = b; hasPic = c; dirty = true; },
+      update: update, draw: draw, place: place, resize: function (n) { q = n; dirty = true; }, warm: function () { var a = S.alive, b = P, c = hasPic; if (!P) return; S.alive = hasPic = true; draw({ x: 0, y: 0, z: 0, u: 1, lock: 1, reel: 1 }); S.alive = a; P = b; hasPic = c; dirty = true; },
       lose: function () { dirty = true; },
       poster: function (im) { poster = im; if (!S.seen) image(im); if (o.kick) o.kick(); },
       frame: function (v, f) { S.seen = true; S.play = clamp(f / R.frames, 0, 1); S.chap = chapter(f); image(v); if (S.alive) o.tick(); },
@@ -173,7 +173,7 @@ void main() {
       again: function () { if (poster && !hasPic) image(poster); dirty = true; },
       // u, v: pointer inside the frame, 0 to 1, or null when it leaves
       point: function (u, v) { S.want = u == null ? null : clamp(u, 0, 1); if (u != null) { S.tx = u * 2 - 1; S.ty = v * 2 - 1; } if (o.kick) o.kick(); },
-      get open() { return S.open; }
+      get open() { return S.open; }, get ready() { return hasPic; }
     };
   }
   window.SNTake = { shaders: shaders, create: create, html: html, title: function (R, i) { return listing(R)[i].name; } };

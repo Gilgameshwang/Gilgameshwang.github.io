@@ -69,8 +69,8 @@
         zh: "我用 AI 开发产品，用代码制作发布视频。"
       },
       hook: {
-        en: "Thirteen works hang ahead in four wings. Walk through all of them, or go straight to the wing you came for.",
-        zh: "前面挂着十三件作品，分在四个展区。可以一路走过去，也可以直接去你想看的那一区。"
+        en: "Thirteen works stand folded on this screen. Open any of them, then walk in.",
+        zh: "十三件作品都折在这面屏风上。展开任意一件，再走进去看。"
       },
       method: {
         en: "I find the real bottleneck, direct AI coding agents through the build, and let automated tests decide what ships.",
@@ -146,8 +146,8 @@
       { id: "cinema", name: { en: "Procedural and path-traced cinema", zh: "程序化与光追影像" }, short: { en: "Cinema", zh: "影像" }, line: { en: "Shader films, painted light and macro studies.", zh: "着色器短片、光影绘画与微距习作。" } },
       { id: "bench", name: { en: "Engineering benches", zh: "可交互的工程" }, short: { en: "Engineering", zh: "工程" }, line: { en: "Five systems you can operate with your own hands.", zh: "五套可以亲手操作的系统。" } }
     ],
-    // The atelier's easel keeps room 07, which other pages link to. Projects fill the rooms on either side of it.
-    easel: 7,
+    // A work's room has the work's own number, 1 to 13. The atelier with the live easel comes after them.
+    easel: 14,
 
     projects: [
       {

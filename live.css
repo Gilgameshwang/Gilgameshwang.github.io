@@ -1,0 +1,46 @@
+/* Live covers (live.js), used by the résumé grid and by the phone layout of the gallery. */
+.lv { position: relative; container-type: inline-size; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; background: #10161d; color: #f2f5f7; isolation: isolate; user-select: none; -webkit-user-select: none; touch-action: pan-y; --lime: #d4ff3a; }
+.lv__i, .lv__c { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.lv__v { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .22s linear; }
+.lv__v.is-up { opacity: 1; }
+.lv__go { position: absolute; inset: 0; z-index: 2; }
+.lv__k { position: absolute; z-index: 3; left: clamp(8px, 2.2cqw, 16px); top: clamp(8px, 2.2cqw, 16px); padding: 5px 9px; border-radius: 5px; background: rgba(8, 12, 17, .78); font-size: clamp(12px, 2.1cqw, 13.5px); line-height: 1.2; font-weight: 560; pointer-events: none; }
+
+/* the strip: thin at rest, a real target once the hand comes down to it */
+.lv__tl { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: clamp(34px, 9cqw, 64px) clamp(12px, 2.4cqw, 20px) clamp(11px, 2.2cqw, 17px); background: linear-gradient(rgba(6, 9, 13, 0), rgba(6, 9, 13, .74)); opacity: 0; transition: opacity .25s; pointer-events: none; }
+.lv.is-on .lv__tl { opacity: 1; }
+.lv__cap { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 9px; font-size: clamp(13px, 2.3cqw, 15px); line-height: 1.25; white-space: nowrap; } .lv__cap b { overflow: hidden; text-overflow: ellipsis; font-weight: 600; } .lv__cap span { font: 400 clamp(11.5px, 2cqw, 13px)/1 "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.lv__bar0 { position: relative; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .34); transition: transform .18s; transform-origin: 50% 100%; } .is-scrub .lv__bar0 { transform: scaleY(2.6); }
+.lv__on { position: absolute; inset: 0; border-radius: 2px; background: var(--lime); transform: scaleX(0); transform-origin: 0 50%; }
+.lv__tick { position: absolute; top: -3px; width: 2px; height: 9px; margin-left: -1px; background: #fff; } .is-scrub { cursor: ew-resize; } .is-scrub .lv__go { cursor: ew-resize; }
+
+/* surfaces and views */
+.lv__tabs { display: flex; gap: 2px; padding: 2px; border-radius: 7px; background: rgba(8, 12, 17, .8); }
+.lv__tabs button { min-height: clamp(24px, 4.6cqw, 32px); padding: 0 clamp(8px, 1.7cqw, 13px); border: 0; border-radius: 5px; background: none; color: #d5dce2; font: inherit; font-size: clamp(12px, 2.1cqw, 14px); line-height: 1.1; font-weight: 560; white-space: nowrap; cursor: pointer; } .lv__tabs button:hover { color: #fff; } .lv__tabs [aria-pressed="true"] { background: #fff; color: #0c0f13; } .lv__tabs [aria-pressed="true"]:hover { color: #0c0f13; }
+.lv__tabs button:focus-visible { outline: 2px solid var(--lime); outline-offset: 1px; }
+
+/* the client platform: a browser window with a phone leaning into its corner */
+.lv--site { display: grid; grid-template-rows: auto minmax(0, 1fr); background: #0d4634; }
+.lv__top { position: relative; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: clamp(5px, 1cqw, 8px) clamp(6px, 1.2cqw, 10px) clamp(5px, 1cqw, 8px) clamp(12px, 2.2cqw, 18px); background: #0b3628; } .lv__top .lv__tabs { background: rgba(0, 0, 0, .26); }
+.lv__url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 clamp(11.5px, 2cqw, 13.5px)/1.2 "IBM Plex Mono", ui-monospace, monospace; color: #cfe7db; }
+.lv__view { position: relative; overflow: hidden; background: #fff; }
+.lv__site, .lv__desk { position: absolute; inset: 0; transition: transform .42s cubic-bezier(.2, .8, .2, 1), opacity .3s; } .lv__tall { display: block; width: 100%; height: auto; max-width: none; } .is-on .lv__tall { will-change: transform; }
+.lv__rail { position: absolute; z-index: 1; right: 4px; top: 6px; bottom: 6px; width: 5px; border-radius: 3px; background: rgba(13, 30, 24, .14); opacity: 0; transition: opacity .25s; } .is-on .lv__rail { opacity: 1; } .lv__thumb { display: block; width: 100%; min-height: 18px; border-radius: 3px; background: #0d6a4d; }
+.lv__desk { z-index: 3; overflow: hidden; background: #0b0f14; transform: translate3d(0, 101%, 0); pointer-events: none; } .lv__desk img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 0 0; transform: scale(1.34); }
+.lv__app { position: absolute; z-index: 4; right: 5.5%; bottom: 0; height: 92%; aspect-ratio: 444 / 960; overflow: hidden; border-radius: clamp(10px, 2.6cqw, 20px); background: #fff; box-shadow: 0 0 0 clamp(3px, .7cqw, 5px) #10161d, 0 18px 46px 4px rgba(4, 26, 18, .5); transform: translate3d(0, 62%, 0) rotate(3deg); transition: transform .5s cubic-bezier(.2, .9, .2, 1); cursor: pointer; } .lv__app img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.is-on .lv__app { transform: translate3d(0, 76%, 0) rotate(3deg); }
+[data-at="app"] .lv__app { transform: translate3d(0, -4.5%, 0); } [data-at="app"] .lv__site { transform: scale(.965) translate3d(-2%, 0, 0); opacity: .5; } [data-at="app"] .lv__view { background: #0d4634; }
+[data-at="desk"] .lv__desk { transform: none; } [data-at="desk"] .lv__app { transform: translate3d(0, 112%, 0); } [data-at="desk"] .lv__rail, [data-at="app"] .lv__rail { opacity: 0; }
+
+/* the campus */
+.lv--twin > .lv__tabs { position: absolute; z-index: 4; right: clamp(8px, 1.6cqw, 16px); top: clamp(8px, 1.6cqw, 16px); }
+.lv__l { position: absolute; inset: 0; } .lv__l--light, .lv__l--map { opacity: 0; transition: opacity .28s; pointer-events: none; } .lv__w, .lv__w > div { position: absolute; inset: 0; overflow: hidden; } .lv__w img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lv__edge { position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: #fff; }
+[data-at="light"] .lv__l--light, [data-at="map"] .lv__l--map { opacity: 1; } .lv--twin:is([data-at="light"], [data-at="map"]) .lv__tl { opacity: 0; }
+.lv__l--map { background: radial-gradient(ellipse at 50% 40%, #1c2b38, #0a0f15 74%); } .lv__plate { position: absolute; left: 50%; top: 50%; height: 128%; aspect-ratio: 460 / 610; background: #0a0f15; box-shadow: 0 60px 90px rgba(0, 0, 0, .6); transform: translate(-50%, -50%) perspective(1100px) rotateX(50deg) rotateZ(-24deg); }
+.lv__cr { position: absolute; left: clamp(10px, 2cqw, 18px); right: clamp(10px, 2cqw, 18px); bottom: clamp(8px, 1.6cqw, 14px); margin: 0; font-size: 11.5px; line-height: 1.35; color: #c3ced8; text-wrap: balance; }
+
+@container (max-width: 430px) { .lv__url { display: none; } .lv__top { justify-content: flex-end; } .lv__tabs button { padding-inline: 9px; } }
+@media (hover: none) { .lv__tabs button { min-height: 34px; } .lv__tl { padding-bottom: 16px; } }
+@media (prefers-reduced-motion: reduce) { .lv *, .lv { transition-duration: .01ms !important; } }
+@media print { .lv__tabs, .lv__tl { display: none; } }

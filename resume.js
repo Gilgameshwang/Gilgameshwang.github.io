@@ -5,7 +5,8 @@
  *   route()       #work/<id> opens that project's case file, anything else closes it
  *   WIDGETS       one small proof per project, keyed by the project's `bench` in profile.js
  *   watch()       the films and stills a project carries in `media`, in one player
- *   picture()     a project's picture: its real `cover`, or for the engineering wing the drawing in covers.js
+ *   picture()     a small still of a project: its real `cover`, or for the engineering wing the drawing in covers.js
+ *   the grid      every card carries a live cover (live.js), which wakes under the hand
  */
 (function () {
   "use strict";
@@ -201,12 +202,12 @@
       const list = inWing(w.id);
       return '<section class="wg" data-wing="' + w.id + '" aria-labelledby="wg-' + w.id + '"' + (group === "all" || group === w.id ? "" : " hidden") + '><header><h3 id="wg-' + w.id + '">' + h(w.name) + "</h3><p>" + h(w.line) + '</p></header><ul class="grid">' + list.map((p, k) => {
         const f = p.facts && p.facts[0], z = size(k, list.length);
-        return '<li class="card' + (z ? " card--" + z : "") + '" data-id="' + p.id + '"><a href="#work/' + p.id + '"><div class="card__c' + (p.wing === "bench" ? "" : " card__c--film") + '">' + picture(p) + "</div><div>" +
-          '<div class="card__t"><span class="card__n" aria-hidden="true">' + pad(SN.projects.indexOf(p) + 1) + "</span><h4>" + h(p.title) + "</h4></div>" +
-          '<p class="card__s">' + h(z === "xl" ? p.intro || p.short : p.short) + '</p><p class="card__m">' + (z === "xl" ? p.facts.slice(0, 3).map(x => "<span><b>" + esc(x.value) + "</b> " + h(x.label) + "</span>").join("") : f ? "<b>" + esc(f.value) + "</b> " + h(f.label) : esc((p.stack || []).join(" · "))) + "</p></div></a></li>";
+        return '<li class="card' + (z ? " card--" + z : "") + '" data-id="' + p.id + '" data-live-host><div class="card__c' + (p.wing === "bench" ? "" : " card__c--film") + '">' + SN.live.html(p, lang) + '</div><div class="card__b">' +
+          '<div class="card__t"><span class="card__n" aria-hidden="true">' + pad(SN.projects.indexOf(p) + 1) + '</span><h4><a href="#work/' + p.id + '">' + h(p.title) + "</a></h4></div>" +
+          '<p class="card__s">' + h(z === "xl" ? p.intro || p.short : p.short) + '</p><p class="card__m">' + (z === "xl" ? p.facts.slice(0, 3).map(x => "<span><b>" + esc(x.value) + "</b> " + h(x.label) + "</span>").join("") : f ? "<b>" + esc(f.value) + "</b> " + h(f.label) : esc((p.stack || []).join(" · "))) + "</p></div></li>";
       }).join("") + "</ul></section>";
     }).join("");
-    covers($("#grid"));
+    SN.live.mount($("#grid"), lang);
   }
   function filter(g) {
     if (g === group) return;
@@ -221,15 +222,11 @@
     });
   }
 
-  // Covers redraw at the size and density they are shown at, and lean into their idea while hovered.
+  // The small stills in the search list redraw at the size and density they are shown at.
   const fonts = Promise.all(["700 40px \"Instrument Sans\"", "600 40px \"Sun CJK\""].map(f => document.fonts.load(f).catch(() => 0)));
   const sized = new ResizeObserver(list => list.forEach(e => { if (e.contentRect.width) draw(e.target); else if (!e.target.isConnected) sized.unobserve(e.target); }));
-  function draw(c) { renderCover(c, c.dataset.cover, c._h || 0); }
+  function draw(c) { renderCover(c, c.dataset.cover, 0); }
   function covers(root) { fonts.then(() => $$("canvas[data-cover]", root).forEach(c => sized.observe(c))); }
-  function lean(c, to) {
-    if (!c || still.matches) return; const from = c._h || 0, t0 = performance.now(); cancelAnimationFrame(c._r);
-    (function step(now) { const k = clamp((now - t0) / 420, 0, 1); c._h = from + (to - from) * (1 - Math.pow(1 - k, 3)); draw(c); if (k < 1) c._r = requestAnimationFrame(step); })(t0);
-  }
 
   /* ------------------------------------------------------------ reel */
 
@@ -270,7 +267,7 @@
     D.innerHTML =
       '<div class="case__bar"><span class="case__no">' + pad(i + 1) + " / " + pad(n) + "</span>" + step(-1, "prev", "back") + step(1, "next", "next") +
       '<a class="btn btn--ink case__go" href="' + gallery(id) + '"><i class="sq" aria-hidden="true"></i><span>' + uh("openGallery") + '</span></a><button type="button" class="round" data-close aria-label="' + uh("close") + '" title="' + uh("close") + '">' + icon("close") + "</button></div>" +
-      '<div class="case__in"><div class="case__h">' + picture(p, "case__p0") + "<div>" +
+      '<div class="case__in"><div class="case__h"><div class="case__p0">' + SN.live.html(p, lang) + "</div><div>" +
       '<h2 id="case-t" tabindex="-1" autofocus>' + h(p.title) + '</h2>' + (p.client || p.status ? '<p class="case__s">' + [p.client, p.status].filter(Boolean).map(h).join(" · ") + "</p>" : "") + '<p class="case__p">' + h(p.summary) + "</p>" + (p.provenance ? '<p class="case__v"><i class="sq" aria-hidden="true"></i>' + h(p.provenance.live) + "</p>" : "") +
       (p.links ? '<p class="case__l">' + p.links.map(l => '<a class="btn" href="' + esc(l.href) + '" target="_blank" rel="noopener"><span>' + h(l.label) + "</span>" + icon("out") + "</a>").join("") + "</p>" : "") + "</div></div>" +
       (reels.length ? '<section class="watch" aria-labelledby="watch-t"><h3 id="watch-t">' + uh("onScreen") + '</h3><div class="watch__b"></div></section>' : "") +
@@ -282,7 +279,7 @@
       row("evidence", p.evidence ? "<p>" + esc(proofNote(p)) + "</p>" : "") + "</dl></section></div>" +
       (back.length ? '<section><h3>' + uh("retro") + '</h3><dl class="retro">' + back.map(([k, v]) => "<div><dt>" + uh(k) + "</dt><dd>" + esc(v) + "</dd></div>").join("") + "</dl></section>" : "") + "</div>";
     if (!D.open) { D.showModal(); lock(); } else $("#case-t").focus({ preventScroll: true });
-    D.scrollTop = 0; covers(D); if (reels.length) watch($(".watch__b", D), reels, tagOf(p)); if (W) leave = W($(".try__b", D), p) || null;
+    D.scrollTop = 0; SN.live.mount(D, lang); if (reels.length) watch($(".watch__b", D), reels, tagOf(p)); if (W) leave = W($(".try__b", D), p) || null;
   }
   /* What a project can show on screen, as one flat list. A scene with a time jumps into its film. */
   function footage(p) {
@@ -494,13 +491,6 @@
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") { e.preventDefault(); openFind(); }
     else if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.("input,textarea,[contenteditable]")) { e.preventDefault(); openFind(); }
   });
-  const grid = $("#grid"), cover = e => { const a = e.target.closest?.(".card a"); return a && $("canvas", a); };
-  if (window.matchMedia("(hover: hover)").matches) {
-    grid.addEventListener("pointerover", e => { const a = e.target.closest(".card a"); if (a && !a.contains(e.relatedTarget)) lean($("canvas", a), 1); });
-    grid.addEventListener("pointerout", e => { const a = e.target.closest(".card a"); if (a && !a.contains(e.relatedTarget)) lean($("canvas", a), 0); });
-  }
-  grid.addEventListener("focusin", e => { if (e.target.matches(":focus-visible")) lean(cover(e), 1); });
-  grid.addEventListener("focusout", e => { const c = cover(e); if (c && c._h) lean(c, 0); });
   window.addEventListener("hashchange", route);
   SN.onExternalLang(l => setLang(l, true));
 

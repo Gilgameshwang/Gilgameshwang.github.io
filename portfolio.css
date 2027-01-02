@@ -2,7 +2,7 @@
 @font-face{font-family:Plex;src:url(assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
 :root{--paper:#fafaf9;--ink:#111216;--dim:#585d65;--line:#dbdcdf;--blue:#224aff;--mono:Plex,Consolas,'Microsoft YaHei',monospace;--pad:6.6vw;scroll-behavior:smooth;scroll-padding-top:24px}
 *{box-sizing:border-box}
-body,button,input,textarea{font:500 16px/1.48 Instrument,'PingFang SC','Microsoft YaHei',sans-serif;color:var(--ink);letter-spacing:-.016em}
+body,button,input,textarea{font:500 16px/1.48 Instrument,'Microsoft YaHei','PingFang SC',sans-serif;color:var(--ink);letter-spacing:-.016em}
 body,h1,h2,h3,p,figure{margin:0}
 body{background:var(--paper);-webkit-font-smoothing:antialiased}
 ::selection{color:white;background:var(--blue)}
