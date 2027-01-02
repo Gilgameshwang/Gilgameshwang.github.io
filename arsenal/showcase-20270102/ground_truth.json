@@ -1,0 +1,201 @@
+{
+  "updated": "2027-01-02",
+  "owner": {
+    "name_en": "Sun Ning",
+    "name_zh": "孙柠",
+    "site": "https://sunning.dev",
+    "github": "https://github.com/Gilgameshwang",
+    "study": "2nd-year undergraduate, Broadcasting & Hosting Arts, Xinyu University"
+  },
+  "rules": {
+    "no_prices": "Never show contract value, cost, profit or payment amounts for client work.",
+    "client_anonymity": "On sunning.dev the client is described as 'an education studio'. The brand-site link already present in data/profile.js (https://yueyinshengmei.cn) may stay. No staff or real student personal names anywhere.",
+    "facts_only": "Every number on a page must come from this file or the existing data/profile.js. Mark any cloud-rendering item clearly if still rendering."
+  },
+  "works": [
+    {
+      "id": "voice-edu-platform",
+      "status": "In active production use over HTTPS. Real students submit practice recordings through the WeChat Mini Program; teachers grade them in the web console.",
+      "surfaces": [
+        "Brand website (HTTPS, ICP-registered, https://yueyinshengmei.cn)",
+        "WeChat Mini Program (approved & live in production)",
+        "Teacher grading console (/admin)"
+      ],
+      "facts": {
+        "automated_gates": "164/164 smoke + contract checks pass (update from 163/163 on the live site)",
+        "grading_axes": "9-axis diagnostic radar per recording with 4-week comparison",
+        "quick_feedback": "54 structured quick-comment chips across levels S1-S6",
+        "practice_bank": "108 graded exercises across 3 dimensions (Voice, Articulation, Expression), levels S1-S6",
+        "backend_memory": "< 50 MB resident (Node.js + SQLite WAL)"
+      },
+      "bench_requirement": "On sunning.dev, the Practice & Feedback bench (B.ledger) MUST load pre-populated with clearly labelled simulated practice takes, simulated teacher grading and simulated shared ledger entries ('Simulated demo data — real student recordings stay private' / '模拟演示数据 —— 真实学员作业与录音严格保密'), while keeping full submit-and-grade interactivity and explicitly stating that the Mini Program and grading console are in active production use with real student submissions.",
+      "media": {
+        "showcase_clip": "video/yueyin_3surfaces_20s_720p60.mp4 (15.5 s, 1280x720@60, fully desensitized, zero prices, zero personal names)",
+        "raw_ui_clips": [
+          "video/yueyin_raw_website_720p60.mp4 (un-subtitled brand website hero, QR wake modal & 52-station outreach map)",
+          "video/yueyin_raw_miniprogram_720p60.mp4 (un-subtitled Mini Program 108 exercises & 9-axis diagnostic radar)"
+        ],
+        "stills": [
+          "stills/yueyin-brand-site.jpg",
+          "stills/yueyin-miniprogram-radar.jpg",
+          "stills/yueyin-miniprogram-score.jpg",
+          "stills/yueyin-teacher-console.jpg"
+        ],
+        "gif": "gifs/05_yueyin_3surfaces.gif"
+      }
+    },
+    {
+      "id": "chinatour-promo-v2",
+      "title": {
+        "en": "China Outreach Tour Promo Film V2",
+        "zh": "悦音声美中国行宣传片 V2"
+      },
+      "status": "Accepted client commission, live on client homepage",
+      "facts": {
+        "duration": "58.0 s",
+        "master": "1920x1080@60, -14 LUFS",
+        "web_stream": "7.97 MB, 1.10 Mbps, 720p60 faststart",
+        "on_screen_data": "21,200+ teachers and students, 52 stations, 12 provinces, 48 schools, 126 training sessions, 60+ media reports, 108 exercises"
+      },
+      "pipeline": "Real on-site footage across 4 provinces, 3D China relief map + 32-screen cathedral video wall, 7 cross-province live chants time-aligned to the beat.",
+      "media": {
+        "video": "video/chinatour_v2_58s_720p60.mp4",
+        "stills": [
+          "stills/chinatour-v2-mapwall.jpg",
+          "stills/chinatour-v2-metrics.jpg",
+          "stills/chinatour-v2-chorus.jpg"
+        ],
+        "gif": "gifs/06_chinatour_v2.gif"
+      }
+    },
+    {
+      "id": "homespun",
+      "title": {
+        "en": "HOMESPUN — 690,000-Stitch Procedural Embroidery Cinema",
+        "zh": "《手中线》 · 69 万针纯代码刺绣短片"
+      },
+      "facts": {
+        "duration": "74.5 s",
+        "live_theatre": "1.14 MB single-file WebGL2 live theater, https://sunning.dev/procedural-shader-cinema/homespun.html",
+        "douyin_2d_organic": "~15,000 plays, 140 likes, 49 saves within 48h of organic posting (2027-01-02)"
+      },
+      "links": {
+        "live": "https://sunning.dev/procedural-shader-cinema/homespun.html",
+        "screening": "https://sunning.dev/procedural-shader-cinema/#homespun",
+        "repo": "https://github.com/Gilgameshwang/procedural-shader-cinema"
+      }
+    },
+    {
+      "id": "inkbloom",
+      "title": {
+        "en": "InkBloom — Multi-Pass GLSL Impasto Oil Shader Engine",
+        "zh": "《朱砂墨珠》 · 多通道 GLSL 厚涂油彩引擎"
+      },
+      "facts": {
+        "pass_cost": "0.20 ms per frame impasto pass on GTX 1050 Ti",
+        "pipeline": "Graphite edge pass -> warm paper wash -> Kubelka-Munk pigment mixing -> heightfield-lit oil brush bristles"
+      },
+      "links": {
+        "screening": "https://sunning.dev/procedural-shader-cinema/#inkbloom",
+        "repo": "https://github.com/Gilgameshwang/procedural-shader-cinema"
+      }
+    },
+    {
+      "id": "campus-twin",
+      "title": {
+        "en": "Xinyu University 3D WebGL2 Digital Twin & Multi-Source GIS Calibration (XYU23)",
+        "zh": "新余学院三维数字孪生与多源遥感建模校准数据集 (XYU23)"
+      },
+      "facts": {
+        "latest_version": "XYU23 (23 iterations V1 -> V23 across 2026-12-25 to 2027-01-02)",
+        "live_public_demo": "https://sunning.dev/campus-webgl-twin/",
+        "baked_ao": "85.28M offline ambient-occlusion rays packed into 163 KiB",
+        "vegetation_and_splats": "2,940 procedural seasonal trees, 22,540 plaza leaf clusters, 84 anisotropic 3D Gaussians",
+        "portals": "66 walkable building & plaza portals (first-person, third-person & aerial flight)",
+        "calibration_sources": "5 Sentinel-2 scenes + CMAB / CBRA / GBA building footprints + FABDEM + ICESat-2 & GEDI laser altimetry transects (100% public GIS data)",
+        "perf": "59.4 fps sustained (10 s pan on entry-level GTX 1050 Ti)"
+      },
+      "media": {
+        "stills_dir": "xyu23/",
+        "calibration_and_offline_dir": "xyu-extra/",
+        "aerial_clips": [
+          "aerial-720p/01-main-building-rise.mp4 (8.4 s)",
+          "aerial-720p/02-skybridge-flythrough.mp4 (7.6 s)",
+          "aerial-720p/03-lake-to-clocktower.mp4 (9.6 s)"
+        ],
+        "gif": "gifs/08_xyu23_modeling_calibration.gif",
+        "repo": "https://github.com/Gilgameshwang/campus-webgl-twin"
+      }
+    },
+    {
+      "id": "naiguang",
+      "title": {
+        "en": "And Then, Light — Procedural Nightfall Excerpt",
+        "zh": "《乃光》 · 暮色点火高光节选"
+      },
+      "owner_note": "Publish ONLY this 12.5 s highlight excerpt and stills. Do NOT claim or link a full cut.",
+      "facts": {
+        "excerpt_duration": "12.5 s highlight excerpt (1080p60 / 720p60, contest edition without school emblems)",
+        "tech": "Three.js r188 WebGL2, lantern leaf-burn shader, 1,052 instanced rooftop solar panels, 401 procedural lit windows synced to 171 note onsets"
+      },
+      "media": {
+        "video": "video/naiguang_excerpt_12s_720p60.mp4",
+        "stills": [
+          "stills/naiguang-burn.jpg",
+          "stills/naiguang-solar.jpg",
+          "stills/naiguang-campus-dusk.jpg"
+        ],
+        "gif": "gifs/07_naiguang_excerpt.gif"
+      }
+    },
+    {
+      "id": "ai-atelier",
+      "title": {
+        "en": "AI Atelier — Four Tactile Path-Traced Worlds",
+        "zh": "《四器》 · 物理光追四界微距短片"
+      },
+      "facts": {
+        "duration": "28.0 s full micro-film / 12.0 s four-world match-cut excerpt (30fps, Blender 5.3 Cycles + OIDN)",
+        "worlds": "Brass clockwork escapement -> frosted acrylic optical prism -> knitted wool & fiber optics -> walnut desk & cinnabar seal",
+        "match_cuts": "Single continuous orb trajectory across 4 worlds aligned within 1.2% of frame width",
+        "video_slot": "Wire clean progressive fallback: display high-res Cycles stills & 4-world GIF immediately, and auto-upgrade to media/atelier-excerpt.mp4 (or media/atelier-full.mp4) when present."
+      },
+      "media": {
+        "stills": [
+          "stills/atelier-w1-clockwork.jpg",
+          "stills/atelier-w2-prism.jpg",
+          "stills/atelier-w3-knit.jpg",
+          "stills/atelier-w4-walnut-seal.jpg",
+          "stills/atelier-4worlds-2x2.jpg"
+        ],
+        "gif": "gifs/09_atelier_cycles_4worlds.gif"
+      }
+    },
+    {
+      "id": "yifang",
+      "title": {
+        "en": "ONE SQUARE — Macro Material Triptych (Excerpt)",
+        "zh": "《一方》 · 微距物性三联节选"
+      },
+      "owner_note": "Publish ONLY the 3 macro Cycles material studies / 15.8 s macro excerpt. Do NOT publish the full cut.",
+      "facts": {
+        "excerpt_scope": "15.8 s macro Cycles excerpt across three tactile square studies: inked movable lead type, woven Jiangxi ramie fiber, and monocrystalline solar silicon wafers",
+        "tech": "100% procedural Python geometry & PIL micro-bump textures path-traced in Blender 5.3 Cycles",
+        "video_slot": "Display 1080p Cycles macro stills & GIF immediately, with progressive video slot for media/yifang-excerpt.mp4 when dropped in."
+      },
+      "media": {
+        "stills": [
+          "stills/yifang-type-1080p.jpg",
+          "stills/yifang-ramie-1080p.jpg",
+          "stills/yifang-cell-1080p.jpg",
+          "stills/yifang-macro-triptych.jpg"
+        ],
+        "gif": "gifs/10_yifang_cycles_macro.gif"
+      }
+    },
+    {
+      "id": "existing-site-projects",
+      "note": "motion-engine, voice-lab, resilient-ops (open-source engine at https://github.com/Gilgameshwang/agent-lifecycle-guard), dual-rag, campus-meal already live in data/profile.js. Preserve all their verified facts and interactive benches."
+    }
+  ]
+}

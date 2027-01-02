@@ -1,0 +1,167 @@
+[
+  {
+    "name": "lake",
+    "fps": 59.33,
+    "p95Ms": 16.9,
+    "maxMs": 33.4,
+    "above50ms": 0,
+    "frames": 177,
+    "canvasChanges": [
+      {
+        "atMs": 13,
+        "size": "1912x956"
+      }
+    ],
+    "quality": "balanced"
+  },
+  {
+    "name": "plaza",
+    "fps": 60,
+    "p95Ms": 16.8,
+    "maxMs": 17.1,
+    "above50ms": 0,
+    "frames": 180,
+    "canvasChanges": [
+      {
+        "atMs": 12,
+        "size": "1912x956"
+      }
+    ],
+    "quality": "balanced"
+  },
+  {
+    "name": "grove",
+    "fps": 59.67,
+    "p95Ms": 16.8,
+    "maxMs": 33.2,
+    "above50ms": 0,
+    "frames": 179,
+    "canvasChanges": [
+      {
+        "atMs": 12,
+        "size": "1912x956"
+      }
+    ],
+    "quality": "balanced"
+  },
+  {
+    "name": "near",
+    "fps": 59.65,
+    "p95Ms": 16.8,
+    "maxMs": 34.4,
+    "above50ms": 0,
+    "frames": 178,
+    "canvasChanges": [
+      {
+        "atMs": 17,
+        "size": "1912x956"
+      }
+    ],
+    "quality": "balanced"
+  },
+  {
+    "name": "street",
+    "fps": 60,
+    "p95Ms": 16.8,
+    "maxMs": 16.8,
+    "above50ms": 0,
+    "frames": 179,
+    "canvasChanges": [
+      {
+        "atMs": 16,
+        "size": "1912x956"
+      }
+    ],
+    "quality": "balanced"
+  },
+  {
+    "name": "fly",
+    "fps": 51.96,
+    "p95Ms": 33.3,
+    "maxMs": 35.3,
+    "above50ms": 0,
+    "frames": 155,
+    "canvasChanges": [
+      {
+        "atMs": 22,
+        "size": "1912x956"
+      }
+    ],
+    "quality": "balanced"
+  },
+  {
+    "name": "dorm",
+    "fps": 60,
+    "p95Ms": 16.8,
+    "maxMs": 17.2,
+    "above50ms": 0,
+    "frames": 180,
+    "canvasChanges": [
+      {
+        "atMs": 15,
+        "size": "1912x956"
+      }
+    ],
+    "quality": "balanced"
+  },
+  {
+    "name": "plaza",
+    "fps": 55.98,
+    "p95Ms": 33.3,
+    "maxMs": 34.5,
+    "above50ms": 0,
+    "frames": 167,
+    "canvasChanges": [
+      {
+        "atMs": 12,
+        "size": "2332x1166"
+      }
+    ],
+    "quality": "full"
+  },
+  {
+    "name": "stairs",
+    "fps": 55.31,
+    "p95Ms": 33.3,
+    "maxMs": 33.7,
+    "above50ms": 0,
+    "frames": 165,
+    "canvasChanges": [
+      {
+        "atMs": 24,
+        "size": "2332x1166"
+      }
+    ],
+    "quality": "full"
+  },
+  {
+    "name": "near",
+    "fps": 59.67,
+    "p95Ms": 16.8,
+    "maxMs": 33.4,
+    "above50ms": 0,
+    "frames": 178,
+    "canvasChanges": [
+      {
+        "atMs": 17,
+        "size": "2332x1166"
+      }
+    ],
+    "quality": "full"
+  },
+  {
+    "name": "street",
+    "fps": 60,
+    "p95Ms": 16.8,
+    "maxMs": 16.8,
+    "above50ms": 0,
+    "frames": 180,
+    "canvasChanges": [
+      {
+        "atMs": 11,
+        "size": "2332x1166"
+      }
+    ],
+    "quality": "full"
+  }
+]
