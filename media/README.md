@@ -5,7 +5,7 @@
 | `motion-reel.mp4` | `motion-engine` → `media.video` in `data/profile.js` | 1920×1080, 60 fps, 1,080 frames |
 | `motion-reel-poster.jpg` | `motion-engine` → `media.poster` | First frame shown while the reel loads |
 | `reel-slitscan.webp` | `motion-engine` → `media.strip` | The reel as one image: one pixel column per frame, 1,080 wide. Top half is the column at 22% of the width, bottom half the one at 50%. Rebuild it if the reel changes. |
-| `platform-*.webp`, `platform-*.mp4` | `voice-edu-platform` → `media.surfaces` | Captures of the live website, Mini Program and grading console. Names, phone numbers and schools are removed from every frame |
+| `platform-*.webp`, `platform-*.mp4` | `voice-edu-platform` → `media.surfaces` | Captures of the live website, Mini Program and grading console. Names, contact details and filing numbers are masked in every frame. The public website’s own text, including the schools it has visited, is left as it is. Scrub through a new capture frame by frame: details also flash past while a page scrolls |
 | `tour-film.mp4`, `tour-*.webp` | `chinatour-promo-v2` → `media.screen` | The accepted film, 58 s, 720p60. Staff names on the awards card are blurred |
 | `campus-*.webp`, `campus-aerial-*.mp4` | `campus-twin` → `media` | Real-time renders and flights, two offline renders. `campus-sentinel2.webp` and `campus-terrain.webp` are the two map plates under the layers of `data/survey.js` |
 | `naiguang-*`, `homespun-*`, `inkbloom-*`, `atelier-*`, `yifang-*` | the cinema wing → `media.screen`, `media.passes` | Excerpts and stills. `naiguang` and `yifang` are excerpts and studies only. Never add their full cuts |

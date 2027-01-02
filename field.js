@@ -237,7 +237,7 @@ void main() {
   vec2 q = vec2(position.x, position.y * .5 + .5); vec3 w = flip(aP + aX * q.x + aY * q.y); float d = w.z - uCam.z;
   gl_Position = worldClip(w, d); vT = mix(aT.xy, aT.zw, q); vQ = q; vS = aS;
   vA = aS.y * (aS.x > .5 && aS.x < 1.5 ? smoothstep(300., 900., d) * exp(-pow(max(d - 900., 0.) / 3800., 1.4)) : fog(d) * smoothstep(${f(NEAR)}, 460., d)) * mix(1., .20, uMirror);
-  if (aS.x < .5 && aS.w > 1.) vA *= smoothstep(60., 800., abs(uCam.z - aS.w));                               // wall lettering makes room for the page while the camera is parked in front of it
+  if ((aS.x < .5 || aS.x > 3.5) && aS.w > 1.) vA *= smoothstep(60., 800., abs(uCam.z - aS.w));                               // the name over the next door steps back while the camera is parked in front of it, under the header
 }`;
   var PANEL_F = HEAD + /* glsl */`
 uniform sampler2D uMap; in vec2 vT, vQ; in float vA; flat in vec4 vS; out vec4 o;
@@ -404,13 +404,6 @@ void main() {
       },
       // the collection: a long tick on the frame for each picture, and the light of the room behind it does the rest
       studio: function (o, z, r) { var n = r.count || 6; ring(n * 10, function (sx, sy, t, i) { var on = i % 10 === 5, l = on ? 110 : 34; o.lines.push(sx ? [sx * (X + 118), t, z - 3, sx * (X + 118 + l), t, z - 3, on ? -22 : -6, on ? 1 : .6, 0, 0] : [t, -Y - 118, z - 3, t, -Y - 118 - l, z - 3, on ? -22 : -6, on ? 1 : .6, 0, 0]); }); },
-      // the figures themselves, under the pictures you pass on the way in
-      figures: function (o, z) {
-        ring(90, function (sx, sy, t, i) { var l = i % 9 === 4 ? 96 : i % 3 ? 26 : 50, k = i % 9 === 4 ? 1 : 0; o.lines.push(sx ? [sx * (X + 118), t, z - 3, sx * (X + 118 + l), t, z - 3, -6, .8, k, 0] : [t, -Y - 118, z - 3, t, -Y - 118 - l, z - 3, -6, .8, k, 0]); });
-        (cfg.figures || []).slice(0, 8).forEach(function (s, i) { var x = i % 2 ? 1 : -1, n = i >> 1, u = (i % 4) / 4, v = .75 + (i >> 2) / 16; sign(o, x, z, U0 + (n & 1) * 580, 640 + (n >> 1) * 270, 560, 280, [u, v, u + .25, v + .0625], [0, .8, i % 3 ? 0 : 1, z + 520 - F - S]); });
-      },
-      // one source, three formats
-      formats: function (o, z) { both(function (x) { [[560, 315], [320, 320], [180, 320]].reduce(function (u, b, i) { sign(o, x, z, u, 1150 - b[1], b[0], b[1], [0, 0, 1, 1], [3, .95, i ? 0 : 1, 1]); return u + b[0] + 36; }, U0); }); },
       // one lamp per stop on the tour, and the route that joins them
       stations: function (o, z, r) {
         var n = r.count || 52, c = 13; ring(n, function (sx, sy, t) { var e = 178, d = 17; o.panels.push(sx ? [sx * (X + e) - d, t - d, z - 4, 2 * d, 0, 0, 0, 2 * d, 0, 0, 0, 1, 1, 2, .95, 1, 0] : [t - d, -Y - e - d, z - 4, 2 * d, 0, 0, 0, 2 * d, 0, 0, 0, 1, 1, 2, .95, 1, 0]); });
@@ -442,13 +435,18 @@ void main() {
       frames: function (o, z) { ring(60, function (sx, sy, t, i) { var l = i % 5 ? 30 : 70; o.lines.push(sx ? [sx * (X + 130), t, z - 3, sx * (X + 130 + l), t, z - 3, -6, .7, 0, 0] : [t, -Y - 130, z - 3, t, -Y - 130 - l, z - 3, -6, .7, 0, 0]); }); },
       none: function () {}
     };
-    var ROOMS = [], fixedPanels = [], filmAt = -1, studio = 0, cards = [];
-    function build(rooms) {
+    var ROOMS = [], fixedPanels = [], lettering = [], face = null, filmAt = -1, studio = 0, cards = [];
+    // what the rooms wear: the data on their frames and skirtings, and the pictures on their walls
+    function furnish(rooms) {
       ROOMS = rooms; var o = { lines: [], panels: [] }; filmAt = -1; studio = 0;
       rooms.forEach(function (r, k) { if (!k) return; var z = roomZ(k) - 520; if (r.motif === "film") filmAt = z; if (r.motif === "studio") studio = z + S * .75; (MOTIF[r.motif] || MOTIF.frames)(o, z, r); if (r.hang) both(function (x) { o.lines.push([x * 1545, -Y - 205, z + RD + 30, x * 1545, -Y - 205, z + S - 60, -10, .30, 0, 0]); }); });
       if (wall) wall.build(rooms.map(function (r, k) { var h = r.hang || {}; return { front: roomZ(k) - 520, warm: r.warm, left: k ? h.left : null, right: k ? h.right : null }; }));
       fixedPanels = o.panels; fill("lines", flat(o.lines));
-      var r = rng(42), grains = [], end = roomZ(rooms.length - 1) + 1500;
+    }
+    // The same rooms in other clothes, while the page is up. Buffers only: no program is touched and no label moves.
+    function dress(rooms) { furnish(rooms); fill("panels", flat(fixedPanels.concat(lettering))); if (wall && face) wall.label(face); }
+    function build(rooms) {
+      furnish(rooms); var r = rng(42), grains = [], end = roomZ(rooms.length - 1) + 1500;
       for (var i = 0; i < 300; i++) { var x = (r() * 2 - 1) * 2200, y = (r() * 2 - 1) * 1150, z = r() * end; if (Math.abs(x) < 860 && Math.abs(y) < 560) x += x < 0 ? -860 : 860; grains.push([x, y, z, .8 + r() * r() * 3, .45 + r() * .55]); }
       fill("dust", flat(grains)); setCards([]);
     }
@@ -459,7 +457,7 @@ void main() {
     function setClearings(list) { var n = list.length * 7; if (clr.length !== n) clr = new Float32Array(n); list.forEach(function (c, i) { clr.set([c.x, c.y, c.fixed ? c.soft || 0 : c.z || 0, c.w, c.h, c.fixed ? 1 : 0, c.fixed ? c.a || .92 : c.rest], i * 7); }); fill("clear", clr); }
 
     /* ---------------------------------------------------------------- lettering: portal names, floor numbers, wall figures */
-    // Names for 24 rooms in two columns, then floor numbers in four, then the figures.
+    // Names for 24 rooms in two columns, then floor numbers in four.
     var sheet = document.createElement("canvas"); sheet.width = 2048; sheet.height = 4096;
     function drawLabels(fonts) {
       var c = sheet.getContext("2d"), W = 2048, H = 4096, out = []; c.clearRect(0, 0, W, H); c.fillStyle = "#fff"; c.textBaseline = "middle"; c.textAlign = "left";
@@ -468,13 +466,12 @@ void main() {
         c.font = "600 64px " + fonts.mono; c.fillText(no, lx + 8, ly + 66); var w0 = c.measureText(no).width; c.font = "600 64px " + fonts.sans; c.fillText(r.label, lx + 8 + w0 + 30, ly + 66, 1024 - w0 - 60); var w1 = Math.min(1024, 8 + w0 + 30 + c.measureText(r.label).width) * 1200 / 1024;
         c.font = "700 300px " + fonts.sans; c.fillText(no, nx + 40, ny + 140, 440); if (!k) return; var z = roomZ(k) - 520;
         // the name hangs over the side the room before it leaves open, so no bench covers it
-        out.push([ROOMS[k - 1].flip ? X - 66 - w1 : -X + 6, -Y - 178, z - 6, 1200, 0, 0, 0, 150, 0, lx / W, ly / H, (lx + 1024) / W, (ly + 128) / H, 0, 1, 0, 0]);
+        out.push([ROOMS[k - 1].flip ? X - 66 - w1 : -X + 6, -Y - 178, z - 6, 1200, 0, 0, 0, 150, 0, lx / W, ly / H, (lx + 1024) / W, (ly + 128) / H, 0, 1, 0, Math.max(2, (k - 1) * S)]);
         out.push([-560, Y - 1, z + 300, 1120, 0, 0, 0, 0, -900, nx / W, ny / H, (nx + 512) / W, (ny + 256) / H, 1, .16, 0, 0]);
       });
-      (cfg.figures || []).slice(0, 8).forEach(function (s, i) { c.font = "650 210px " + fonts.sans; c.fillText(s, (i % 4) * 512 + 14, 3072 + (i >> 2) * 256 + 136, 484); });
       // names and lamps share the lintel, so a name gets a dark plate of its own
-      var plates = out.filter(function (p) { return p[13] === 0; }).map(function (p, i) { return [p[0] - 60, p[1] - 6, p[2] + 1, Math.min(1180, 260 + ROOMS[i + 1].label.length * (/[\u4e00-\u9fff]/.test(ROOMS[i + 1].label) ? 96 : 52)), 0, 0, 0, 158, 0, 0, 0, 1, 1, 4, 1, 0, 0]; });
-      fill("panels", flat(fixedPanels.concat(plates, out))); texture("uMap", sheet); if (wall) wall.label(fonts);
+      var plates = out.filter(function (p) { return p[13] === 0; }).map(function (p, i) { return [p[0] - 60, p[1] - 6, p[2] + 1, Math.min(1180, 260 + ROOMS[i + 1].label.length * (/[\u4e00-\u9fff]/.test(ROOMS[i + 1].label) ? 96 : 52)), 0, 0, 0, 158, 0, 0, 0, 1, 1, 4, 1, 0, Math.max(2, i * S)]; });
+      lettering = plates.concat(out); face = fonts; fill("panels", flat(fixedPanels.concat(lettering))); texture("uMap", sheet); if (wall) wall.label(fonts);
     }
 
     /* ---------------------------------------------------------------- the constellation */
@@ -492,9 +489,11 @@ void main() {
         var best = -1, bd = 1e12; for (j = 0; j < facts; j++) { if (j === i) continue; var A = pts[i].s, B = pts[j].s, e = (A[0] - B[0]) * (A[0] - B[0]) + (A[1] - B[1]) * (A[1] - B[1]) + (A[2] - B[2]) * (A[2] - B[2]); if (e < bd && (j > i || e > 900)) { bd = e; best = j; } }
         if (best >= 0) th.push(pts[i].s.concat(pts[best].s, [1, .34, 0, 0]));
       }
-      fill("edges", flat(th)); R.pts = pts; R.z = z; fillPoints();
+      R.pts = pts; R.edges = flat(th); R.z = z; stars(true);
     }
-    function fillPoints() { fill("points", flat(R.pts.map(function (p, i) { return p.s.concat(p.m, [p.k, p.q, R.hits.some(function (x) { return x.i === i; }) ? 1 : 0]); }))); }
+    // They hang in a room that other benches share, so they can be put away and brought back.
+    function stars(on) { R.off = !on; fill("edges", on && R.edges ? R.edges : flat([])); if (!on) R.hits = []; fillPoints(); }
+    function fillPoints() { fill("points", flat((R.off ? [] : R.pts).map(function (p, i) { return p.s.concat(p.m, [p.k, p.q, R.hits.some(function (x) { return x.i === i; }) ? 1 : 0]); }))); }
     // Pick points that rest in open space, so a hit can be seen beside the bench instead of behind it.
     function findPoint(kind, seed, inside) {
       var ok = []; R.pts.forEach(function (p, i) { if (p.k !== kind) return; var c = kind ? p.m : p.s, s = F / (c[2] - R.z + F); if (inside(c[0] * s, c[1] * s)) ok.push(i); });
@@ -518,8 +517,8 @@ void main() {
     // The line they reach for is 16.7 ms.
     var TELE = new Float32Array(64), th = 0;
     function telemetry(st) {
-      if (filmAt < 0 || st.narrow || st.z > filmAt + 1900 || st.z < filmAt - 9800) return; var z0 = filmAt + 330, x = 1690, i, ms;
-      for (i = 0; i < 64; i++) { ms = TELE[(th + i) % 64]; if (!ms) continue; for (var s = -1; s < 2; s += 2) put(s * x, Y, z0 + i * 31, s * x, Y - Math.min(ms, 50) * 14, z0 + i * 31, -13, .75, ms > 20 ? 0 : 1, 0); }
+      if (filmAt < 0 || st.narrow || st.z > filmAt + 1900 || st.z < filmAt - S) return; var z0 = filmAt + 330, x = 1690, i, ms, a = .7 - .5 * Math.min(1, st.lock || 0);   // it stands back while the room is being read
+      for (i = 0; i < 64; i++) { ms = TELE[(th + i) % 64]; if (!ms) continue; for (var s = -1; s < 2; s += 2) put(s * x, Y, z0 + i * 31, s * x, Y - Math.min(ms, 26) * 14, z0 + i * 31, -13, a, ms > 20 ? 0 : 1, 0); }
       for (i = -1; i < 2; i += 2) put(i * x, Y - 16.7 * 14, z0, i * x, Y - 16.7 * 14, z0 + 1984, 1.2, .5, 0, 0);
     }
 
@@ -576,7 +575,7 @@ void main() {
     canvas.addEventListener("webglcontextlost", function (e) { e.preventDefault(); lost = true; ready = false; });
     canvas.addEventListener("webglcontextrestored", function () { lost = false; G = null; aniso = gl.getExtension("EXT_texture_filter_anisotropic"); if (take) take.lose(); if (wall) wall.lose(); boot(); });
     var api = {
-      gl: gl, build: build, resize: resize, pace: pace, setPlates: setCards, setClearings: setClearings, drawLabels: drawLabels, constellation: constellation, findPoint: findPoint, setHits: setHits, tick: tick,
+      gl: gl, build: build, resize: resize, pace: pace, setPlates: setCards, setClearings: setClearings, drawLabels: drawLabels, dress: dress, constellation: constellation, stars: stars, findPoint: findPoint, setHits: setHits, tick: tick,
       start: boot, image: function (name, src) { try { texture(name, src); } catch (e) { delete IMG[name]; } /* file:// images are off limits */ }, setMix: function (v) { R.mixTo = v; }, draw: function (st, dt) { return lost ? false : draw(st, dt); }, get ready() { return ready; }, get scale() { return G && G.s || 1; }, get info() { return { calls: calls, ticks: ticks, programs: Object.keys(SRC).length }; }
     };
     var take = window.SNTake ? window.SNTake.create({ gl: gl, F: F, use: use, texture: texture, geo: function () { return G; }, X: X, Y: Y, kick: cfg.kick, tick: tick, reel: cfg.reel, waveform: cfg.waveform, reduced: cfg.reduced }) : null; api.take = take;

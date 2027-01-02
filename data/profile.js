@@ -11,19 +11,19 @@
  *
  * Adding a project
  *   Copy one object in `projects`, give it a new lowercase id, and fill the fields you have.
- *   Its room, gauge entry, portal label, reading-mode section, drawer and index row are generated
+ *   Its room or its place on a shelf, its wall pictures, directory tile and details are generated
  *   from that object, in array order. Only `id`, `title`, `summary` and `wing` are required. Useful extras:
  *     wing           an id from `wings`. Works of one wing stand next to each other in the array
  *     short, intro   one line for lists, and the two sentences beside the bench       (fall back to summary)
  *     cover          a real picture for the directory, the drawer and the résumé      (falls back to the painted drawing)
- *     room.name      short name for the gauge and the portal          (falls back to title)
+ *     room.name      short name for the portal, the shelf and the plaque (falls back to title)
  *     room.headline  the sentence on the wall, "{…}" keeps words together (falls back to title)
  *     room.tone      "mist" | "paper" | "ink"                         (falls back to paper)
- *     room.side      "right" | "left": which side the bench hangs on  (falls back to right)
- *     room.motif     what the room's portal and walls are built from. Counted ones read the first number in
+ *     room.side      "right" | "left": which side the bench hangs on  (falls back to right, a shared room has its own)
+ *     room.motif     what the room's portal and walls are built from. A shared room wears that of the piece on show. Counted ones read the first number in
  *                    `facts`: tests (a lamp per test) | checks (a gate per check) | steps (a step per deploy) |
  *                    points (a point per passage) | stations (a stop on the route). Others: film | wave | strata |
- *                    windows | stitch | bristle | squares | figures | formats | frames | none
+ *                    windows | stitch | bristle | squares | frames | none
  *     room.count     the number a counted motif reads, when it isn't the first fact
  *     window         the drawing this project hangs on the corridor wall and in the atelier (shader-window/scene.js):
  *                      { kind: "video", poster, frames }   a stack of film frames
@@ -69,8 +69,8 @@
         zh: "我用 AI 开发产品，用代码制作发布视频。"
       },
       hook: {
-        en: "Thirteen works hang ahead in four wings. Walk through all of them, or go straight to the wing you came for.",
-        zh: "前面挂着十三件作品，分在四个展区。可以一路走过去，也可以直接去你想看的那一区。"
+        en: "Thirteen works hang ahead, in a walk of seven stops. At the last one, tell me about your project.",
+        zh: "前面挂着十三件作品，一共七站。走到最后一站，聊聊你的项目。"
       },
       method: {
         en: "I find the real bottleneck, direct AI coding agents through the build, and let automated tests decide what ships.",
@@ -139,15 +139,19 @@
     ],
 
     /* The collection hangs in four wings. Every project names one in `wing`, and projects of one wing sit next to each
-       other in `projects`. The gauge, the directory, reading mode and the résumé all group by this list. */
+       other in `projects`. The corridor, the directory and the résumé all follow this list.
+       A project gets a room of its own unless its wing has a `room`: then the whole wing shares that one, with one piece
+       out at a time and the rest on a shelf below it. That keeps the walk short however many works there are. */
     wings: [
       { id: "client", name: { en: "Shipped client work", zh: "客户交付" }, short: { en: "Client work", zh: "客户交付" }, line: { en: "In use by a real client today.", zh: "客户正在使用的产品与影片。" } },
       { id: "twin", name: { en: "Real-time 3D and GIS", zh: "实时三维与地理数据" }, short: { en: "3D and GIS", zh: "三维与 GIS" }, line: { en: "A campus you can walk, checked from orbit.", zh: "可以走进去的校园，用公开卫星数据校准。" } },
-      { id: "cinema", name: { en: "Procedural and path-traced cinema", zh: "程序化与光追影像" }, short: { en: "Cinema", zh: "影像" }, line: { en: "Shader films, painted light and macro studies.", zh: "着色器短片、光影绘画与微距习作。" } },
-      { id: "bench", name: { en: "Engineering benches", zh: "可交互的工程" }, short: { en: "Engineering", zh: "工程" }, line: { en: "Five systems you can operate with your own hands.", zh: "五套可以亲手操作的系统。" } }
+      { id: "cinema", name: { en: "Procedural and path-traced cinema", zh: "程序化与光追影像" }, short: { en: "Cinema", zh: "影像" }, line: { en: "Shader films, painted light and macro studies.", zh: "着色器短片、光影绘画与微距习作。" },
+        room: { name: { en: "Screening room", zh: "放映厅" }, side: "right", tone: "ink" } },
+      { id: "bench", name: { en: "Engineering benches", zh: "可交互的工程" }, short: { en: "Engineering", zh: "工程" }, line: { en: "Five systems you can operate with your own hands.", zh: "五套可以亲手操作的系统。" },
+        room: { name: { en: "Workbench", zh: "工作台" }, side: "right", tone: "paper" } }
     ],
-    // The atelier's easel keeps room 07, which other pages link to. Projects fill the rooms on either side of it.
-    easel: 7,
+    // The atelier stands behind this wing.
+    easel: "cinema",
 
     projects: [
       {
@@ -156,7 +160,7 @@
         kind: "client",
         bench: "ledger",
         room: {
-          name: { en: "Client platform", zh: "客户项目" },
+          name: { en: "Client platform", zh: "听评平台" },
           headline: { en: "Every grade {stays with its take.}", zh: "{每条评语，}{都跟着那一次练习。}" },
           tone: "paper", side: "left", motif: "tests"
         },
@@ -484,7 +488,7 @@
         stack: ["WebGL2", "GLSL", "Single-file HTML"],
         links: [
           { label: { en: "Open the live theater", zh: "打开实时剧场" }, href: "https://sunning.dev/procedural-shader-cinema/homespun.html" },
-          { label: { en: "Screening room", zh: "放映页" }, href: "https://sunning.dev/procedural-shader-cinema/#homespun" },
+          { label: { en: "Film page", zh: "放映页" }, href: "https://sunning.dev/procedural-shader-cinema/#homespun" },
           { label: { en: "Source", zh: "源代码" }, href: "https://github.com/Gilgameshwang/procedural-shader-cinema" }
         ],
         evidence: {
@@ -547,7 +551,7 @@
         ],
         stack: ["GLSL", "WebGL2", "Kubelka-Munk"],
         links: [
-          { label: { en: "Screening room", zh: "放映页" }, href: "https://sunning.dev/procedural-shader-cinema/#inkbloom" },
+          { label: { en: "Film page", zh: "放映页" }, href: "https://sunning.dev/procedural-shader-cinema/#inkbloom" },
           { label: { en: "Source", zh: "源代码" }, href: "https://github.com/Gilgameshwang/procedural-shader-cinema" }
         ],
         evidence: {

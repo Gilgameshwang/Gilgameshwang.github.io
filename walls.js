@@ -135,7 +135,7 @@ void main() {
     /* bays: what hangs behind each portal. { front, no, warm, left, right }, and a side is { plate, grid, crop, frame, plaque } */
     function build(bays) {
       list = []; var data = [], i = 0;
-      bays.forEach(function (b) { [["left", -1], ["right", 1]].forEach(function (s) { var h = b[s[0]]; if (!h) return; var g = h.grid || [1, 1], c = h.crop || [0, 0, 1, 1]; list.push({ front: b.front, side: s[1], plaque: h.plaque, go: h.go }); data.push([b.front, s[1], h.plaque ? i++ : -1, b.warm || 0, h.plate == null ? -1 : h.plate, g[0], g[1], h.frame || 0].concat(c)); }); });
+      bays.forEach(function (b) { [["left", -1], ["right", 1]].forEach(function (s) { var h = b[s[0]]; if (!h) return; var g = h.grid || [1, 1], c = h.crop || [0, 0, 1, 1]; list.push({ front: b.front, side: s[1], plaque: h.plaque, go: h.go, all: h.all }); data.push([b.front, s[1], h.plaque ? i++ : -1, b.warm || 0, h.plate == null ? -1 : h.plate, g[0], g[1], h.frame || 0].concat(c)); }); });
       rows = data; frame(); o.fill("lamps", o.flat(data.map(function (r) { return r.slice(0, 4); })));
     }
     // A plate hangs once it is in stock. The bay that shows the whole collection waits for all of them.

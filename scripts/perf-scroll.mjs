@@ -1,13 +1,14 @@
 // node scripts/perf-scroll.mjs [options]
 // Measures the two things that have to stay smooth, with real input, and prints how evenly the page drew:
 //   corridor   the whole site there and back on the wheel (120 px every 35 ms) while the pointer sweeps the window
-//   atelier    a brush going over the easel in room 07 without a pause
+//   atelier    a brush going over the easel without a pause
+// In between it puts every work of the shared rooms on show once, which refits their frames and walls.
 // Needs Playwright: npm i --no-save playwright && npx playwright install chromium
 //
 //   --channel=chrome    use the installed Chrome or Edge (msedge), which is the way to reach the real GPU
 //   --headed            show the window. The default wherever there is a display; --headless forces it off
 //   --size=1920x1080    window size in CSS pixels
-//   --passes=10         how many times to cross the site, about two seconds each
+//   --passes=16         how many times to cross the site, a little over a second each
 //   --paint=10          seconds of painting in the atelier. 0 leaves that part out
 //   --root=dir          serve another checkout, to compare two versions on one machine
 //   --executable=path   use this browser binary
@@ -34,7 +35,7 @@ while(argv.length){
   const v=flag?true:m[2]??argv.shift();if(!v){console.error('Missing value for '+a);process.exit(2);}      // --name=value or --name value
   if(m[1]==='arg')extra.push(v);else opt[m[1]]=v;
 }
-const [width,height]=(opt.size||'1920x1080').split('x').map(Number),passes=+(opt.passes||10),paintFor=+(opt.paint??10),STEP=35,WHEEL=120;
+const [width,height]=(opt.size||'1920x1080').split('x').map(Number),passes=+(opt.passes||16),paintFor=+(opt.paint??10),STEP=35,WHEEL=120;
 const root=resolve(opt.root||resolve(dirname(fileURLToPath(import.meta.url)),'..'));
 const need=createRequire(import.meta.url);let chromium;
 for(const name of ['playwright','@playwright/test','playwright-core'])try{({chromium}=need(name));break;}catch{/* try the next name */}
@@ -98,7 +99,9 @@ const quiet=async()=>{await watch(false);for(let i=0;i<20&&(await drawn(400)).dr
 
 /* the corridor: a wheel notch every 35 ms on a fixed clock, and a pointer move in between */
 await page.mouse.move(width*.5,height*.5);
-const a0=await count(),t0=performance.now(),perPass=53;let sent=0,late=0;
+// a notch is a quarter of a room. Four more at each end let the camera arrive. Older versions don't say how many rooms they have
+const rooms=await page.evaluate(()=>window.SN.stage.rooms||0),perPass=rooms?(rooms-1)*4+4:53;
+const a0=await count(),t0=performance.now();let sent=0,late=0;
 for(let pass=0;pass<passes;pass++)for(let i=0;i<perPass;i++){
   const due=t0+sent*STEP,wait=due-performance.now();if(wait>0)await sleep(wait);else if(wait<-STEP)late++;
   while(open>12)await sleep(2);                                   // a slow machine is given its input late rather than all at once
@@ -107,13 +110,22 @@ for(let pass=0;pass<passes;pass++)for(let i=0;i<perPass;i++){
   sent++;
 }
 const a1=await count(),scale=await page.evaluate(()=>{const s=window.SN&&window.SN.stage;return s&&s.field?s.field.scale:null;});
-await still();await sleep(600);await page.evaluate(()=>{location.hash='#room-4';});await sleep(900);
+await still();await sleep(600);await page.evaluate(()=>{location.hash='#work/'+window.SN.projects[3].id;});await sleep(900);
 const rest=await quiet();
 
+/* the shelves: every work of the shared rooms comes out once */
+const shelf={picks:0,missed:0};await watch(true);
+for(const k of await page.evaluate(()=>[...document.querySelectorAll('.room--shelf')].map(r=>r.id))){
+  const ids=await page.evaluate(k=>[...document.querySelectorAll('#'+k+' [data-pick]')].map(b=>b.dataset.pick),k);
+  await page.evaluate(id=>{location.hash='#work/'+id;},ids[0]);await sleep(400);await still();
+  for(const id of ids.slice(1).concat(ids[0])){await page.click(`#${k} [data-pick="${id}"]`);await sleep(450);shelf.picks++;if(await page.evaluate(id=>location.hash!=='#work/'+id,id))shelf.missed++;}
+}
+
 /* the atelier: open it, let the drawing bake, then brush over it */
+const door=rooms?()=>'#atelier':k=>'#room-'+k;
 let paint=null;const room=await page.evaluate(()=>{const r=document.querySelector('.room--atelier');return r?+r.dataset.r:null;});
 if(room!=null&&paintFor>0&&await page.evaluate(()=>window.SN.atelier&&!window.SN.atelier.failed)){
-  await page.evaluate(k=>{location.hash='#room-'+k;},room);
+  await page.evaluate(h=>{location.hash=h;},door(room));
   await page.waitForFunction(()=>window.SN.atelier.engine&&window.SN.atelier.engine.shown,null,{timeout:60000,polling:200});await sleep(800);await watch(true);
   const b=await page.locator('.easel__v').boundingBox(),at=t=>page.mouse.move(b.x+b.width*(.5+.44*Math.sin(t*2.3)),b.y+b.height*(.5+.42*Math.sin(t*3.7+.6)));
   await at(0);const p0=await count(),s0=performance.now();
@@ -123,7 +135,7 @@ if(room!=null&&paintFor>0&&await page.evaluate(()=>window.SN.atelier&&!window.SN
   for(let i=0;i<12;i++){send(page.mouse.wheel(0,-WHEEL));send(at(paintFor+i*.05));await sleep(35);}const p2=await count();
   for(let i=0;i<12;i++){send(page.mouse.wheel(0,-WHEEL));await sleep(35);}const p3=await count();await still();
   // come back: the picture is still in memory. Leave the pointer elsewhere and it has to fall silent
-  await page.evaluate(k=>{location.hash='#room-'+k;},room);await page.mouse.move(b.x-90,b.y+b.height*.98);await sleep(900);const bakes=await page.evaluate(()=>window.SN.atelier.engine.stats.bakes),silent=await quiet();
+  await page.evaluate(h=>{location.hash=h;},door(room));await page.mouse.move(b.x-90,b.y+b.height*.98);await sleep(900);const bakes=await page.evaluate(()=>window.SN.atelier.engine.stats.bakes),silent=await quiet();
   paint={p0,p1,leaving:(p3.by.easel__cv||0)-(p2.by.easel__cv||0),silent,bakes,sheet:await page.evaluate(()=>{const c=document.querySelector('.easel__cv');return c.width+'x'+c.height;})};
 }
 const end=await count(),frames=await page.evaluate(()=>window.__perf.frames);
@@ -135,7 +147,7 @@ function stats(from,to){
   return {frames:gaps.length,seconds:r(total/1000),avgFps:r(1000*gaps.length/total),p50:r(p(.5)),p90:r(p(.9)),p95:r(p(.95)),p99:r(p(.99)),maxMs:r(sorted.at(-1)??NaN),over50:gaps.filter(g=>g>50).length};
 }
 const out={url:opt.url||'local checkout',renderer:before.renderer,software,headless,size:`${width}x${height}`,contexts:before.contexts,
-  corridor:{...stats(a0.t+1000,a1.t),wheelEvents:sent,lateEvents:late,sceneScaleAtEnd:scale},
+  rooms:rooms||null,shelf,corridor:{...stats(a0.t+1000,a1.t),wheelEvents:sent,lateEvents:late,sceneScaleAtEnd:scale},
   atelier:paint&&{...stats(paint.p0.t+1000,paint.p1.t),sheet:paint.sheet,bakes:paint.bakes,drawsWhileLeaving:paint.leaving},
   shadersCompiledAfterLit:end.compiles-before.compiles,programsLinkedAfterLit:end.links-before.links,framesWithTwoContexts:end.overlaps-before.overlaps,
   atRest:{corridor:rest,atelier:paint&&paint.silent},externalHosts:[...outside],errors};
@@ -148,6 +160,7 @@ const always=[[`nothing compiled after the page was lit (${out.shadersCompiledAf
   [`one context per frame (${out.framesWithTwoContexts} frames with two)`,!out.framesWithTwoContexts],
   [`corridor at rest: ${rest.draws} draws, ${rest.asked} frames requested in 1.5 s`,!rest.draws&&!rest.asked],
   ...(paint?[[`easel at rest: ${paint.silent.draws} draws, ${paint.silent.asked} frames requested in 1.5 s`,!paint.silent.draws&&!paint.silent.asked],[`easel while the camera moves: ${paint.leaving} draws`,!paint.leaving]]:[]),
+  ...(shelf.picks?[[`shared rooms: ${shelf.picks} works put on show, ${shelf.missed} without their address`,!shelf.missed]]:[]),
   [outside.size?'requests to '+[...outside].join(', '):'no other hosts',!outside.size],[errors.length?'errors: '+errors.join(' | '):'no script errors',!errors.length]];
 for(const [name,ok] of always)line(ok?'pass':'FAIL',name);
 const gate=parts.flatMap(([name,o])=>[[`${name} avgFps >= 58`,o.avgFps>=58],[`${name} p95 <= 18 ms`,o.p95<=18],[`${name} no frame above 50 ms`,o.over50===0]]);

@@ -31,7 +31,25 @@
     paint(); return paint;
   }
 
-  SN.benchKit = { head: head, slider: slider, clamp: clamp, pad2: pad2, $: $, $$: $$ };
+  /* Cards that take turns in one place, so a bench with several things to try shows one at a time. Every card carries the
+     same tabs in its head. defs: [key, card selector, label] */
+  function turns(ctx, name, defs) {
+    var at = defs[0][0];
+    return {
+      away: function (k) { return k === at ? "" : " is-away"; },
+      tabs: function () { return '<div class="tabs" role="group" aria-label="' + name + '">' + defs.map(function (d) { return '<button type="button" data-turn="' + d[0] + '" aria-pressed="' + (d[0] === at) + '">' + d[2] + "</button>"; }).join("") + "</div>"; },
+      bind: function (then) {
+        var box = defs.map(function (d) { return $(d[1]); });
+        box.forEach(function (c) { $$("[data-turn]", c).forEach(function (b) { b.addEventListener("click", function () {
+          if (b.dataset.turn === at) return; at = b.dataset.turn; ctx.sfx("tap");
+          box.forEach(function (x, i) { var up = defs[i][0] === at; x.classList.toggle("is-away", !up); $$("[data-turn]", x).forEach(function (q) { var me = q.dataset.turn === at; q.setAttribute("aria-pressed", String(me)); if (up && me) q.focus({ preventScroll: true }); }); });
+          ctx.refit(); if (then) then(at);
+        }); }); });
+      }
+    };
+  }
+
+  SN.benchKit = { turns: turns, head: head, slider: slider, clamp: clamp, pad2: pad2, $: $, $$: $$ };
 
   /* ------------------------------------------------------------------ motion engine */
   B.frames = function (ctx, p) {
@@ -40,6 +58,7 @@
     var lf = { text: "", theme: "paper", brand: "lime", spring: "snappy" };
     var BRAND = { lime: "#d4ff3a", vir: "#00775f", cobalt: "#3d5afe" }, SPRING = { snappy: [420, 34], soft: [150, 22], bouncy: [300, 11] };
     var sim = { raf: 0, x: 0, v: 0, t: 0, drag: null };
+    var turn = turns(ctx, L("Bench", "工作台"), [["frames", ".b-frames", L("Frame by frame", "逐帧看")], ["rig", ".b-rig", L("One title, three formats", "一个标题，三种画幅")]]);
 
     function chapter(n) { var c = 0; R.chapters.forEach(function (x, i) { if (x.f <= n) c = i; }); return c; }
     function wave() {
@@ -53,15 +72,15 @@
     function objs() {
       var ch = R.chapters.map(function (c, i) { return '<button type="button" data-ch="' + i + '">' + esc(T(c.short)) + "</button>"; }).join("");
       return [
-        { cls: "card card--ink b-frames", row: 0, x: 0, w: 700, dz: 0, html:
-          head(L("Frame bench", "逐帧工作台"), '<span class="bh__s" id="fb-src"></span>') +
+        { cls: "card card--ink b-frames" + turn.away("frames"), row: 0, x: 0, w: 700, dz: 0, html:
+          '<div class="bh">' + turn.tabs() + '<span class="bh__s" id="fb-src"></span></div>' +
           '<div class="fb"><div class="fb__v" id="fb-v"><video id="fb-master" playsinline preload="none" poster="' + SN.resolve(M.poster) + '" aria-label="' + L("Motion reel, 1080p60", "动效样片，1080p60") + '"></video><video id="fb-proxy" muted playsinline preload="none" aria-hidden="true"></video></div>' +
           '<div class="fb__r"><p class="fb__n"><b id="fb-n"></b><span>' + L("of ", "共 ") + ctx.fmt(R.frames) + L(" frames", " 帧") + '</span></p><p class="fb__tc" id="fb-tc"></p>' +
           '<div class="fb__b"><button type="button" id="fb-back" aria-label="' + L("Back one frame", "后退一帧") + '">−1</button><button type="button" class="is-main" id="fb-play"></button><button type="button" id="fb-fwd" aria-label="' + L("Forward one frame", "前进一帧") + '">+1</button></div>' +
           '<div class="fb__b fb__b--2"><button type="button" id="fb-snd"></button><button type="button" id="fb-full" aria-label="' + L("Full screen", "全屏") + '">' + ctx.ICON.full + '</button></div></div></div>' +
           '<div class="fb__t" id="fb-t" aria-label="' + L("Reel frame", "样片帧") + '"><canvas id="fb-strip" width="1332" height="84" aria-hidden="true"></canvas><div class="fb__w">' + wave() + '<i class="fb__w2">' + wave() + '</i></div><i class="fb__h" aria-hidden="true"></i></div><div class="fb__c">' + ch + "</div>" },
-        { cls: "card card--ink b-rig", row: 1, x: 0, w: 700, dz: -70, html:
-          head(L("One title, three formats", "一个标题，三种画幅"), '<span class="bh__s">' + L("Drag any title and let go", "拖动标题再松手") + "</span>") +
+        { cls: "card card--ink b-rig" + turn.away("rig"), row: 1, x: 0, w: 700, dz: 0, html:
+          '<div class="bh">' + turn.tabs() + '<span class="bh__s">' + L("Drag any title and let go", "拖动标题再松手") + "</span></div>" +
           '<div class="rig"><div class="rig__s" id="rig-s"></div><div class="rig__p"><div class="rig__i"><input id="rig-t" autocomplete="off" maxlength="32" aria-label="' + L("Your headline", "你的标题") + '" placeholder="' + L("Type a headline", "输入标题") + '" value="' + esc(lf.text) + '"><button type="button" id="rig-go" aria-label="' + L("Replay", "重播") + '">↻</button></div>' +
           seg("theme", L("Theme", "主题"), [["paper", L("Paper", "纸白")], ["ink", L("Ink", "墨黑")]]) +
           seg("brand", L("Colour", "品牌色"), [["lime", L("Lime", "荧光绿"), BRAND.lime], ["vir", L("Viridian", "翠绿"), BRAND.vir], ["cobalt", L("Cobalt", "钴蓝"), BRAND.cobalt]]) +
@@ -184,7 +203,7 @@
       s.addEventListener("pointermove", function (e) { var d = sim.drag; if (!d) return; var n = performance.now(), raw = d.x + (e.clientY - d.y) / d.h; sim.x = clamp(raw, -1.4, 1.4); sim.v = (e.clientY - d.ly) / d.h / Math.max(.008, (n - d.lt) / 1000); d.ly = e.clientY; d.lt = n; pose(); });
       var up = function () { if (!sim.drag) return; sim.drag = null; s.classList.remove("is-drag"); sim.v = clamp(sim.v, -22, 22); ctx.sfx("tap"); run(); };
       s.addEventListener("pointerup", up); s.addEventListener("pointercancel", up);
-      sim.x = sim.v = 0; render();
+      sim.x = sim.v = 0; render(); turn.bind(function (k) { if (k === "rig") { stop(); render(); replay(); } });
     }
     var seen = false, enterT = 0;
     return { objs: objs, bind: bind, fit: render,
@@ -232,17 +251,20 @@
       var w = wave(ms); return '<div class="tk"' + (drag ? ' id="lg-p" aria-label="' + L("Pause length", "停顿时长") + '"' : "") + '><svg viewBox="0 0 300 48" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="' + w.d + '"/></svg><i class="tk__g" style="left:' + (w.a / 3).toFixed(2) + "%;width:" + ((w.b - w.a) / 3).toFixed(2) + '%"></i></div>';
     }
 
-    /* the notice: what is live, and what on this bench is simulated */
+    /* Two notices, always in view: what is in production, and what on this bench is simulated. The bar also turns the bench
+       over to captures of the real thing. */
+    function live0() { return '<p class="pv__l"><b>' + L("In production", "正式使用中") + "</b>" + esc(T(PV.live)) + "</p>"; }
     function notice() {
-      var real = view === "real";
-      return '<div class="pv"><p class="pv__l"><b>' + L("In production", "正式使用中") + "</b>" + esc(T(PV.live)) + '</p><p class="pv__d"><b>' + esc(T(D.badge)) + "</b>" + esc(T(PV.demo)) + '</p><div class="pv__b"><button type="button" class="btn btn--s' + (real ? "" : " btn--ink") + '" id="lg-view" aria-pressed="' + real + '">' + (real ? L("Back to the bench", "回到工作台") : L("See the real product", "看真实产品")) + '</button><button type="button" class="btn btn--s" id="lg-reset"' + (real ? " disabled" : "") + ">" + L("Reset the demo", "重置演示") + "</button></div></div>";
+      var real = view === "real", t = function (k, up, x) { return '<button type="button" data-view="' + k + '" aria-pressed="' + up + '">' + x + "</button>"; };
+      return '<div class="pv"><div class="tabs" role="group" aria-label="' + L("What to look at", "看什么") + '">' + t("bench", !real, L("Try the loop", "动手试流程")) + t("real", real, L("See the real product", "看真实产品")) + "</div>" +
+        (real ? "<p>" + L("Captured from the live product. Names and phone numbers are removed.", "录自线上产品，姓名与电话已去除。") : '<p class="pv__d"><b>' + esc(T(D.badge)) + "</b>" + esc(T(PV.demo))) + "</p></div>";
     }
     function student() {
       var g = graded().slice(-1)[0], w = pend(), n = st.takes.length + 1, full = st.takes.length >= MAXT;
       return top(L("Student", "学生")) +
         '<p class="lg__line">' + esc(T(D.line.a)) + '<b>' + st.pause + " ms</b>" + esc(T(D.line.b)) + "</p>" + trace(st.pause, true) +
         '<p class="lg__hint">' + (full ? L("Nine takes is the limit here. Reset to start over.", "这里最多九次练习，重置后可以重新开始。") : w ? L("Drag the pause. You can submit once the take in the queue is graded.", "拖动停顿试试。等老师批完上一次，就能提交。") : L("Drag the pause, then submit a new take.", "拖动停顿，再提交一次新练习。")) + "</p>" +
-        '<button type="button" class="btn btn--ink lg__go" id="lg-sub"' + (w || full ? " disabled" : "") + ">" + (w ? L("Take ", "第 ") + pad2(w.n) + L(" is with the teacher", " 次等待听评") : L("Submit take ", "提交第 ") + pad2(n) + L("", " 次")) + "</button>" +
+        '<button type="button" class="btn ' + (w || full ? "" : "btn--lime ") + 'lg__go" id="lg-sub"' + (w || full ? " disabled" : "") + ">" + (w ? L("Take ", "第 ") + pad2(w.n) + L(" is with the teacher", " 次等待听评") : L("Submit take ", "提交第 ") + pad2(n) + L("", " 次")) + "</button>" +
         '<p class="lg__last">' + (g ? '<b class="gr">' + g.grade + "</b><span><b>" + L("Take ", "第 ") + pad2(g.n) + L("", " 次") + "</b><br>" + esc(say(g)) + "</span>" : "<span>" + L("No grade yet.", "还没有评级。") + "</span>") + "</p>";
     }
     function teacher() {
@@ -281,20 +303,18 @@
         return '<tr class="' + (t.grade ? "" : "is-wait") + (st.flash === t.n ? " is-new" : "") + '"><td>' + (t.grade ? '<button type="button" data-look="' + t.n + '" aria-pressed="' + (t.n === look) + '" aria-label="' + L("Show the radar of take ", "查看雷达：第 ") + pad2(t.n) + L("", " 次") + '">' + id + "</button>" : id) + "</td><td>" + t.pause + " ms</td><td>" + (t.grade ? '<b class="gr">' + t.grade + "</b>" : '<span class="wt">' + L("Waiting", "待听评") + "</span>") + '</td><td><span class="lt__f">' + say1 + "</span></td></tr>";
       }).join("");
       while ((rows.match(/<tr/g) || []).length < 3) rows += '<tr class="is-empty"><td colspan="4"></td></tr>';
-      return '<div class="lg__g"><div>' + top(L("Shared ledger", "共用记录"), '<span class="bh__s">' + (st.takes.length > 3 ? L("Latest 3 of ", "最近 3 次，共 ") + st.takes.length + L(". Earlier grades are kept.", " 次。更早的评级都保留着。") : L("Pick a take to see its radar", "点一次练习，看它的雷达")) + "</span>") + '<table class="lt"><thead><tr><th>' + L("Take", "练习") + "</th><th>" + L("Pause", "停顿") + "</th><th>" + L("Grade", "评级") + "</th><th>" + L("Feedback", "评语") + "</th></tr></thead><tbody>" + rows + "</tbody></table></div>" + radar() + '</div><ul class="rules">' + rules().map(function (r) { return '<li class="' + (r[0] ? "ok" : "no") + '">' + r[1] + "</li>"; }).join("") + "</ul>";
+      return '<div class="lg__g"><div>' + top(L("Shared ledger", "共用记录"), '<span class="bh__s">' + (st.takes.length > 3 ? L("Latest 3 of ", "最近 3 次，共 ") + st.takes.length + L(". Earlier grades are kept.", " 次。更早的评级都保留着。") : L("Pick a take to see its radar", "点一次练习，看它的雷达")) + "</span>") + '<table class="lt"><thead><tr><th>' + L("Take", "练习") + "</th><th>" + L("Pause", "停顿") + "</th><th>" + L("Grade", "评级") + "</th><th>" + L("Feedback", "评语") + "</th></tr></thead><tbody>" + rows + "</tbody></table></div>" + radar() + '</div><div class="lg__f"><ul class="rules">' + rules().map(function (r) { return '<li class="' + (r[0] ? "ok" : "no") + '">' + r[1] + "</li>"; }).join("") + '</ul><button type="button" class="mini" id="lg-reset">' + L("Reset the demo", "重置演示") + "</button></div>";
     }
     function gate() {
       var c = ""; for (var i = 0; i < gateN; i++) c += '<i style="--i:' + i + '"></i>';
-      return head(L("Release gate", "发布门禁"), '<button type="button" class="mini" id="gate-re">' + L("Replay", "回放") + "</button>") +
-        '<p class="gate__v"><b id="gate-n">' + (gateRan || ctx.REDUCED ? gateN : 0) + "</b><small>/" + gateN + '</small><span id="gate-s">' + L("smoke and contract checks passing", "项冒烟与契约检查通过") + '</span></p><div class="gate" id="gate" aria-hidden="true">' + c + "</div>";
+      return '<p class="gate__v"><b id="gate-n">' + (gateRan || ctx.REDUCED ? gateN : 0) + "</b><small>/" + gateN + '</small><span id="gate-s">' + L("smoke and contract checks passing", "项冒烟与契约检查通过") + '</span></p><div class="gate" id="gate" aria-hidden="true">' + c + "</div>" + live0();
     }
 
     /* the real product: captures of its three surfaces, side by side */
     function real() {
       function shot(key, cls, title, text) { var s = SF[key], pic = SN.resolve(s.poster || s.still); return '<figure class="sf sf--' + cls + '"><button type="button" data-shot="' + key + '" aria-label="' + esc(L("Enlarge: ", "放大查看：") + title) + '">' + (s.clip ? '<video muted loop playsinline preload="none" poster="' + pic + '" src="' + SN.resolve(s.clip) + '"></video>' : '<img loading="lazy" decoding="async" src="' + pic + '" alt="">') + "</button><figcaption><b>" + title + "</b> " + text + "</figcaption></figure>"; }
       return '<div class="bh"><h3 class="bh__t">' + L("The product as it runs today", "正在运行的产品") + '</h3><div class="sf__b"><button type="button" class="btn btn--s" data-shot="tour">' + ctx.ICON.play + L("14-second walkthrough", "14 秒走一遍") + '</button><button type="button" class="btn btn--s" data-shot="map">' + L("52-station map", "52 站地图") + "</button></div></div>" +
-        '<div class="sfs">' + shot("site", "site", L("Brand website", "品牌官网"), L("Public, over HTTPS.", "公开访问，全程 HTTPS。")) + shot("app", "app", L("Mini Program", "微信小程序"), L("Practice, submit, and read the 9-axis radar.", "练习、提交、看 9 维雷达。")) + shot("desk", "desk", L("Teacher console", "听评后台"), L("Where the daily grading happens.", "老师每天在这里听评。")) + "</div>" +
-        '<p class="sf__n">' + L("Captured from the live product. Names and phone numbers are removed.", "录自线上产品，姓名与电话已去除。") + "</p>";
+        '<div class="sfs">' + shot("site", "site", L("Brand website", "品牌官网"), L("Public, over HTTPS.", "公开访问，全程 HTTPS。")) + shot("app", "app", L("Mini Program", "微信小程序"), L("Practice, submit, and read the 9-axis radar.", "练习、提交、看 9 维雷达。")) + shot("desk", "desk", L("Teacher console", "听评后台"), L("Where the daily grading happens.", "老师每天在这里听评。")) + "</div>";
     }
     function show(key, from) {
       var s = SF[key], N = { site: L("Brand website", "品牌官网"), app: L("WeChat Mini Program", "微信小程序"), desk: L("Teacher grading console", "教师听评后台"), map: L("The outreach map on the brand website", "品牌官网上的巡讲地图"), tour: L("Website, Mini Program and console in 14 seconds", "14 秒看完官网、小程序与后台") };
@@ -310,7 +330,7 @@
         { cls: "card card--ink b-tea" + away("bench"), row: 1, x: 142, w: 416, dz: -30, html: teacher() },
         { cls: "card b-led" + away("bench"), row: 2, x: 0, w: 700, dz: -80, html: ledger() },
         { cls: "card card--ink b-real" + away("real"), row: 3, x: 0, w: 700, dz: -20, html: real() },
-        { cls: "card card--ink b-gate", col: "t", row: 1, x: 0, w: 410, dz: -40, html: gate() }
+        { cls: "b-gate", col: "t", row: 1, x: 0, w: 410, dz: 0, html: gate() }
       ];
     }
     function paint(focus) {
@@ -319,13 +339,13 @@
     }
     function swap(v) {
       view = v; [".b-stu", ".b-tea", ".b-led"].forEach(function (s) { $(s).classList.toggle("is-away", v !== "bench"); }); $(".b-real").classList.toggle("is-away", v !== "real");
-      ctx.sfx("tap"); paint("#lg-view"); ctx.refit(); roll(here);
+      ctx.sfx("tap"); paint('[data-view="' + v + '"]'); ctx.refit(); roll(here);
     }
     function wire() {
       var bar = $("#lg-p");
       slider(bar, { min: 60, max: 900, step: 10, big: 100, get: function () { return st.pause; }, text: function (v) { return Math.round(v) + " ms"; },
         move: function (e, s) { live(s.v + (e.clientX - s.x) / bar.getBoundingClientRect().width * 2700); }, set: live });
-      $("#lg-view").addEventListener("click", function () { swap(view === "real" ? "bench" : "real"); });
+      $$("[data-view]").forEach(function (b) { b.addEventListener("click", function () { if (b.dataset.view !== view) swap(b.dataset.view); }); });
       $("#lg-reset").addEventListener("click", function () { fresh(); ctx.sfx("paper"); paint("#lg-reset"); });
       $("#lg-sub").addEventListener("click", function () {
         var n = st.takes.length + 1; if (pend() || n > MAXT) return; st.takes.push(take(n, st.pause));
@@ -354,8 +374,8 @@
       g.className = "gate"; void g.offsetWidth; g.className = "gate is-run"; var t0 = performance.now(), dur = 1500;
       (function step(now) { var q = clamp((now - t0) / dur, 0, 1); n.textContent = Math.round(q * gateN); if (q < 1) run.raf = requestAnimationFrame(step); else g.className = "gate is-done"; })(t0);
     }
-    return { objs: objs, bind: function () {
-      wire(); if (gateRan || ctx.REDUCED) $("#gate").className = "gate is-done"; $("#gate-re").addEventListener("click", run);
+    return { gate: true, objs: objs, bind: function () {
+      wire(); if (gateRan || ctx.REDUCED) $("#gate").className = "gate is-done";
       $$("[data-shot]").forEach(function (b) { b.addEventListener("click", function () { roll(false); show(b.dataset.shot, b); }); });
     }, enter: function () { here = true; if (!gateRan) run(); roll(true); }, leave: function () { here = false; roll(false); } };
   };
@@ -456,18 +476,20 @@
     var RULES = D.rules.map(function (r) { return Object.assign({ x: new RegExp(r.re, "i") }, r); });
     var cmd = D.chips[1], ran = null, note = null, wrong = false, key = null, seq = 0, enc = null;
     var bk = { raf: 0, jobs: 4, t: 0, spent: 0, open: false, run: false, pts: [], ghost: [] };
+    var turn = turns(ctx, L("Guardrails", "护栏"), [["gate", ".b-guard", L("Policy gate", "策略门禁")], ["brk", ".b-brk", L("Spend breaker", "支出熔断")], ["roam", ".b-roam", L("Workspace roaming", "工作区漫游")]]);
+    function top(side) { return '<div class="bh">' + turn.tabs() + side + "</div>"; }
     function judge(c) { for (var i = 0; i < RULES.length; i++) if (RULES[i].x.test(c)) return RULES[i]; return D.fallback; }
     function word(v) { return { allow: L("Allow", "放行"), hold: L("Ask a person", "等人确认"), deny: L("Deny", "拒绝") }[v]; }
     function objs() {
       return [
-        { cls: "card card--ink b-guard", row: 0, x: -141, w: 418, dz: 0, html: head(L("Policy gate", "策略门禁"), '<span class="bh__s">' + L("Sample rules, run in this tab", "示例规则，在本页运行") + "</span>") +
+        { cls: "card card--ink b-guard" + turn.away("gate"), row: 0, x: 0, w: 700, dz: 0, html: top('<span class="bh__s">' + L("Sample rules, run in this tab", "示例规则，在本页运行") + "</span>") +
           '<label class="cmd"><span aria-hidden="true">$</span><input id="gd-c" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" aria-label="' + L("Command an agent wants to run", "智能体想执行的命令") + '" value="' + esc(cmd) + '"></label>' +
           '<div class="chips">' + D.chips.map(function (c) { return '<button type="button" data-cmd="' + esc(c) + '">' + esc(c) + "</button>"; }).join("") + '</div><div class="vd" id="gd-v" aria-live="polite"></div>' +
           '<div class="cs"><div class="cs__g" id="gd-g" aria-hidden="true">' + D.cases.map(function (c, i) { return '<i style="--i:' + i + '" title="' + esc(c[0]) + '"></i>'; }).join("") + '</div><button type="button" class="btn btn--lime" id="gd-r"></button></div>' },
-        { cls: "card card--ink b-brk", row: 0, x: 219, w: 262, dz: 70, html: head(L("Spend breaker", "支出熔断"), '<span class="bh__s" id="bk-s"></span>') +
+        { cls: "card card--ink b-brk" + turn.away("brk"), row: 1, x: 0, w: 700, dz: 0, html: top('<span class="bh__s" id="bk-s"></span>') +
           '<div class="bk"><svg viewBox="0 0 220 120" preserveAspectRatio="none" aria-hidden="true"><path class="bk__cap" d="M0 34H220"/><path class="bk__g" id="bk-g"/><path class="bk__l" id="bk-l"/></svg><span class="bk__c">' + L("Cap", "上限") + '</span></div>' +
-          '<div class="fd"><span id="bk-jl"></span><div class="fd__t" id="bk-j" aria-label="' + L("Jobs running", "并行任务数") + '"><i></i></div></div><button type="button" class="btn btn--lime lg__go" id="bk-r"></button>' },
-        { cls: "card card--ink b-roam", row: 1, x: 0, w: 700, dz: -60, html: head(L("Workspace roaming", "工作区漫游"), '<span class="bh__s">' + L("AES-256, computed in your browser", "AES-256，由你的浏览器实时计算") + "</span>") +
+          '<div class="fd"><span id="bk-jl"></span><div class="fd__t" id="bk-j" aria-label="' + L("Jobs running", "并行任务数") + '"><i></i></div><button type="button" class="btn btn--lime" id="bk-r"></button></div>' },
+        { cls: "card card--ink b-roam" + turn.away("roam"), row: 2, x: 0, w: 700, dz: 0, html: top('<span class="bh__s">' + L("AES-256, computed in your browser", "AES-256，由你的浏览器实时计算") + "</span>") +
           '<div class="rm"><div class="rm__n"><h4>' + L("Computer A", "电脑 A") + '</h4><input id="rm-a" maxlength="60" autocomplete="off" aria-label="' + L("Workspace note on computer A", "电脑 A 上的工作区笔记") + '"></div><i class="rm__w" aria-hidden="true"></i><div class="rm__n rm__n--c"><h4>' + L("Storage in between", "中间存储") + '</h4><code id="rm-c"></code></div><i class="rm__w" aria-hidden="true"></i><div class="rm__n"><h4>' + L("Computer B", "电脑 B") + '</h4><p id="rm-b"></p></div></div>' +
           '<label class="sw"><input type="checkbox" id="rm-k"' + (wrong ? " checked" : "") + "><i></i><span>" + L("Computer B has the wrong key", "电脑 B 拿错了密钥") + "</span></label>" }
       ];
@@ -512,7 +534,7 @@
     }
     function bind() {
       var i = $("#gd-c"); i.addEventListener("input", function () { cmd = i.value; verdict(); });
-      $$("[data-cmd]").forEach(function (b) { b.addEventListener("click", function () { cmd = i.value = b.dataset.cmd; ctx.sfx("tap"); verdict(); }); });
+      $$("[data-cmd]").forEach(function (b) { b.addEventListener("click", function () { cmd = i.value = b.dataset.cmd; ctx.sfx("tap"); verdict(); }); }); turn.bind();
       $("#gd-r").addEventListener("click", cases); verdict(); label(); if (ran) $$("#gd-g i").forEach(function (c, k) { c.className = "ok still " + D.cases[k][1]; });
       var j = $("#bk-j"); slider(j, { min: 1, max: 12, step: 1, big: 3, get: function () { return bk.jobs; }, down: function (e) { jobs(e); }, move: jobs, set: function (v) { bk.jobs = Math.round(v); bpaint(); } });
       function jobs(e) { var r = j.getBoundingClientRect(), n = clamp(Math.round((e.clientX - r.left) / r.width * 11) + 1, 1, 12); if (n !== bk.jobs) { bk.jobs = n; ctx.sfx("detent", .6); bpaint(); } }
@@ -601,13 +623,11 @@
       var r = [["now", L("As shipped", "上线版本"), D.path.length], ["next", L("Next version", "下一版"), D.direct.length]], top = Math.max(best.now || 0, best.next || 0, .1);
       return head(L("Your times", "你的用时")) + r.map(function (x) { var b = best[x[0]]; return '<div class="cp"><p>' + x[1] + "<span>" + x[2] + L(x[2] === 1 ? " tap" : " taps", " 步") + '</span></p><button type="button" class="mini" data-try="' + x[0] + '">' + (b == null ? L("Try it", "试试") : L("Again", "再试")) + "</button><b" + (b == null ? ' class="is-0"' : "") + ">" + (b == null ? "0.0" : b.toFixed(1)) + " s</b>" + '<i><i style="transform:scaleX(' + (b == null ? 0 : Math.max(.02, b / top)).toFixed(3) + ')"></i></i></div>'; }).join("");
     }
-    function retro() { var r = p.retro; return '<dl class="rt">' + [[L("Observed", "观察"), r.observed], [L("Lesson", "结论"), r.lesson]].map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + esc(T(x[1])) + "</dd></div>"; }).join("") + "</dl>"; }
     function objs() {
       return [
         { cls: "card b-rail", row: 0, x: 0, w: 700, dz: 40, html: rail() },
         { cls: "card card--ink b-sim", row: 1, x: -141, w: 418, dz: -40, html: sim() },
-        { cls: "card b-cmp", row: 1, x: 219, w: 262, dz: 90, html: cmp() },
-        { cls: "card b-retro", col: "t", row: 1, x: 0, w: 410, dz: -40, html: retro() }
+        { cls: "card b-cmp", row: 1, x: 219, w: 262, dz: 90, html: cmp() }
       ];
     }
     function tick(now) { if (!t0) return; var e = $("#ct-t"); if (e) e.textContent = ((now - t0) / 1000).toFixed(1) + " s"; raf = requestAnimationFrame(tick); }

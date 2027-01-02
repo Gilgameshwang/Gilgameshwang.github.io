@@ -39,6 +39,8 @@ const wings=SN.wings||[],rooms=list.map(p=>p.wing);
 for(const w of wings)for(const f of ['name','short','line'])both(w[f],'wings.'+w.id+'.'+f);
 assert(rooms.every((w,i)=>wings.some(x=>x.id===w)&&(!i||w===rooms[i-1]||!rooms.slice(0,i).includes(w))),'Every project needs a wing, and the projects of one wing stand together');
 assert(list.length>0);
+assert(wings.some(w=>w.id===SN.easel),'easel names the wing the atelier stands behind');
+for(const w of wings.filter(w=>w.room))both(w.room.name,'wings.'+w.id+'.room.name');
 for(const p of list){
   assert(/^[a-z0-9-]+$/.test(p.id)&&!ids.has(p.id),'Invalid or duplicate project id '+p.id);ids.add(p.id);
   for(const f of ['title','short','summary'])both(p[f],p.id+'.'+f);
@@ -52,7 +54,7 @@ for(const p of list){
 const bare=list.filter(p=>['line','paint'].some(f=>!existsSync(resolve(root,'media/gallery/'+p.id+'-'+f+'.webp'))));
 if(bare.length)console.log('No wall pictures yet for '+bare.map(p=>p.id).join(', ')+'. Run: node scripts/bake-gallery.mjs '+bare.map(p=>p.id).join(' '));
 const reel=SN.project('motion-engine').media;
-for(const f of ['app.js','benches.js','benches-media.js','data/survey.js','field.js','take.js','loupe.js','walls.js','folds.js','shader-window/card.js','shader-window/engine.js','shader-window/glsl.js','shader-window/scene.js','perf.js','style.css','gallery.html','resume.html','arsenal/sfx/detent-click.mp3','arsenal/sfx/focus-lock.mp3','arsenal/sfx/paper-settle.mp3','arsenal/sfx/switch-tap.mp3',reel.video,reel.poster,reel.strip,reel.scrub.src,'media/gallery/thumbs.webp','media/social-preview.png'])local(f);
+for(const f of ['app.js','benches.js','benches-media.js','data/survey.js','field.js','take.js','walls.js','folds.js','shader-window/card.js','shader-window/engine.js','shader-window/glsl.js','shader-window/scene.js','perf.js','style.css','gallery.html','resume.html','arsenal/sfx/detent-click.mp3','arsenal/sfx/focus-lock.mp3','arsenal/sfx/paper-settle.mp3','arsenal/sfx/switch-tap.mp3',reel.video,reel.poster,reel.strip,reel.scrub.src,'media/gallery/thumbs.webp','media/social-preview.png'])local(f);
 for(const match of read('resume.html').matchAll(/#work\/([a-z0-9-]+)/g))assert(ids.has(match[1]),'Broken résumé link '+match[1]);
 const person={'@type':'Person','@id':base+'#author',name:'Sun Ning',alternateName:'孙柠',url:base,jobTitle:SN.person.role.en,sameAs:SN.links.map(l=>l.href)};
 const schema={'@context':'https://schema.org','@type':'ProfilePage',url:base,mainEntity:person,

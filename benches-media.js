@@ -104,8 +104,7 @@
     var st = stage(ctx, { id: "sc-" + p.id, scenes: M.scenes, clip: clip, poster: M.poster || (slot && M.scenes[0].still), seconds: M.seconds, sound: M.sound || !!slot, tag: T(slot ? M.clipTag : M.tag), get title() { return T(p.title); }, say: function (film, s) { return film ? "" : clip ? L("Still", "静帧") + L(": ", "：") + T(s.label) : ""; } });
     return { objs: function () {
       return [
-        { cls: "card card--ink b-scr", row: 0, x: 0, w: 700, dz: 0, html: head(clip ? L("Screening", "放映") : L("Stills", "静帧"), '<span class="bh__s bh__tag">' + esc(T(slot ? M.clipTag : M.tag)) + "</span>") + st.html() },
-        { cls: "card" + (p.room.tone === "ink" ? " card--ink" : "") + " b-how", col: "t", row: 1, x: 0, w: 410, dz: -40, html: '<dl class="how">' + M.notes.map(function (n) { return "<div><dt>" + esc(T(n.k)) + "</dt><dd>" + esc(T(n.v)) + "</dd></div>"; }).join("") + "</dl>" }
+        { cls: "card card--ink b-scr", row: 0, x: 0, w: 700, dz: 0, html: head(clip ? L("Screening", "放映") : L("Stills", "静帧"), '<span class="bh__s bh__tag">' + esc(T(slot ? M.clipTag : M.tag)) + "</span>") + st.html() }
       ];
     }, bind: st.bind, enter: st.enter, leave: st.leave };
   };
@@ -125,7 +124,7 @@
     var GRADE = { 1: { en: "low confidence", zh: "低可信" }, 2: { en: "medium confidence", zh: "中可信" }, 3: { en: "higher confidence", zh: "较高可信" } };
     var reel = stage(ctx, { id: "sv-film", scenes: M.flights.concat(M.stills.map(function (s) { return { still: s.src, label: s.label }; })), get title() { return T(p.title); }, say: function (film, s) { return film ? L("Recorded from the live WebGL2 scene", "实时 WebGL2 场景录屏") : T(s.label); } });
 
-    function load() { return loading || (loading = new Promise(function (ok, no) { if (SN.survey) { ok(); return; } var s = document.createElement("script"); s.src = SN.resolve("data/survey.js?v=20270102v44"); s.onload = ok; s.onerror = no; document.head.appendChild(s); }).then(function () { D = SN.survey; })); }
+    function load() { return loading || (loading = new Promise(function (ok, no) { if (SN.survey) { ok(); return; } var s = document.createElement("script"); s.src = SN.resolve("data/survey.js?v=20270102v45"); s.onload = ok; s.onerror = no; document.head.appendChild(s); }).then(function () { D = SN.survey; })); }
 
     function mapHTML() {
       return '<div class="sv"><div class="sv__m" id="sv-m">' + pic("media/campus-terrain.webp", L("Terrain plate of the campus", "校园地形底图")) + '<div class="sv__a" id="sv-a">' + pic("media/campus-sentinel2.webp", L("Sentinel-2 image of the campus", "校园的 Sentinel-2 影像")) + '</div><svg id="sv-o" viewBox="0 0 4600 6100" aria-hidden="true"></svg><div class="wp" id="sv-w" aria-label="' + L("Wipe between satellite image and terrain", "在卫星影像与地形之间擦拭") + '"><i></i></div><span class="sv__l sv__l--a">Sentinel-2</span><span class="sv__l sv__l--b">' + L("Terrain", "地形") + "</span></div>" +
@@ -150,7 +149,7 @@
         group("gedi", D.gedi.map(function (g) { return '<circle class="' + (g[3] ? "" : "is-out") + '" cx="' + g[0] + '" cy="' + g[1] + '" r="52"/>'; }).join("")) + group("laser", D.laser.map(function (r) { return '<circle class="' + (r[5] === 1 ? "" : "is-out") + '" cx="' + r[0] + '" cy="' + r[1] + '" r="32"/>'; }).join("")) + '<circle class="pin" r="96" cx="-400" cy="-400"/>';
     }
     function keys() {
-      $("#sv-k").innerHTML = LAYERS.map(function (y) { return '<button type="button" data-layer="' + y[0] + '" aria-pressed="' + on[y[0]] + '"><i class="k k--' + y[0] + '"></i><span>' + esc(T(y[1])) + "<small>" + esc(T(y[3])) + "</small></span><b>" + y[2]() + "</b></button>"; }).join("");
+      $("#sv-k").innerHTML = LAYERS.map(function (y) { return '<button type="button" data-layer="' + y[0] + '" aria-pressed="' + on[y[0]] + '" title="' + esc(T(y[3])) + '"><i class="k k--' + y[0] + '"></i><span>' + esc(T(y[1])) + "</span><b>" + y[2]() + "</b></button>"; }).join("");
       $$("[data-layer]").forEach(function (b) { b.addEventListener("click", function () { var k = b.dataset.layer; on[k] = !on[k]; b.setAttribute("aria-pressed", String(on[k])); $('[data-ly="' + k + '"]').classList.toggle("is-off", !on[k]); ctx.sfx("detent"); }); });
     }
     function ground(x, y) { var g = D.fabdem, u = (x / 10 - g.from[0]) / (g.to[0] - g.from[0]) * (g.nx - 1), v = (y / 10 - g.from[1]) / (g.to[1] - g.from[1]) * (g.ny - 1), i = clamp(Math.floor(u), 0, g.nx - 2), j = clamp(Math.floor(v), 0, g.ny - 2), a = clamp(u - i, 0, 1), b = clamp(v - j, 0, 1), q = function (m, n) { return g.cm[n * g.nx + m]; }; return ((q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b) / 100; }
@@ -214,14 +213,17 @@
     function objs() {
       return [
         { cls: "card card--ink b-ps", row: 0, x: 0, w: 700, dz: 0, html: head(L("From graphite to oil", "从铅笔到油彩"), '<div class="tabs tabs--s" role="group" aria-label="' + L("Scene", "场景") + '">' + M.scenes.map(function (s, i) { return '<button type="button" data-ps="' + i + '">' + esc(T(s.label)) + "</button>"; }).join("") + "</div>") +
-          '<div class="ps" id="ps"><video muted playsinline preload="none" poster="' + SN.resolve(M.poster) + '" aria-label="' + esc(T(p.title)) + '"></video>' + M.scenes.map(function (s) { return pic(s.still); }).join("") + '</div><div class="ps__s" id="ps-s" aria-label="' + L("How far the painting has got", "上色进度") + '"><i></i></div><p class="ps__l"><span>' + L("Graphite", "铅笔线稿") + "</span><span>" + L("Finished oil", "完成的油彩") + "</span></p>" },
-        { cls: "card" + (p.room.tone === "ink" ? " card--ink" : "") + " b-pl", row: 1, x: 0, w: 700, dz: -60, html: '<ol class="pa">' + M.steps.map(function (s, i) { return "<li><b>" + (i + 1) + "</b><h3>" + esc(T(s.name)) + "</h3><p>" + esc(T(s.does)) + "</p></li>"; }).join("") + '</ol><div class="bu"><p><b>' + M.ms.toFixed(2) + " ms</b> " + L("for the impasto pass, out of a " + M.frame + " ms frame at 60fps. Measured on a GTX 1050 Ti.", "厚涂通道耗时，60fps 的一帧有 " + M.frame + " 毫秒。在 GTX 1050 Ti 上测得。") + '</p><div class="bu__b" aria-hidden="true"><i style="width:' + (M.ms / M.frame * 100).toFixed(2) + '%"></i></div></div>' }
+          '<div class="ps" id="ps"><video muted playsinline preload="none" poster="' + SN.resolve(M.poster) + '" aria-label="' + esc(T(p.title)) + '"></video>' + M.scenes.map(function (s) { return pic(s.still); }).join("") + '</div><div class="ps__s" id="ps-s" aria-label="' + L("How far the painting has got", "上色进度") + '"><i></i></div><p class="ps__l"><span>' + L("Graphite", "铅笔线稿") + "</span><span>" + L("Finished oil", "完成的油彩") + "</span></p>" +
+          '<ol class="pa">' + M.steps.map(function (s) { return "<li>" + esc(T(s.name)) + "</li>"; }).join("") + '</ol><p class="pa__d" id="ps-d"></p>' }
       ];
     }
     function time() { var s = M.scenes[cur]; return s.from + .03 + q * (s.to - s.from - .1); }
     function need() { if (!v.getAttribute("src")) { v.preload = "auto"; v.src = SN.resolve(M.clip); } }
     function go() { if (want < 0 || v.seeking || !v.readyState) return; var t = want; want = -1; v.currentTime = t; }
-    function paint() { $("#ps-s").style.setProperty("--p", (q * 100).toFixed(2) + "%"); $$("[data-ps]").forEach(function (b, i) { b.setAttribute("aria-pressed", String(i === cur)); }); $$("#ps img").forEach(function (m, i) { m.classList.toggle("is-on", i === cur && !v.readyState); }); }
+    function paint() {
+      var n = Math.min(M.steps.length - 1, Math.floor(q * M.steps.length)), d = T(M.steps[n].does), e = $("#ps-d"); if (e.textContent !== d) e.textContent = d;
+      $$(".b-ps .pa li").forEach(function (x, i) { x.className = i === n ? "is-on" : i < n ? "is-done" : ""; });
+      $("#ps-s").style.setProperty("--p", (q * 100).toFixed(2) + "%"); $$("[data-ps]").forEach(function (b, i) { b.setAttribute("aria-pressed", String(i === cur)); }); $$("#ps img").forEach(function (m, i) { m.classList.toggle("is-on", i === cur && !v.readyState); }); }
     function put(x) { q = clamp(x, 0, 1); need(); want = time(); go(); paint(); }
     // one sweep from bare graphite, the first time the room is entered
     function sweep() { cancelAnimationFrame(raf); if (ctx.REDUCED) { put(1); return; } var t0 = 0; (function step(now) { if (!v.isConnected) return; if (v.readyState > 1) { t0 = t0 || now; var k = clamp((now - t0) / 2600, 0, 1); put(.02 + .7 * k * k * (3 - 2 * k)); if (k >= 1) return; } raf = requestAnimationFrame(step); })(performance.now()); }

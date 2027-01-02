@@ -4,14 +4,14 @@
 @font-face { font-family: "Instrument Sans"; font-weight: 400 700; font-style: normal; font-display: swap; src: url(assets/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2) format("woff2"); }
 @font-face { font-family: "Fraunces"; font-weight: 100 900; font-style: italic; font-display: swap; src: url(assets/fonts/fraunces/fraunces-latin-wght-italic.woff2) format("woff2"); }
 @font-face { font-family: "IBM Plex Mono"; font-weight: 400 600; font-style: normal; font-display: swap; src: url(assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2) format("woff2"); }
-@font-face { font-family: "Sun CJK"; font-weight: 400 500; font-style: normal; font-display: swap; src: url(assets/fonts/noto-sans-sc/noto-sans-sc-site-400.woff2?v=20270102v44) format("woff2"); unicode-range: U+2E80-2FFF, U+3000-303F, U+4E00-9FFF, U+FF00-FFEF; }
-@font-face { font-family: "Sun CJK"; font-weight: 600 700; font-style: normal; font-display: swap; src: url(assets/fonts/noto-sans-sc/noto-sans-sc-site-600.woff2?v=20270102v44) format("woff2"); unicode-range: U+2E80-2FFF, U+3000-303F, U+4E00-9FFF, U+FF00-FFEF; }
+@font-face { font-family: "Sun CJK"; font-weight: 400 500; font-style: normal; font-display: swap; src: url(assets/fonts/noto-sans-sc/noto-sans-sc-site-400.woff2?v=20270102v45) format("woff2"); unicode-range: U+2E80-2FFF, U+3000-303F, U+4E00-9FFF, U+FF00-FFEF; }
+@font-face { font-family: "Sun CJK"; font-weight: 600 700; font-style: normal; font-display: swap; src: url(assets/fonts/noto-sans-sc/noto-sans-sc-site-600.woff2?v=20270102v45) format("woff2"); unicode-range: U+2E80-2FFF, U+3000-303F, U+4E00-9FFF, U+FF00-FFEF; }
 
 :root {
   --chalk: #f4f5f2; --white: #fff; --ink: #0c0f13; --ink2: #3c434b; --ink3: #5f6770; --line: #d6d9d4; --line2: #b9beb8;
   --cobalt: #1f3dff; --cobalt-d: #1530d6; --wash: #e8ebff; --ok: #0a8f5b; --bad: #d92f1a; --lime: #d4ff3a;
-  --f: "Instrument Sans", "Helvetica Neue", Arial, "Sun CJK", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  --m: "IBM Plex Mono", ui-monospace, Menlo, Consolas, "Sun CJK", "PingFang SC", "Microsoft YaHei", monospace;
+  --f: "Instrument Sans", "Helvetica Neue", Arial, "Sun CJK", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
+  --m: "IBM Plex Mono", ui-monospace, Menlo, Consolas, "Sun CJK", "Microsoft YaHei", "PingFang SC", monospace;
   --it: "Fraunces", Georgia, serif;
   --pad: clamp(20px, 4vw, 72px); --gap: clamp(20px, 2.2vw, 36px); --sec: clamp(72px, 8.4vw, 136px); --r: 8px;
   --ease: cubic-bezier(.2, .8, .2, 1); --bar: 60px;
