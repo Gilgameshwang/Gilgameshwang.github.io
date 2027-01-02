@@ -1,6 +1,6 @@
 /*
  * Sample data behind the interactive benches. Everything here is written for the demo and runs in the
- * visitor's browser. None of it is client data, private notes or production configuration.
+ * visitor's browser. None of it is client data, a real student's work, private notes or production configuration.
  */
 (function () {
   "use strict";
@@ -8,16 +8,36 @@
   if (!SN) return;
 
   SN.samples = {
-    /* Practice & feedback: one line of practice whose pause changes between takes. */
+    /*
+     * Practice & feedback. Everything below is simulated: the takes, the grades, the comments and the radar values.
+     * Real recordings and evaluations never leave the client's system. The scale is the product's own: S6 is where a
+     * student starts, S1 is the top, two grades to a stage. Radar values use the same scale, one per axis.
+     */
     ledger: {
+      badge: { en: "Simulated", zh: "模拟数据" },
       line: { a: { en: "After the wind,", zh: "风停了，" }, b: { en: "the leaves go still.", zh: "树影也静了。" } },
-      grades: ["S1", "S2", "S3", "S4", "S5", "S6"],
-      notes: [
-        { en: "Hold the pause a beat longer.", zh: "“风停了”后面多停半拍。" },
-        { en: "Good. The pause lands now.", zh: "很好，这次停顿落稳了。" },
-        { en: "Keep this pace on the next line.", zh: "下一句也保持这个速度。" }
+      grades: ["S6", "S5", "S4", "S3", "S2", "S1"],
+      stages: [{ en: "Stage 1, accurate", zh: "一级 · 规范" }, { en: "Stage 2, at ease", zh: "二级 · 自如" }, { en: "Stage 3, expressive", zh: "三级 · 美感" }],
+      // the nine axes of the diagnostic radar, three to a dimension
+      dimensions: [{ en: "Voice", zh: "发声" }, { en: "Articulation", zh: "发音" }, { en: "Expression", zh: "表达" }],
+      axes: [
+        { en: "Breath", zh: "呼吸" }, { en: "Resonance", zh: "共鸣" }, { en: "Timbre", zh: "音色" },
+        { en: "Lips", zh: "唇舌" }, { en: "Syllables", zh: "声韵" }, { en: "Accuracy", zh: "正音" },
+        { en: "Pausing", zh: "停连" }, { en: "Stress", zh: "重音" }, { en: "Tone", zh: "语气" }
       ],
-      pauses: [240, 420, 360]
+      // three sample comments for each stage. `axis` points into axes
+      chips: [
+        { axis: 6, text: [{ en: "The gap closes too soon. Let the wind stop first.", zh: "停得太短，先让风真的停下来。" }, { en: "The pause lands now. Keep this length.", zh: "这次停顿落稳了，保持这个长度。" }, { en: "The silence says as much as the words.", zh: "这一处留白，已经和字一样有分量。" }] },
+        { axis: 7, text: [{ en: "“Still” is the point of the line. Lean on it.", zh: "重音该落在“静”上，再给它一点力。" }, { en: "Stress is in the right place. Use less push.", zh: "重音位置对了，力度可以再收一点。" }, { en: "Light stress, clear meaning. Well judged.", zh: "轻轻一点，意思就出来了。" }] },
+        { axis: 0, text: [{ en: "Breathe before the line, not inside it.", zh: "在开口之前换气，不要断在句子里。" }, { en: "One breath carries both halves. Good support.", zh: "一口气托住了前后两句，气息稳。" }, { en: "The breath is steady right to the last word.", zh: "气息一直稳到最后一个字。" }] }
+      ],
+      // what the bench opens with: two graded takes, S5 then S3, and one still waiting for a grade
+      takes: [
+        { pause: 180, grade: "S5", chip: 0, radar: [5, 5, 4, 5, 5, 4, 6, 5, 5] },
+        { pause: 420, grade: "S3", chip: 0, radar: [4, 4, 3, 4, 4, 3, 3, 3, 4] },
+        { pause: 360 }
+      ],
+      next: 480
     },
 
     /*

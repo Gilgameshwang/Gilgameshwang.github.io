@@ -1,4 +1,4 @@
-/* Six project covers, drawn in code so they stay sharp at any size and pixel density.
+/* Project covers, drawn in code so they stay sharp at any size and pixel density.
  *
  *   renderCover(canvas, id, hover)
  *     id      a project id from data/profile.js. An unknown id gets the plain default cover.
@@ -6,6 +6,7 @@
  *
  * Each cover draws its project's own evidence. Counts come from the project's facts and the prosody cover
  * from the sample line, so a picture can't disagree with the page. No text is needed to read them.
+ * Works with a real picture (`cover` in data/profile.js) don't need one: resume.js shows that instead.
  */
 (function () {
   "use strict";

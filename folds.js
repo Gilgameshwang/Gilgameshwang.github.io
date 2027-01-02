@@ -55,7 +55,7 @@
     // the last room can't be passed, so its letter opens as you arrive
     letter: function (o, e) { var k = part(e, o.i, o.n, .10); if (!o.i) { hinge(o.l + o.w, 0); P.ry = -74 * k; } else { hinge(0, o.t); P.rx = (o.i % 2 ? -72 : 72) * k; P.ty = 40 * k * o.u; } }
   };
-  // The six project rooms, then the rooms that follow them. A seventh project starts the list again.
+  // Six folds for the project rooms, used in turn, then one each for the rooms that follow them.
   var PROJECTS = ["doors", "table", "louvres", "pinwheel", "book", "tickets"], KIND = { atelier: "easel", numbers: "overhead", work: "fan", contact: "letter" };
   function plan(rooms) { var n = 0; return rooms.map(function (r) { return r.kind === "project" ? PROJECTS[n++ % PROJECTS.length] : KIND[r.kind] || null; }); }
 

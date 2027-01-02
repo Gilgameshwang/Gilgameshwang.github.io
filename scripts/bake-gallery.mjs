@@ -11,7 +11,7 @@ import {fileURLToPath} from 'node:url';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),need=createRequire(import.meta.url);let chromium;
 for(const name of ['playwright','@playwright/test','playwright-core'])try{({chromium}=need(name));break;}catch{/* try the next name */}
 if(!chromium){console.error('Playwright is not installed. Run: npm i --no-save playwright && npx playwright install chromium');process.exit(2);}
-const W=800,H=600,TW=192,TH=144,TYPES={'.js':'text/javascript','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
+const W=800,H=600,TW=288,TH=216,TYPES={'.js':'text/javascript','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
 const page0=`<!DOCTYPE html><meta charset="utf-8"><style>
 @font-face{font-family:"Instrument Sans";font-weight:400 700;src:url(/assets/fonts/instrument-sans/instrument-sans-latin-wght-normal.woff2)}
 @font-face{font-family:"IBM Plex Mono";font-weight:500 600;src:url(/assets/fonts/ibm-plex-mono/ibm-plex-mono-latin-500-normal.woff2)}

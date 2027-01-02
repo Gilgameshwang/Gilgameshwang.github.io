@@ -4,6 +4,8 @@
  *   render()      fills every section for the current language, including the A4 sheet used for print
  *   route()       #work/<id> opens that project's case file, anything else closes it
  *   WIDGETS       one small proof per project, keyed by the project's `bench` in profile.js
+ *   watch()       the films and stills a project carries in `media`, in one player
+ *   picture()     a project's picture: its real `cover`, or for the engineering wing the drawing in covers.js
  */
 (function () {
   "use strict";
@@ -24,24 +26,22 @@
   const h = v => esc(t(v));
   const ui = (k, vars) => Object.entries(vars || {}).reduce((s, [a, b]) => s.replaceAll("{" + a + "}", b), t(UI[k]));
   const uh = (k, vars) => esc(ui(k, vars));
-  const gallery = id => "./?lang=" + lang + (id ? "#room-" + (SN.projects.findIndex(p => p.id === id) + 1) : "");
+  const gallery = id => "./?lang=" + lang + (id ? "#room-" + roomOf(id) : "");
+  // The gallery keeps one room for the atelier, so every work behind it sits one door further on.
+  const roomOf = id => { const n = SN.projects.findIndex(p => p.id === id) + 1; return n < SN.easel ? n : n + 1; };
   const factByFig = fig => { for (const p of SN.projects) for (const f of p.facts || []) if (f.fig === fig) return { p, f }; return null; };
 
   /* ------------------------------------------------------------ project groups and retros */
 
-  // `kind` in profile.js decides Products and Experiments. AI systems cuts across kinds, so it is listed here.
-  const SYSTEMS = ["motion-engine", "resilient-ops", "dual-rag"];
-  const groupsOf = p => [
-    SYSTEMS.includes(p.id) && "systems",
-    (p.kind === "client" || p.kind === "shipped") && "products",
-    p.kind === "experiment" && "experiments"
-  ].filter(Boolean);
+  // The same four wings as the gallery.
+  const wing = id => SN.wings.find(w => w.id === id), inWing = id => SN.projects.filter(p => p.wing === id);
+  const picture = (p, cls) => p.cover && p.wing !== "bench" ? '<img class="' + (cls || "") + '" src="' + SN.resolve(p.cover) + '" alt="" loading="lazy" decoding="async">' : '<canvas class="' + (cls || "") + '" data-cover="' + p.id + '" aria-hidden="true"></canvas>';
 
   // A project's own `retro` always wins. Without one, the retro quotes sentences that already stand in profile.js:
   // [field, sentence number]. Negative numbers count from the end; no number takes the whole field.
   const RETRO = {
     "motion-engine": { shipped: ["intro", -1], observed: ["facts.2.means"], lesson: ["@rhythm"] },
-    "voice-edu-platform": { shipped: ["facts.2.means"], observed: ["facts.1.means"], lesson: ["summary", -1] },
+    "voice-edu-platform": { shipped: ["facts.5.means"], observed: ["facts.4.means"], lesson: ["summary", -1] },
     "voice-lab": { shipped: ["intro", -1], observed: ["intro", 0], lesson: ["summary", -1] },
     "resilient-ops": { shipped: ["facts.0.means"], observed: ["evidence.how", -1], lesson: ["intro", 0] },
     "dual-rag": { shipped: ["intro"], observed: ["facts.0.means"], lesson: ["summary", -1] }
@@ -55,7 +55,7 @@
     const all = sentences(s); return all[ref[1] < 0 ? all.length + ref[1] : ref[1]] || "";
   }
   // Evidence notes are written for the gallery. Sentences about a room there don't apply on this page.
-  const proofNote = p => { const all = sentences(t(p.evidence.how)), here = all.filter(x => !/this room|展厅/.test(x)); return (here.length ? here : all).join(lang === "zh" ? "" : " "); };
+  const proofNote = p => { const all = sentences(t(p.evidence.how)), here = all.filter(x => !/this room|bench|展厅|工作台/.test(x)); return (here.length ? here : all).join(lang === "zh" ? "" : " "); };
   function retro(p) {
     return ["shipped", "observed", "lesson"].map(k => [k, p.retro ? t(p.retro[k]) : quote(p, RETRO[p.id]?.[k])]).filter(x => x[1]);
   }
@@ -93,7 +93,7 @@
 
   /* ------------------------------------------------------------ small drawings */
 
-  // Marks under a figure are literal: one mark per test, megabyte, check or passage.
+  // Marks under a figure are literal: one mark per test, million rays, thousand plays or megabyte.
   function marks(n, cols, dx, dy, w, hh, cls) {
     let d = ""; for (let i = 0; i < n; i++) d += "M" + (i % cols * dx + .5).toFixed(1) + " " + (Math.floor(i / cols) * dy + .5).toFixed(1) + "h" + w + "v" + hh + "h-" + w + "z";
     return '<svg class="mk ' + (cls || "") + '" viewBox="0 0 ' + (cols * dx) + ' 52" aria-hidden="true"><path d="' + d + '"/></svg>';
@@ -106,10 +106,10 @@
     const a = factByFig("a"), b = factByFig("b"), e = factByFig("e"), f = factByFig("f");
     return [
       a && { p: a.p, v: a.f.value, l: a.f.label, m: marks(num(a.f.value), 24, 7.6, 7.6, 5, 5) },
-      b && { p: b.p, v: b.f.value, l: b.f.label, m: marks(num(b.f.value), 13, 13.6, 13.6, 10, 10, "mk--o") },
+      b && { p: b.p, v: b.f.value, l: b.f.label, m: marks(num(b.f.value), 22, 8.6, 13, 5.6, 10) },
       { p: engine, v: reel.height + "p" + reel.fps, l: engine.features[engine.features.length - 1], m: FORMATS },
-      e && { p: e.p, v: e.f.value, l: e.f.label, m: marks(num(e.f.value), 17, 11, 27, 5.5, 23) },
-      f && { p: f.p, v: f.f.value, l: f.f.label, m: marks(num(f.f.value), 48, 4.4, 4.4, 2.4, 2.4) }
+      e && { p: e.p, v: e.f.value, l: e.f.label, m: marks(num(e.f.value), 15, 12.4, 27, 7, 50) },
+      f && { p: f.p, v: f.f.value, l: f.f.label, m: marks(num(f.f.value), 13, 13.6, 13.6, 10, 10, "mk--o") }
     ].filter(Boolean);
   }
   const FLOW = [
@@ -166,7 +166,9 @@
     return [["education", h(P.study)], ["timing", h(P.ear)], ["mode", h(SN.mode)], ["also", h(SN.seeking).replace(/^Also open to (.)/, (m, a) => a.toUpperCase()).replace(/^同时欢迎\s*/, "")]];
   }
 
-  /* One A4 page. Links are absolute, because a PDF travels without the site. */
+  /* One A4 page. Client and 3D work gets a full entry, the other two wings a short one.
+     Links are absolute, because a PDF travels without the site. */
+  const LEAD = ["client", "twin"];
   function sheet() {
     const link = (href, s) => '<a href="' + esc(href) + '">' + esc(s || href.replace(/^https:\/\/(www\.)?/, "")) + "</a>";
     $("#sheet").innerHTML =
@@ -174,9 +176,11 @@
       link("mailto:" + mail, mail) + "<span>" + uh("wechat") + " " + esc(wechat) + "</span>" + link(SITE + "resume.html?lang=" + lang, "sunning.dev") + SN.links.map(l => link(l.href)).join("") + "</address></header>" +
       '<p class="sh__l">' + h(P.headline) + (lang === "en" ? " " : "") + h(P.method) + "</p>" +
       '<ul class="sh__m">' + metrics().map(m => "<li><b>" + esc(m.v) + "</b><span>" + label(m.l) + "</span></li>").join("") + "</ul>" +
-      "<h2>" + uh("sWork") + "</h2><ol>" + SN.projects.map(p =>
+      "<h2>" + uh("sWork") + "</h2><ol>" + SN.projects.filter(p => LEAD.includes(p.wing)).map(p =>
         "<li><div><h3>" + link(SITE + "?lang=" + lang + "#work/" + p.id, t(p.title)) + "</h3><p>" + ([p.client, p.status].filter(Boolean).map(h).join(" · ") || h(p.short)) + "</p></div><div><p>" + h(p.intro || p.summary) + (p.retro ? (lang === "en" ? " " : "") + h(p.retro.lesson) : "") + "</p><p class=\"sh__f\">" +
-        [(p.facts || []).map(f => "<b>" + esc(f.value) + "</b> " + h(f.label)).join(lang === "en" ? ", " : "，"), esc((p.stack || []).join(" · "))].filter(Boolean).join('<i></i>') + "</p></div></li>").join("") + "</ol>" +
+        [(p.facts || []).slice(0, 4).map(f => "<b>" + esc(f.value) + "</b> " + h(f.label)).join(lang === "en" ? ", " : "，"), esc((p.stack || []).join(" · "))].filter(Boolean).join('<i></i>') + "</p></div></li>").join("") + "</ol>" +
+      '<div class="sh__w">' + SN.wings.filter(w => !LEAD.includes(w.id)).map(w => "<section><h2>" + h(w.name) + "</h2><ul>" + inWing(w.id).map(p =>
+        "<li><h3>" + link(SITE + "?lang=" + lang + "#work/" + p.id, t(p.title)) + "</h3><p>" + h(p.short) + (lang === "en" ? ". " : "。") + (p.facts || []).slice(0, 1).map(f => "<b>" + esc(f.value) + "</b> " + h(f.label)).join("") + "</p></li>").join("") + "</ul></section>").join("") + "</div>" +
       '<div class="sh__b"><section><h2>' + uh("sMethod") + "</h2>" + SN.principles.map(x => "<p><b>" + h(x.title) + "</b> " + h(x.body) + "</p>").join("") + "</section>" +
       "<section><h2>" + uh("offersTitle") + "</h2>" + SN.offers.map(o => "<p><b>" + h(o.title) + "</b> " + h(o.tag) + "</p>").join("") + "<p>" + h(SN.mode) + "</p></section>" +
       "<section><h2>" + uh("sBackground") + "</h2><p><b>" + h(P.study) + "</b> " + h(P.ear) + "</p><p>" + h(SN.seeking) + "</p></section></div>";
@@ -187,27 +191,29 @@
   let group = "all";
   function pills() {
     $("#pills").setAttribute("aria-label", ui("filterBy"));
-    $("#pills").innerHTML = ["all", "systems", "products", "experiments"].map(g => {
-      const n = g === "all" ? SN.projects.length : SN.projects.filter(p => groupsOf(p).includes(g)).length;
-      return n ? '<button type="button" data-group="' + g + '" aria-pressed="' + (g === group) + '">' + uh(g) + " <span>" + n + "</span></button>" : "";
-    }).join("");
+    $("#pills").innerHTML = ["all"].concat(SN.wings.map(w => w.id)).map(g =>
+      '<button type="button" data-group="' + g + '" aria-pressed="' + (g === group) + '">' + (g === "all" ? uh(g) : h(wing(g).short)) + " <span>" + (g === "all" ? SN.projects.length : inWing(g).length) + "</span></button>").join("");
   }
   function cards() {
-    $("#grid").innerHTML = SN.projects.map((p, i) => {
-      const f = p.facts && p.facts[0];
-      return '<li class="card" data-id="' + p.id + '"' + (group === "all" || groupsOf(p).includes(group) ? "" : " hidden") + '><a href="#work/' + p.id + '">' +
-        '<div class="card__c"><canvas data-cover="' + p.id + '" aria-hidden="true"></canvas></div>' +
-        '<div class="card__t"><span class="card__n" aria-hidden="true">' + pad(i + 1) + "</span><h3>" + h(p.title) + "</h3></div>" +
-        '<p class="card__s">' + h(p.short) + '</p><p class="card__m">' + (f ? "<b>" + esc(f.value) + "</b> " + h(f.label) : esc((p.stack || []).join(" · "))) + "</p></a></li>";
+    // A wing opens with its larger cards: one alone takes the full row, otherwise two lead and the rest sit in threes.
+    const size = (i, n) => n === 1 ? "xl" : n % 3 === 0 || (n % 3 === 2 && i > 1) || (n % 3 === 1 && i > 3) ? "" : "lg";
+    $("#grid").innerHTML = SN.wings.map(w => {
+      const list = inWing(w.id);
+      return '<section class="wg" data-wing="' + w.id + '" aria-labelledby="wg-' + w.id + '"' + (group === "all" || group === w.id ? "" : " hidden") + '><header><h3 id="wg-' + w.id + '">' + h(w.name) + "</h3><p>" + h(w.line) + '</p></header><ul class="grid">' + list.map((p, k) => {
+        const f = p.facts && p.facts[0], z = size(k, list.length);
+        return '<li class="card' + (z ? " card--" + z : "") + '" data-id="' + p.id + '"><a href="#work/' + p.id + '"><div class="card__c' + (p.wing === "bench" ? "" : " card__c--film") + '">' + picture(p) + "</div><div>" +
+          '<div class="card__t"><span class="card__n" aria-hidden="true">' + pad(SN.projects.indexOf(p) + 1) + "</span><h4>" + h(p.title) + "</h4></div>" +
+          '<p class="card__s">' + h(z === "xl" ? p.intro || p.short : p.short) + '</p><p class="card__m">' + (z === "xl" ? p.facts.slice(0, 3).map(x => "<span><b>" + esc(x.value) + "</b> " + h(x.label) + "</span>").join("") : f ? "<b>" + esc(f.value) + "</b> " + h(f.label) : esc((p.stack || []).join(" · "))) + "</p></div></a></li>";
+      }).join("") + "</ul></section>";
     }).join("");
     covers($("#grid"));
   }
   function filter(g) {
     if (g === group) return;
-    const items = $$(".card"), from = new Map(items.filter(e => !e.hidden).map(e => [e, e.getBoundingClientRect()]));
-    group = g; items.forEach(e => { e.hidden = g !== "all" && !groupsOf(SN.project(e.dataset.id)).includes(g); });
+    const items = $$(".card"), shown = e => !e.closest(".wg").hidden, from = new Map(items.filter(shown).map(e => [e, e.getBoundingClientRect()]));
+    group = g; $$(".wg").forEach(s => { s.hidden = g !== "all" && s.dataset.wing !== g; });
     $$("#pills button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.group === g)));
-    const seen = items.filter(e => !e.hidden); $("#grid-s").textContent = ui("shown", { n: seen.length });
+    const seen = items.filter(shown); $("#grid-s").textContent = ui("shown", { n: seen.length });
     if (still.matches) return;
     seen.forEach(e => {
       const a = from.get(e), b = e.getBoundingClientRect();
@@ -260,13 +266,14 @@
     if (leave) leave(); leave = null; open = id;
     const row = (k, v) => v ? "<div><dt>" + uh(k) + "</dt><dd>" + v + "</dd></div>" : "";
     const step = (d, k, ic) => { const q = SN.projects[(i + d + n) % n]; return '<a class="round" href="#work/' + q.id + '" data-step aria-label="' + uh(k) + '" title="' + uh(k) + '">' + icon(ic) + "</a>"; };
-    const W = WIDGETS[p.bench], back = retro(p);
+    const W = WIDGETS[p.bench], back = retro(p), reels = footage(p);
     D.innerHTML =
       '<div class="case__bar"><span class="case__no">' + pad(i + 1) + " / " + pad(n) + "</span>" + step(-1, "prev", "back") + step(1, "next", "next") +
       '<a class="btn btn--ink case__go" href="' + gallery(id) + '"><i class="sq" aria-hidden="true"></i><span>' + uh("openGallery") + '</span></a><button type="button" class="round" data-close aria-label="' + uh("close") + '" title="' + uh("close") + '">' + icon("close") + "</button></div>" +
-      '<div class="case__in"><div class="case__h"><canvas data-cover="' + id + '" aria-hidden="true"></canvas><div>' +
-      '<h2 id="case-t" tabindex="-1" autofocus>' + h(p.title) + '</h2>' + (p.client || p.status ? '<p class="case__s">' + [p.client, p.status].filter(Boolean).map(h).join(" · ") + "</p>" : "") + '<p class="case__p">' + h(p.summary) + "</p>" +
+      '<div class="case__in"><div class="case__h">' + picture(p, "case__p0") + "<div>" +
+      '<h2 id="case-t" tabindex="-1" autofocus>' + h(p.title) + '</h2>' + (p.client || p.status ? '<p class="case__s">' + [p.client, p.status].filter(Boolean).map(h).join(" · ") + "</p>" : "") + '<p class="case__p">' + h(p.summary) + "</p>" + (p.provenance ? '<p class="case__v"><i class="sq" aria-hidden="true"></i>' + h(p.provenance.live) + "</p>" : "") +
       (p.links ? '<p class="case__l">' + p.links.map(l => '<a class="btn" href="' + esc(l.href) + '" target="_blank" rel="noopener"><span>' + h(l.label) + "</span>" + icon("out") + "</a>").join("") + "</p>" : "") + "</div></div>" +
+      (reels.length ? '<section class="watch" aria-labelledby="watch-t"><h3 id="watch-t">' + uh("onScreen") + '</h3><div class="watch__b"></div></section>' : "") +
       (W ? '<section class="try" aria-labelledby="try-t"><h3 id="try-t">' + uh("tryIt") + '</h3><div class="try__b"></div></section>' : "") +
       '<div class="case__2">' + (p.facts ? "<section><h3>" + uh("numbers") + '</h3><ul class="case__f">' + p.facts.map(f => "<li><b>" + esc(f.value) + "</b><span>" + h(f.label) + "</span></li>").join("") + "</ul></section>" : "") +
       "<section><h3>" + uh("arch") + '</h3><dl class="case__a">' +
@@ -275,7 +282,30 @@
       row("evidence", p.evidence ? "<p>" + esc(proofNote(p)) + "</p>" : "") + "</dl></section></div>" +
       (back.length ? '<section><h3>' + uh("retro") + '</h3><dl class="retro">' + back.map(([k, v]) => "<div><dt>" + uh(k) + "</dt><dd>" + esc(v) + "</dd></div>").join("") + "</dl></section>" : "") + "</div>";
     if (!D.open) { D.showModal(); lock(); } else $("#case-t").focus({ preventScroll: true });
-    D.scrollTop = 0; covers(D); if (W) leave = W($(".try__b", D), p) || null;
+    D.scrollTop = 0; covers(D); if (reels.length) watch($(".watch__b", D), reels, tagOf(p)); if (W) leave = W($(".try__b", D), p) || null;
+  }
+  /* What a project can show on screen, as one flat list. A scene with a time jumps into its film. */
+  function footage(p) {
+    const M = p.media || {}, S = M.surfaces, out = [];
+    if (S) [["tour", "mTour"], ["site", "mSite"], ["app", "mApp"], ["desk", "mDesk"], ["map", "mMap"]].forEach(([k, name]) => S[k] && out.push({ ...S[k], label: UI[name] }));
+    if (M.screen) { const clip = filmOf(M.screen); M.screen.scenes.forEach(s => out.push(clip && s.t != null ? { clip, poster: M.screen.poster, still: s.still, t: s.t, label: s.label } : { still: s.still, label: s.label })); if (clip && !out.some(x => x.clip)) out.unshift({ clip, still: out[0].still, label: M.screen.clipTag || M.screen.tag }); }
+    if (M.flights) M.flights.forEach(f => out.push({ clip: f.clip, poster: f.poster, label: f.label }));
+    (M.light || []).concat(M.stills || []).forEach(s => out.push({ still: s.src, label: s.label }));
+    if (M.passes) M.passes.scenes.forEach(s => out.push({ still: s.still, label: s.label }));
+    return out;
+  }
+  const filmOf = m => m.clip || (m.slot || []).find(f => (SN.slots || []).includes(f));
+  const tagOf = p => { const m = p.media?.screen; return m ? (!m.clip && filmOf(m) && m.clipTag) || m.tag : null; };
+  function watch(root, list, tag) {
+    root.innerHTML = '<figure><div class="watch__m"></div><figcaption><b></b>' + (tag ? "<span>" + h(tag) + "</span>" : "") + '</figcaption></figure><div class="watch__s">' + list.map((x, i) => '<button type="button" data-i="' + i + '"><img src="' + SN.resolve(x.still || x.poster) + '" alt="" loading="lazy" decoding="async"><span>' + h(x.label) + "</span></button>").join("") + "</div>";
+    const box = $(".watch__m", root), cap = $("figcaption b", root);
+    function put(i, go) {
+      const x = list[i], v = $("video", box); cap.textContent = t(x.label); $$("[data-i]", root).forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
+      if (!x.clip) { box.innerHTML = '<img src="' + SN.resolve(x.still) + '" alt="' + h(x.label) + '">'; return; }
+      if (!v || v.dataset.c !== x.clip) box.innerHTML = '<video controls playsinline preload="none" data-c="' + esc(x.clip) + '" src="' + SN.resolve(x.clip) + '" poster="' + SN.resolve(x.poster || x.still) + '"></video>';
+      const n = $("video", box); if (go) { if (x.t != null) n.currentTime = x.t; n.play().catch(() => {}); }
+    }
+    root.addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (b) put(+b.dataset.i, true); }); put(0);
   }
   function closeCase() { if (D.open) D.close(); }
   function lock() { const on = !!$("dialog[open]"), root = document.documentElement; if (on && !root.classList.contains("has-dlg")) root.style.setProperty("--sb", window.innerWidth - root.clientWidth + "px"); root.classList.toggle("has-dlg", on); autoplay(); }
@@ -299,7 +329,7 @@
   function index() {
     const both = v => v ? (v.en || v) + " " + (v.zh || "") : "", go = href => () => { F.close(); if (location.hash === href) route(); else location.hash = href; };
     const act = (k, run, ic, words, sub) => ({ g: "groupActions", label: ui(k), run: () => { F.close(); run(); }, ic, words: both(UI[k]) + " " + words, sub });
-    return SN.projects.map(p => ({ g: "groupProjects", id: p.id, label: t(p.title), sub: t(p.short), run: go("#work/" + p.id), words: [both(p.title), both(p.short), both(p.room?.name), (p.stack || []).join(" "), (p.facts || []).map(f => f.value + " " + both(f.label)).join(" "), (p.features || []).concat(p.surfaces || []).map(both).join(" "), groupsOf(p).map(g => both(UI[g])).join(" "), both(p.summary)].join(" ") }))
+    return SN.projects.map(p => ({ g: "groupProjects", id: p.id, label: t(p.title), sub: t(p.short), run: go("#work/" + p.id), words: [both(p.title), both(p.short), both(p.room?.name), (p.stack || []).join(" "), (p.facts || []).map(f => f.value + " " + both(f.label)).join(" "), (p.features || []).concat(p.surfaces || []).map(both).join(" "), both(wing(p.wing).name) + " " + both(wing(p.wing).short), both(p.summary)].join(" ") }))
       .concat([["navProof", "#proof"], ["navWork", "#work"], ["navAbout", "#about"], ["navContact", "#contact"]].map(([k, href]) => ({ g: "groupPage", label: ui(k), ic: "down", words: both(UI[k]), run: go(href) })))
       .concat([
         act("mailHint", ACT.mail, "copy", "email mail contact " + mail, mail), act("wechatCopy", ACT.wechat, "copy", "wechat contact " + wechat, wechat), act("copyBio", ACT.bio, "copy", "about intro"),
@@ -315,7 +345,7 @@
     }).filter(Boolean).sort((a, b) => ["groupProjects", "groupPage", "groupActions"].indexOf(a.x.g) - ["groupProjects", "groupPage", "groupActions"].indexOf(b.x.g) || a.s - b.s).map(o => o.x);
     let g = ""; at = 0;
     $("#find-l").innerHTML = hits.map((x, i) => (x.g !== g ? '<li class="find__g" role="presentation">' + uh(g = x.g) + "</li>" : "") +
-      '<li role="option" id="hit-' + i + '" data-hit="' + i + '" aria-selected="false">' + (x.id ? '<canvas data-cover="' + x.id + '" aria-hidden="true"></canvas>' : '<span class="find__i">' + icon(x.ic) + "</span>") + "<span><b>" + esc(x.label) + "</b>" + (x.sub ? "<small>" + esc(x.sub) + "</small>" : "") + "</span></li>").join("") ||
+      '<li role="option" id="hit-' + i + '" data-hit="' + i + '" aria-selected="false">' + (x.id ? picture(SN.project(x.id)) : '<span class="find__i">' + icon(x.ic) + "</span>") + "<span><b>" + esc(x.label) + "</b>" + (x.sub ? "<small>" + esc(x.sub) + "</small>" : "") + "</span></li>").join("") ||
       '<li class="find__0" role="presentation">' + uh("searchNone", { q: Q.value.trim() }) + "</li>";
     covers($("#find-l")); pick(0);
   }

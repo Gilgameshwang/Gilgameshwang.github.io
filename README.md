@@ -14,7 +14,7 @@
 
 ---
 
-Sun Ning’s portfolio: a corridor of rooms you move through with the wheel, a finger, the keyboard or the focus ring. Each project hangs in its own room with a bench you can use. Pictures of the six projects hang on the walls in between, and an atelier further in lets you paint them. Static files, no build step, no requests to other hosts.
+Sun Ning’s portfolio: a corridor of rooms you move through with the wheel, a finger, the keyboard or the focus ring. Thirteen works hang in four wings: shipped client work, real-time 3D and GIS, procedural and path-traced cinema, and engineering benches. Each work has its own room with something to use in it: a grading console, a screening, a map with calibration layers, a policy gate. Pictures of the works hang on the walls in between, and the atelier in room 07 lets you paint them. Static files, no build step, no requests to other hosts.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1   # then open http://localhost:8000/
@@ -28,25 +28,38 @@ Serve the folder over HTTP. Opened as a plain file, the page still works, but th
 |---|---|
 | `/` | The corridor. `?lang=zh` or `?lang=en` sets the language. |
 | `/#room-3` | Opens at a room. Numbers follow the order below. |
+| “All works” in the header | The directory: every work with its picture, filtered by wing. On a phone it opens from the bar at the bottom. |
 | `/#work/dual-rag` | Opens a project’s details. Use these for links that must last, because room numbers move when a project is added. |
 | `/gallery.html` | Redirects to `/` and keeps the query and hash. |
-| `/resume.html` | One A4 page in either language, with print styles. |
+| `/resume.html` | The same works as a page to skim, grouped by the same wings. Prints on one A4 sheet in either language. |
 | `/?perf` | Adds a readout for the current machine: average fps, frame-time percentiles, GPU time where the browser offers it, scene resolution and draw calls. |
 
-Rooms: 00 entry, 01–06 projects in the order of `SN.projects`, 07 the atelier, 08 the numbers, 09 work with me, 10 contact.
+| Rooms | Wing |
+|---|---|
+| 00 | Entry |
+| 01–02 | Shipped client work: practice and feedback platform, outreach tour film |
+| 03 | Real-time 3D and GIS: the campus twin and its calibration data |
+| 04–06, 08–09 | Procedural and path-traced cinema: And Then, Light; HOMESPUN; InkBloom; AI Atelier; ONE SQUARE |
+| 07 | The atelier. `SN.easel` holds its number |
+| 10–14 | Engineering benches: motion, prosody, agent guardrails, dual-index RAG, campus meals |
+| 15–17 | The numbers, work with me, contact |
 
 ## Files
 
 | File | Job |
 |---|---|
 | `data/profile.js` | All facts and copy, in both languages. The only file to edit for content. |
-| `data/samples.js` | Sample data for the benches: waveforms, policy rules and cases, retrieval passages. |
-| `app.js` | Rooms, camera, header, gauge, focus ring, drawer, reading view, language. |
+| `data/samples.js` | Sample data for the benches: simulated practice takes and grades, waveforms, policy rules and cases, retrieval passages. |
+| `data/survey.js` | Calibration layers for the campus bench: footprints, laser points, spacing and elevation. Loaded when that room is reached. Its header lists sources and licences. |
+| `data/slots.js` | Written by `scripts/portfolio.mjs`: which optional films are in `media/`. |
+| `app.js` | Rooms, camera, header, gauge, focus ring, directory, drawer, reading view, language. |
 | `field.js` | The WebGL2 corridor: building, reflections, room data, camera lens. Plain WebGL2, no library. |
 | `walls.js` | The gallery on both walls: recesses, frames, plaques, track lights and their reflection. Drawn inside `field.js`’s context. |
 | `folds.js` | How each room’s cards swing out of the way as the camera passes. |
 | `take.js` | The entry visual: the reel opened into code, structure, picture and sound. Drawn inside `field.js`’s context. |
-| `benches.js` | The six benches. |
+| `benches.js` | The benches you operate: ledger, frames, prosody, guard, retrieval, counter. |
+| `benches-media.js` | The benches you watch and inspect: screening, survey, passes, and the full-screen viewer. |
+| `resume.html`, `resume.js`, `resume.css`, `covers.js` | The résumé page. |
 | `shader-window/` | The atelier. `card.js` is the room, `engine.js` bakes and paints, `scene.js` turns a project into a drawing, `glsl.js` holds the shaders. |
 | `loupe.js` | The lens over the numbers. |
 | `style.css` | Everything visual on the page. |
@@ -58,7 +71,7 @@ Rooms: 00 entry, 01–06 projects in the order of `SN.projects`, 07 the atelier,
 
 ## Adding a project
 
-1. Copy an object in `SN.projects` in `data/profile.js` and give it a new lowercase `id`. Only `id`, `title` and `summary` are required. The comment at the top of the file lists the rest.
+1. Copy an object in `SN.projects` in `data/profile.js` and give it a new lowercase `id`. Only `id`, `title`, `summary` and `wing` are required. Put it next to the other works of its wing. The comment at the top of the file lists the rest.
 2. Its room, gauge stop, portal, reading section, drawer and index row are generated in array order. Without a `bench` it gets a proof sheet built from its facts, features and media.
 3. Refresh the generated files:
 
@@ -70,11 +83,15 @@ node scripts/portfolio.mjs --check   # verifies only
 4. Paint its wall pictures with `node scripts/bake-gallery.mjs <id>`. This needs Playwright, not a GPU. Until then its frames are lit but empty and its atelier thumbnail is blank. The live drawing works either way. The `window` field picks what is drawn.
 5. If the copy uses new Chinese characters, rebuild the font. Until then those characters use the visitor’s system font. The script’s header explains how to get the two source files.
 
-The résumé is a separate, deliberate selection. Edit `resume.html` by hand.
+The résumé builds itself from the same file.
+
+### Films that arrive later
+
+`ai-atelier` and `yifang` show stills until their excerpts are published. Put the file at `media/atelier-excerpt.mp4` or `media/yifang-excerpt.mp4`, run `node scripts/portfolio.mjs`, and commit. The film takes over the screen in the gallery and the résumé, with no code change. Publish excerpts only, never the full cuts of `naiguang` and `yifang`.
 
 ## What hangs in the corridor
 
-Between two portals the walls fold inwards, and each fold holds a framed picture of the project ahead: chalk on the left, oil on the right. The bay before the atelier shows all of them at once. Click a frame to put that project on the easel.
+Between two portals the walls fold inwards, and each fold holds a framed picture of the project ahead: chalk on the left, oil on the right. The bay before the atelier shows all of them at once. The wall plates open in two batches, the nearest works first. Click a frame to put that project on the easel.
 
 Every portal, and the strip of wall under the pictures, shows its room’s own data. A project picks its motif with `room.motif`. Where a motif is a count, the number comes from the project’s first fact.
 
@@ -86,6 +103,10 @@ Every portal, and the strip of wall under the pictures, shows its room’s own d
 | `checks` | One gate per guardrail check. You pass through all of them. |
 | `points` | One point per passage of fact, threaded to its nearest neighbour. Drafts are kept apart, in amber. |
 | `steps` | One step per deploy. |
+| `stations` | One stop per station of the tour, joined by a route. |
+| `strata` | Terrain lines, stacked. |
+| `windows` | A wall of windows, some lit. |
+| `stitch`, `bristle`, `squares` | Thread, paint strokes, and one square cut from three materials. |
 | `studio` | The atelier’s door: one tick per picture, and warm light in the room behind it. |
 | `frames` | The default for a new project: a measured ring. |
 
@@ -113,10 +134,12 @@ It measures the corridor on the wheel, there and back, and then the easel under 
 
 ## Ground rules
 
-- Client work stays anonymous: no company or personal names, domains or addresses, including in links.
+- Client work is “an education studio”. No personal names, prices, contracts or addresses. The only link is the client’s public brand site.
+- Data on a bench that isn’t real says so on the bench. The practice ledger is simulated, because student recordings and grades are private.
+- The calibration layers are estimates from public data. Two of them (GlobalBuildingAtlas, FABDEM) carry non-commercial licences.
 - Sounds are recorded foley from `arsenal/sfx/`, off until the visitor turns them on. Nothing is synthesized.
 - Fonts are self-hosted under the SIL Open Font License. Licences sit next to the files.
 - `media/motion-reel.mp4` is the 1080p60 master. `arsenal/video/motion-reel-scrub.mp4` is an all-intra 720p proxy at 30 fps, used only while the scrubber is being dragged.
 - Refresh `media/social-preview.png` (1200 × 630) when the entry room changes.
 
-`portfolio.js`, `portfolio.css`, `covers.js`, `stack.js`, `practice-demo.html`, `data/portfolio.js` and `media/builder.png` belong to the earlier homepage. Nothing links to them now.
+`portfolio.js`, `portfolio.css`, `stack.js`, `practice-demo.html`, `data/portfolio.js` and `media/builder.png` belong to the earlier homepage. Nothing links to them now.

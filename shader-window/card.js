@@ -1,4 +1,4 @@
-/* The atelier: one easel, six drawings, and the engine that paints them (engine.js).
+/* The atelier: one easel, a drawing per project, and the engine that paints them (engine.js).
    Every project has a line drawing here, computed on the visitor's GPU. Move across it and the line takes paint.
    Classic script. The engine is a module and announces itself with an event.
 
@@ -17,6 +17,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   function load(path) { return pics[path] || (pics[path] = new Promise(function (ok, no) { var im = new Image(); im.decoding = "async"; im.onload = function () { ok(im); }; im.onerror = no; im.src = SN.resolve(path); })); }
   function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function no(id) { return pad2(c.roomOf(id)); }                          // a drawing carries the number of its project's room
   function item() { return SN.project(key) || SN.projects[0]; }
   function L(a, b) { return c.L(a, b); }
 
@@ -57,7 +58,7 @@
     return [
       { cls: "o-title o-atl", col: "t", row: 0, x: -372, w: 410, html: head + '<h2 id="h-' + k + '">' + (c.lang() === "zh" ? '<span class="nb">先起线稿，</span><span class="nb">再上颜料。</span>' : 'Line first, <span class="nb">then paint.</span>') + '</h2><p class="lead">' + L("Every project has a drawing on this easel. Your GPU computes it as you watch. Move across it and the line takes paint.", "每个项目在这张画架上都有一幅图，由你的 GPU 当场计算。在画面上移动，线稿就会上色。") + '</p><div class="atl__n"><p class="atl__now" aria-live="polite"></p><button type="button" class="go atl__go"></button></div><p class="atl__r mono"></p>' },
       { cls: "card o-easel", col: "b", row: 0, x: 262, w: 700, html: '<div class="easel__v" tabindex="0" role="img"><img class="easel__still" alt="" decoding="async"></div>' },
-      { cls: "card card--ink o-tray", col: "b", row: 1, x: 262, w: 700, html: '<div class="tray__p" role="group" aria-label="' + L("Drawing", "图稿") + '">' + P.map(function (p, i) { return '<button type="button" data-draw="' + esc(p.id) + '" title="' + esc(c.T(p.title)) + '" aria-label="' + pad2(i + 1) + " " + esc(c.T(p.title)) + '"><img src="' + esc(SN.resolve("media/gallery/thumbs.webp?v=20261227v42")) + '" alt="" style="margin-left:' + -i * 100 + '%"><b>' + pad2(i + 1) + "</b></button>"; }).join("") + '</div>' +
+      { cls: "card card--ink o-tray", col: "b", row: 1, x: 262, w: 700, html: '<div class="tray__p" role="group" aria-label="' + L("Drawing", "图稿") + '">' + P.map(function (p, i) { return '<button type="button" data-draw="' + esc(p.id) + '" title="' + esc(c.T(p.title)) + '" aria-label="' + no(p.id) + " " + esc(c.T(p.title)) + '" style="' + c.thumb(i, .5625) + '"><b>' + no(p.id) + "</b></button>"; }).join("") + '</div>' +
         '<div class="tray__b"><div class="tray__g" role="group" aria-label="' + L("Layers", "图层") + '">' + [["line", L("Line", "线稿")], ["depth", L("Depth", "深度")], ["paint", L("Paint", "颜料")]].map(function (x) { return '<button type="button" class="ch ch--' + x[0] + '" data-chan="' + x[0] + '"><i></i>' + x[1] + "</button>"; }).join("") + '</div><div class="tray__g"><button type="button" class="btn btn--s" data-do="fill">' + L("Fill", "铺满") + '</button><button type="button" class="btn btn--s" data-do="clear">' + L("Clear", "擦净") + "</button></div></div>" }
     ];
   }
@@ -72,7 +73,7 @@
   function act(what) { if (!E || !on) return; if (what === "fill") { if (c.REDUCED) E.still(); else E.splash(.5, .5, 2.2, 1.1); } else E.clear(); }
   // the plate that stands in for the engine: chalk while a drawing is prepared, the finished oil where there is no engine
   function still() {
-    if (!root) return; root.classList.toggle("is-off", dark); var i = $(".easel__still", root), src = SN.resolve("media/gallery/" + key + (dark && chan.paint ? "-paint" : "-line") + ".webp?v=20261227v42"); if (i.getAttribute("src") !== src) i.src = src; if (!E || !E.shown) root.classList.toggle("is-wait", !dark);
+    if (!root) return; root.classList.toggle("is-off", dark); var i = $(".easel__still", root), src = SN.resolve("media/gallery/" + key + (dark && chan.paint ? "-paint" : "-line") + ".webp?v=20270102v44"); if (i.getAttribute("src") !== src) i.src = src; if (!E || !E.shown) root.classList.toggle("is-wait", !dark);
   }
   function paint() {
     $$("[data-chan]", root).forEach(function (b) { b.setAttribute("aria-pressed", String(chan[b.dataset.chan])); }); $$("[data-draw]", root).forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.draw === key)); });
@@ -86,7 +87,7 @@
     var out = f ? f.value + " " + c.T(f.label) : c.T(g.label); if (seen === out) return; seen = out; say();
   }
   function say() {
-    if (!root) return; var p = item(), n = SN.projects.indexOf(p), tap = window.matchMedia("(hover: none)").matches, s = '<b class="mono">' + pad2(n + 1) + "</b> <b>" + c.esc(c.T(p.title)) + "</b><span>";
+    if (!root) return; var p = item(), tap = window.matchMedia("(hover: none)").matches, s = '<b class="mono">' + no(p.id) + "</b> <b>" + c.esc(c.T(p.title)) + "</b><span>";
     if (seen && !dark) s += c.esc(seen);
     else if (dark) s += failed ? L("The live easel didn’t start in this browser, so this is the finished picture.", "实时画架没能在这个浏览器里启动，这里显示的是完成图。") : L("The GPU is busy elsewhere. This is the finished picture until it comes back.", "GPU 暂时不可用，恢复前先显示完成图。");
     else if (c.REDUCED) s += L("Reduced motion is on, so it arrives finished.", "你开启了减弱动态效果，所以直接显示完成图。");

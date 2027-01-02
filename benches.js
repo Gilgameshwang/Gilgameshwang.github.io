@@ -3,7 +3,8 @@
      objs()   the cards it hangs in the room: { cls, row, x, w, dz, html, col }
      bind()   wires them up after the room is (re)built, also on a language switch, so state lives in the closure
      enter()  the camera has settled on this room          leave()  the camera has moved on
-   Cards in the same row sit side by side. Rows are stacked and centred by app.js. */
+   Cards in the same row sit side by side. Rows are stacked and centred by app.js. A card with the class is-away takes no
+   space; call ctx.refit() after switching it. The benches built from film and map data are in benches-media.js. */
 (function () {
   "use strict";
   var SN = window.SN, B = SN.benches = {};
@@ -29,6 +30,8 @@
     });
     paint(); return paint;
   }
+
+  SN.benchKit = { head: head, slider: slider, clamp: clamp, pad2: pad2, $: $, $$: $$ };
 
   /* ------------------------------------------------------------------ motion engine */
   B.frames = function (ctx, p) {
@@ -196,12 +199,29 @@
       leave: function () { on = false; clearTimeout(enterT); stop(); } };
   };
 
-  /* ------------------------------------------------------------------ practice & feedback */
+  /* ------------------------------------------------------------------ practice & feedback
+     Opens with simulated takes already in it (data/samples.js), so the loop can be read before it is touched: two graded
+     takes that climb from S5 to S3, and one waiting in the teacher's queue. Every card that shows them carries a badge.
+     The same room holds captures of the real product, one switch away. */
   B.ledger = function (ctx, p) {
-    var L = ctx.L, T = ctx.T, esc = ctx.esc, D = SN.samples.ledger, gateN = parseInt(p.facts[0].value, 10), gateRan = false;
-    var st = { pause: D.pauses[0], takes: [], grade: "S4", note: 0, flash: 0 };
+    var L = ctx.L, T = ctx.T, esc = ctx.esc, D = SN.samples.ledger, PV = p.provenance, SF = p.media.surfaces, gateN = parseInt(p.facts[0].value, 10), gateRan = false, MAXT = 9;
+    var st, view = "bench", here = false;
+    function level(g) { return 6 - D.grades.indexOf(g); }                                  // S6 → 6 … S1 → 1, as the radar counts
+    function stage(g) { return D.grades.indexOf(g) >> 1; }                                 // two grades to a stage
+    function seal(t) { return t.id + t.grade + t.chip; }
+    function take(n, pause) { return { n: n, id: "t" + (4096 + n * 2657 + pause).toString(16), pause: pause, grade: "", chip: null, radar: null, lock: "" }; }
+    function guess(ms) { return ms >= 300 && ms <= 560 ? "S3" : ms >= 200 && ms <= 720 ? "S4" : "S5"; }   // which chip is pre-selected. The visitor decides
+    function fresh() {
+      st = { pause: D.next, chip: 0, flash: 0, look: 0, takes: D.takes.map(function (s, i) { var t = take(i + 1, s.pause); if (s.grade) { t.grade = s.grade; t.chip = s.chip; t.radar = s.radar; t.lock = seal(t); } return t; }) };
+      st.grade = guess(pend() ? pend().pause : st.pause);
+    }
     function pend() { return st.takes.filter(function (t) { return !t.grade; })[0]; }
     function graded() { return st.takes.filter(function (t) { return t.grade; }); }
+    function say(t) { return T(D.chips[t.chip].text[stage(t.grade)]); }
+    fresh();
+
+    function sim() { return '<em class="sim">' + esc(T(D.badge)) + "</em>"; }
+    function top(title, side) { return '<div class="bh"><h3 class="bh__t">' + title + sim() + "</h3>" + (side || "") + "</div>"; }
     function wave(ms) {
       // two phrases with a real gap between them, on a fixed 0–3.2 s ruler
       var A = [[90, 60, 26], [330, 90, 40], [620, 70, 22]], C = [[0, 80, 34], [250, 90, 42], [540, 70, 24], [830, 110, 46], [1120, 90, 26]], out = "", a1 = 760, b0 = a1 + ms;
@@ -211,20 +231,27 @@
     function trace(ms, drag) {
       var w = wave(ms); return '<div class="tk"' + (drag ? ' id="lg-p" aria-label="' + L("Pause length", "停顿时长") + '"' : "") + '><svg viewBox="0 0 300 48" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="' + w.d + '"/></svg><i class="tk__g" style="left:' + (w.a / 3).toFixed(2) + "%;width:" + ((w.b - w.a) / 3).toFixed(2) + '%"></i></div>';
     }
+
+    /* the notice: what is live, and what on this bench is simulated */
+    function notice() {
+      var real = view === "real";
+      return '<div class="pv"><p class="pv__l"><b>' + L("In production", "正式使用中") + "</b>" + esc(T(PV.live)) + '</p><p class="pv__d"><b>' + esc(T(D.badge)) + "</b>" + esc(T(PV.demo)) + '</p><div class="pv__b"><button type="button" class="btn btn--s' + (real ? "" : " btn--ink") + '" id="lg-view" aria-pressed="' + real + '">' + (real ? L("Back to the bench", "回到工作台") : L("See the real product", "看真实产品")) + '</button><button type="button" class="btn btn--s" id="lg-reset"' + (real ? " disabled" : "") + ">" + L("Reset the demo", "重置演示") + "</button></div></div>";
+    }
     function student() {
-      var g = graded().slice(-1)[0], w = pend(), n = st.takes.length + 1;
-      return head(L("Student", "学生"), '<span class="bh__s">' + L("Mini Program", "小程序") + "</span>") +
+      var g = graded().slice(-1)[0], w = pend(), n = st.takes.length + 1, full = st.takes.length >= MAXT;
+      return top(L("Student", "学生")) +
         '<p class="lg__line">' + esc(T(D.line.a)) + '<b>' + st.pause + " ms</b>" + esc(T(D.line.b)) + "</p>" + trace(st.pause, true) +
-        '<p class="lg__hint">' + L("Drag the pause, then submit.", "拖动停顿，再提交。") + "</p>" +
-        '<button type="button" class="btn btn--ink lg__go" id="lg-sub"' + (w || st.takes.length >= 9 ? " disabled" : "") + ">" + (w ? L("Take ", "第 ") + pad2(w.n) + L(" is with the teacher", " 次等待听评") : L("Submit take ", "提交第 ") + pad2(n) + L("", " 次")) + "</button>" +
-        '<p class="lg__last">' + (g ? '<b class="gr">' + g.grade + "</b><span>" + L("Take ", "第 ") + pad2(g.n) + L("", " 次") + "<br>" + esc(T(g.note)) + "</span>" : "<span>" + L("No grade yet.", "还没有评级。") + "</span>") + "</p>";
+        '<p class="lg__hint">' + (full ? L("Nine takes is the limit here. Reset to start over.", "这里最多九次练习，重置后可以重新开始。") : w ? L("Drag the pause. You can submit once the take in the queue is graded.", "拖动停顿试试。等老师批完上一次，就能提交。") : L("Drag the pause, then submit a new take.", "拖动停顿，再提交一次新练习。")) + "</p>" +
+        '<button type="button" class="btn btn--ink lg__go" id="lg-sub"' + (w || full ? " disabled" : "") + ">" + (w ? L("Take ", "第 ") + pad2(w.n) + L(" is with the teacher", " 次等待听评") : L("Submit take ", "提交第 ") + pad2(n) + L("", " 次")) + "</button>" +
+        '<p class="lg__last">' + (g ? '<b class="gr">' + g.grade + "</b><span><b>" + L("Take ", "第 ") + pad2(g.n) + L("", " 次") + "</b><br>" + esc(say(g)) + "</span>" : "<span>" + L("No grade yet.", "还没有评级。") + "</span>") + "</p>";
     }
     function teacher() {
       var w = pend();
-      if (!w) return head(L("Teacher", "老师"), '<span class="bh__s">' + L("Grading console", "听评后台") + "</span>") + '<div class="lg__idle"><p>' + (st.takes.length ? L("All takes are graded. Submit another and watch the first grade stay put.", "都批完了。再交一次试试，之前的评级不会动。") : L("Nothing to grade yet. Submit a take from the student side.", "还没有待听评的练习，先从学生端提交一次。")) + "</p></div>";
-      return head(L("Teacher", "老师"), '<span class="bh__s">' + L("Grading take ", "正在听评第 ") + pad2(w.n) + L("", " 次") + "</span>") + trace(w.pause) +
-        '<div class="grades" role="radiogroup" aria-label="' + L("Grade", "评级") + '">' + D.grades.map(function (g) { return '<button type="button" role="radio" aria-checked="' + (g === st.grade) + '" tabindex="' + (g === st.grade ? 0 : -1) + '" data-g="' + g + '">' + g + "</button>"; }).join("") + "</div>" +
-        '<div class="notes" role="group" aria-label="' + L("Feedback", "评语") + '">' + D.notes.map(function (n, i) { return '<button type="button" data-n="' + i + '" aria-pressed="' + (i === st.note) + '">' + esc(T(n)) + "</button>"; }).join("") + "</div>" +
+      if (!w) return top(L("Teacher", "老师"), '<span class="bh__s">' + L("Grading console", "听评后台") + "</span>") + '<div class="lg__idle"><p>' + L("The queue is clear. Submit another take and watch the earlier grades stay put.", "都批完了。再提交一次试试，之前的评级不会动。") + "</p></div>";
+      return top(L("Teacher", "老师"), '<span class="bh__s">' + L("Grading take ", "正在听评第 ") + pad2(w.n) + L("", " 次") + "</span>") + trace(w.pause) +
+        '<p class="stg" aria-hidden="true">' + D.stages.map(function (s, i) { return '<span class="' + (i === stage(st.grade) ? "is-on" : "") + '">' + esc(T(s)) + "</span>"; }).join("") + "</p>" +
+        '<div class="grades" role="radiogroup" aria-label="' + L("Grade, S6 is the start and S1 the top", "评级，S6 起步，S1 最高") + '">' + D.grades.map(function (g) { return '<button type="button" role="radio" aria-checked="' + (g === st.grade) + '" tabindex="' + (g === st.grade ? 0 : -1) + '" data-g="' + g + '">' + g + "</button>"; }).join("") + "</div>" +
+        '<div class="notes" role="group" aria-label="' + L("Quick comments", "快评") + '">' + D.chips.map(function (n, i) { return '<button type="button" data-n="' + i + '" aria-pressed="' + (i === st.chip) + '"><b>' + esc(T(D.axes[n.axis])) + "</b>" + esc(T(n.text[stage(st.grade)])) + "</button>"; }).join("") + "</div>" +
         '<button type="button" class="btn btn--lime lg__go" id="lg-post">' + L("Post grade to take ", "把评级写入第 ") + pad2(w.n) + L("", " 次") + "</button>";
     }
     // These three rules are evaluated against the ledger on every change. They are not decoration.
@@ -232,50 +259,89 @@
       var ids = st.takes.map(function (t) { return t.id; }), g = graded(), w = pend();
       return [
         [ids.length === new Set(ids).size, L("One grade per take", "一次练习一条评级")],
-        [g.every(function (t) { return t.lock === t.id + t.grade; }), L("Posted grades never change", "已发布的评级不变")],
+        [g.every(function (t) { return t.lock === seal(t); }), L("Posted grades never change", "已发布的评级不变")],
         [!w || g.length === st.takes.length - 1, L("A new take waits on its own", "新练习单独排队")]
       ];
     }
+    /* nine axes, three to a dimension: the chosen take over the one before it */
+    function radar() {
+      var g = graded(), now = g.filter(function (t) { return t.n === st.look; })[0] || g[g.length - 1], was = g[g.indexOf(now) - 1], CX = 112, CY = 82, R = 54;
+      function at(i, r) { var a = (i * 40 - 90) * Math.PI / 180; return [(CX + Math.cos(a) * r).toFixed(1), (CY + Math.sin(a) * r).toFixed(1)]; }
+      function poly(v) { return v.map(function (x, i) { return at(i, (7 - x) / 6 * R).join(","); }).join(" "); }
+      var s = ""; [6, 4, 2].forEach(function (k) { s += '<polygon class="rd__r" points="' + D.axes.map(function (_, i) { return at(i, k / 6 * R).join(","); }).join(" ") + '"/>'; });
+      D.axes.forEach(function (a, i) { var q = at(i, R), t = at(i, R + 10), x = t[0] - CX; s += '<line class="rd__x" x1="' + CX + '" y1="' + CY + '" x2="' + q[0] + '" y2="' + q[1] + '"/><text x="' + t[0] + '" y="' + (+t[1] + 3.6).toFixed(1) + '" text-anchor="' + (x > 8 ? "start" : x < -8 ? "end" : "middle") + '">' + esc(T(a)) + "</text>"; });
+      if (was) s += '<polygon class="rd__w" points="' + poly(was.radar) + '"/>'; if (now) s += '<polygon class="rd__n" points="' + poly(now.radar) + '"/>';
+      var text = now ? D.axes.map(function (a, i) { return T(a) + " S" + now.radar[i]; }).join(", ") : "";
+      return '<figure class="rd"><svg viewBox="0 0 224 160" role="img" aria-label="' + esc(L("Radar for take ", "第 ") + (now ? pad2(now.n) : "") + L(": ", " 次雷达：") + text) + '">' + s + "</svg><figcaption>" + (now ? '<i class="k k--n"></i>' + L("Take ", "第 ") + pad2(now.n) + L("", " 次") + (was ? ' <i class="k k--w"></i>' + L("Take ", "第 ") + pad2(was.n) + L("", " 次") : "") : "") + "</figcaption></figure>";
+    }
     function ledger() {
+      var g = graded(), look = (g.filter(function (t) { return t.n === st.look; })[0] || g[g.length - 1] || {}).n;
       var rows = st.takes.slice(-3).reverse().map(function (t) {
-        return '<tr class="' + (t.grade ? "" : "is-wait") + (st.flash === t.n ? " is-new" : "") + '"><td><b>' + pad2(t.n) + "</b><code>" + t.id + "</code></td><td>" + t.pause + " ms</td><td>" + (t.grade ? '<b class="gr">' + t.grade + "</b>" : '<span class="wt">' + L("Waiting", "待听评") + "</span>") + "</td><td>" + (t.grade ? esc(T(t.note)) : "") + "</td></tr>";
+        var say1 = t.grade ? esc(T(D.axes[D.chips[t.chip].axis])) + L(": ", "：") + esc(say(t)) : "", id = "<b>" + pad2(t.n) + "</b><code>" + t.id + "</code>";
+        return '<tr class="' + (t.grade ? "" : "is-wait") + (st.flash === t.n ? " is-new" : "") + '"><td>' + (t.grade ? '<button type="button" data-look="' + t.n + '" aria-pressed="' + (t.n === look) + '" aria-label="' + L("Show the radar of take ", "查看雷达：第 ") + pad2(t.n) + L("", " 次") + '">' + id + "</button>" : id) + "</td><td>" + t.pause + " ms</td><td>" + (t.grade ? '<b class="gr">' + t.grade + "</b>" : '<span class="wt">' + L("Waiting", "待听评") + "</span>") + '</td><td><span class="lt__f">' + say1 + "</span></td></tr>";
       }).join("");
       while ((rows.match(/<tr/g) || []).length < 3) rows += '<tr class="is-empty"><td colspan="4"></td></tr>';
-      return head(L("Shared ledger", "共用记录"), '<ul class="rules">' + rules().map(function (r) { return '<li class="' + (r[0] ? "ok" : "no") + '">' + r[1] + "</li>"; }).join("") + "</ul>") +
-        '<table class="lt"><thead><tr><th>' + L("Take", "练习") + "</th><th>" + L("Pause", "停顿") + "</th><th>" + L("Grade", "评级") + "</th><th>" + L("Feedback", "评语") + "</th></tr></thead><tbody>" + rows + "</tbody></table>";
+      return '<div class="lg__g"><div>' + top(L("Shared ledger", "共用记录"), '<span class="bh__s">' + (st.takes.length > 3 ? L("Latest 3 of ", "最近 3 次，共 ") + st.takes.length + L(". Earlier grades are kept.", " 次。更早的评级都保留着。") : L("Pick a take to see its radar", "点一次练习，看它的雷达")) + "</span>") + '<table class="lt"><thead><tr><th>' + L("Take", "练习") + "</th><th>" + L("Pause", "停顿") + "</th><th>" + L("Grade", "评级") + "</th><th>" + L("Feedback", "评语") + "</th></tr></thead><tbody>" + rows + "</tbody></table></div>" + radar() + '</div><ul class="rules">' + rules().map(function (r) { return '<li class="' + (r[0] ? "ok" : "no") + '">' + r[1] + "</li>"; }).join("") + "</ul>";
     }
     function gate() {
       var c = ""; for (var i = 0; i < gateN; i++) c += '<i style="--i:' + i + '"></i>';
       return head(L("Release gate", "发布门禁"), '<button type="button" class="mini" id="gate-re">' + L("Replay", "回放") + "</button>") +
-        '<p class="gate__v"><b id="gate-n">' + (gateRan || ctx.REDUCED ? gateN : 0) + "</b><small>/" + gateN + '</small><span id="gate-s">' + L("smoke tests passing", "项冒烟测试通过") + '</span></p><div class="gate" id="gate" aria-hidden="true">' + c + "</div>";
+        '<p class="gate__v"><b id="gate-n">' + (gateRan || ctx.REDUCED ? gateN : 0) + "</b><small>/" + gateN + '</small><span id="gate-s">' + L("smoke and contract checks passing", "项冒烟与契约检查通过") + '</span></p><div class="gate" id="gate" aria-hidden="true">' + c + "</div>";
     }
+
+    /* the real product: captures of its three surfaces, side by side */
+    function real() {
+      function shot(key, cls, title, text) { var s = SF[key], pic = SN.resolve(s.poster || s.still); return '<figure class="sf sf--' + cls + '"><button type="button" data-shot="' + key + '" aria-label="' + esc(L("Enlarge: ", "放大查看：") + title) + '">' + (s.clip ? '<video muted loop playsinline preload="none" poster="' + pic + '" src="' + SN.resolve(s.clip) + '"></video>' : '<img loading="lazy" decoding="async" src="' + pic + '" alt="">') + "</button><figcaption><b>" + title + "</b> " + text + "</figcaption></figure>"; }
+      return '<div class="bh"><h3 class="bh__t">' + L("The product as it runs today", "正在运行的产品") + '</h3><div class="sf__b"><button type="button" class="btn btn--s" data-shot="tour">' + ctx.ICON.play + L("14-second walkthrough", "14 秒走一遍") + '</button><button type="button" class="btn btn--s" data-shot="map">' + L("52-station map", "52 站地图") + "</button></div></div>" +
+        '<div class="sfs">' + shot("site", "site", L("Brand website", "品牌官网"), L("Public, over HTTPS.", "公开访问，全程 HTTPS。")) + shot("app", "app", L("Mini Program", "微信小程序"), L("Practice, submit, and read the 9-axis radar.", "练习、提交、看 9 维雷达。")) + shot("desk", "desk", L("Teacher console", "听评后台"), L("Where the daily grading happens.", "老师每天在这里听评。")) + "</div>" +
+        '<p class="sf__n">' + L("Captured from the live product. Names and phone numbers are removed.", "录自线上产品，姓名与电话已去除。") + "</p>";
+    }
+    function show(key, from) {
+      var s = SF[key], N = { site: L("Brand website", "品牌官网"), app: L("WeChat Mini Program", "微信小程序"), desk: L("Teacher grading console", "教师听评后台"), map: L("The outreach map on the brand website", "品牌官网上的巡讲地图"), tour: L("Website, Mini Program and console in 14 seconds", "14 秒看完官网、小程序与后台") };
+      SN.viewer.open({ clip: s.clip, still: s.still, poster: s.poster, title: N[key], loop: key !== "tour", tall: key === "app" }, from);
+    }
+    function roll(on) { $$(".b-real video").forEach(function (v) { if (on && view === "real" && !ctx.REDUCED) { var q = v.play(); if (q && q.catch) q.catch(function () { /* the poster stays */ }); } else v.pause(); }); }
+
+    function away(v) { return view === v ? "" : " is-away"; }
     function objs() {
       return [
-        { cls: "card b-stu", row: 0, x: -219, w: 262, dz: 50, html: student() },
-        { cls: "card card--ink b-tea", row: 0, x: 142, w: 416, dz: -30, html: teacher() },
-        { cls: "card b-led", row: 1, x: 0, w: 700, dz: -80, html: ledger() },
+        { cls: "card b-prov", row: 0, x: 0, w: 700, dz: 20, html: notice() },
+        { cls: "card b-stu" + away("bench"), row: 1, x: -219, w: 262, dz: 50, html: student() },
+        { cls: "card card--ink b-tea" + away("bench"), row: 1, x: 142, w: 416, dz: -30, html: teacher() },
+        { cls: "card b-led" + away("bench"), row: 2, x: 0, w: 700, dz: -80, html: ledger() },
+        { cls: "card card--ink b-real" + away("real"), row: 3, x: 0, w: 700, dz: -20, html: real() },
         { cls: "card card--ink b-gate", col: "t", row: 1, x: 0, w: 410, dz: -40, html: gate() }
       ];
     }
     function paint(focus) {
-      $(".b-stu").innerHTML = student(); $(".b-tea").innerHTML = teacher(); $(".b-led").innerHTML = ledger(); wire();
+      $(".b-prov").innerHTML = notice(); $(".b-stu").innerHTML = student(); $(".b-tea").innerHTML = teacher(); $(".b-led").innerHTML = ledger(); wire();
       if (focus) { var e = $(focus); if (e && !e.disabled) e.focus({ preventScroll: true }); }
+    }
+    function swap(v) {
+      view = v; [".b-stu", ".b-tea", ".b-led"].forEach(function (s) { $(s).classList.toggle("is-away", v !== "bench"); }); $(".b-real").classList.toggle("is-away", v !== "real");
+      ctx.sfx("tap"); paint("#lg-view"); ctx.refit(); roll(here);
     }
     function wire() {
       var bar = $("#lg-p");
       slider(bar, { min: 60, max: 900, step: 10, big: 100, get: function () { return st.pause; }, text: function (v) { return Math.round(v) + " ms"; },
         move: function (e, s) { live(s.v + (e.clientX - s.x) / bar.getBoundingClientRect().width * 2700); }, set: live });
+      $("#lg-view").addEventListener("click", function () { swap(view === "real" ? "bench" : "real"); });
+      $("#lg-reset").addEventListener("click", function () { fresh(); ctx.sfx("paper"); paint("#lg-reset"); });
       $("#lg-sub").addEventListener("click", function () {
-        var n = st.takes.length + 1; st.takes.push({ n: n, id: "t" + (4096 + n * 2657 + st.pause).toString(16), pause: st.pause, grade: "", note: null, lock: "" });
-        st.flash = n; st.grade = D.grades[Math.min(5, 2 + n)]; st.note = Math.min(n - 1, 2); ctx.sfx("paper"); paint('[data-g][aria-checked="true"]');
+        var n = st.takes.length + 1; if (pend() || n > MAXT) return; st.takes.push(take(n, st.pause));
+        st.flash = n; st.grade = guess(st.pause); st.chip = 0; ctx.sfx("paper"); paint('[data-g][aria-checked="true"]');
       });
       $$("[data-g]").forEach(function (b) {
         b.addEventListener("click", function () { st.grade = b.dataset.g; ctx.sfx("detent"); paint('[data-g="' + st.grade + '"]'); });
         b.addEventListener("keydown", function (e) { var d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); st.grade = D.grades[clamp(D.grades.indexOf(st.grade) + d, 0, 5)]; paint('[data-g="' + st.grade + '"]'); });
       });
-      $$("[data-n]").forEach(function (b) { b.addEventListener("click", function () { st.note = +b.dataset.n; paint('[data-n="' + st.note + '"]'); }); });
+      $$("[data-n]").forEach(function (b) { b.addEventListener("click", function () { st.chip = +b.dataset.n; ctx.sfx("detent"); paint('[data-n="' + st.chip + '"]'); }); });
+      $$("[data-look]").forEach(function (b) { b.addEventListener("click", function () { st.look = +b.dataset.look; st.flash = 0; ctx.sfx("detent"); paint('[data-look="' + st.look + '"]'); }); });
       var post = $("#lg-post"); if (post) post.addEventListener("click", function () {
-        var w = pend(); w.grade = st.grade; w.note = D.notes[st.note]; w.lock = w.id + w.grade; st.flash = w.n; st.pause = D.pauses[Math.min(st.takes.length, D.pauses.length - 1)]; ctx.sfx("lock"); paint("#lg-sub");
+        // the simulated radar follows the grade: the axis commented on and the pause go to it, the rest move one step
+        var w = pend(), to = level(st.grade), was = graded().slice(-1)[0]; w.grade = st.grade; w.chip = st.chip; w.lock = seal(w);
+        w.radar = was.radar.map(function (v, i) { return i === 6 || i === D.chips[st.chip].axis ? to : v + Math.sign(to - v); });
+        st.flash = st.look = w.n; st.chip = 0; ctx.sfx("lock"); paint("#lg-sub");
       });
     }
     function live(v) {
@@ -288,7 +354,10 @@
       g.className = "gate"; void g.offsetWidth; g.className = "gate is-run"; var t0 = performance.now(), dur = 1500;
       (function step(now) { var q = clamp((now - t0) / dur, 0, 1); n.textContent = Math.round(q * gateN); if (q < 1) run.raf = requestAnimationFrame(step); else g.className = "gate is-done"; })(t0);
     }
-    return { objs: objs, bind: function () { wire(); if (gateRan || ctx.REDUCED) $("#gate").className = "gate is-done"; $("#gate-re").addEventListener("click", run); }, enter: function () { if (!gateRan) run(); }, leave: function () {} };
+    return { objs: objs, bind: function () {
+      wire(); if (gateRan || ctx.REDUCED) $("#gate").className = "gate is-done"; $("#gate-re").addEventListener("click", run);
+      $$("[data-shot]").forEach(function (b) { b.addEventListener("click", function () { roll(false); show(b.dataset.shot, b); }); });
+    }, enter: function () { here = true; if (!gateRan) run(); roll(true); }, leave: function () { here = false; roll(false); } };
   };
 
   /* ------------------------------------------------------------------ Mandarin prosody */

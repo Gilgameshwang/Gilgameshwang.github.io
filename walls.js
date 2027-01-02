@@ -13,7 +13,9 @@
   "use strict";
   // A fold, seen from its portal's front face: where it leaves the wall, how far it comes in and how deep it runs.
   var Z0 = 280, IN = 520, RUN = 1360, WALL = 2550, LEN = Math.sqrt(IN * IN + RUN * RUN), SIN = IN / LEN, COS = RUN / LEN, TOP = -1540, FLOOR = 1240;
-  var ART = { w: 1120, h: 840, y: -70 }, LAMP = { y: -1420, n: 780 }, PLAQUE = { w: 470, h: 147, y: 432 }, ATLAS = { w: 1024, h: 2048, cw: 512, ch: 160 };
+  var ART = { w: 1120, h: 840, y: -70 }, LAMP = { y: -1420, n: 780 }, PLAQUE = { w: 470, h: 147, y: 432 };
+  // The sheet of plaque lettering. 2048 pixels hold 24 plaques, which is enough for seven projects. Beyond that it doubles.
+  var ATLAS = { w: 1024, h: ((window.SN || {}).projects || []).length > 7 ? 4096 : 2048, cw: 512, ch: 160 };
   function f(n) { var s = String(+n.toFixed(5)); return /[.e]/.test(s) ? s : s + "."; }
   // a point on a fold's face: side -1 or 1, u along it from the wall, y, and how far it stands off the surface
   function face(side, front, u, y, off) { off = off || 0; return [side * (WALL - SIN * u - COS * off), y, front + Z0 + COS * u - SIN * off]; }
@@ -61,7 +63,7 @@ void main() {
   if (uHang.x > .002 && vG.x > -.5 && max(abs(n1.x), abs(n1.y)) < 1.02) {
     float soft = 1. + 2. * uMirror;
     if (grid) {                                                                                                                    // the atelier's bay: the whole collection at once
-      vec2 k = a * cell, i = clamp(floor(k), vec2(0.), cell - 1.), v = (k - i - .5) * (1. + 22. * cell / ART) + .5; on = in2(v - .5, vec2(.5), fw / (2. * ART) * cell);
+      vec2 k = a * cell, i = clamp(floor(k), vec2(0.), cell - 1.), v = (k - i - .5) * (1. + 22. * cell / ART) + .5; on = in2(v - .5, vec2(.5), fw / (2. * ART) * cell) * step(vG.x + 2. * (i.y * cell.x + i.x) + .5, float(textureSize(uArt, 0).z));
       float asp = (ART.x / cell.x) / (ART.y / cell.y) / (4. / 3.); art = textureGrad(uArt, vec3((v - .5) * (asp < 1. ? vec2(asp, 1.) : vec2(1., 1. / asp)) + .5, vG.x + 2. * (i.y * cell.x + i.x)), ga * cell * soft, gb * cell * soft).rgb;
     } else { on = in2(ha, ART, fw); art = textureGrad(uArt, vec3(vC.xy + a * vC.zw, vG.x), ga * vC.zw * soft, gb * vC.zw * soft).rgb; }
     art = mix(vec3(.02), (vG.w < .5 ? art * 1.16 + art * art * .30 : art) * mix(vec3(1.), WARM, .30) * (.055 + L * (1.02 - .14 * n1.x * n1.x - .20 * n1.y)), uHang.x); on *= 1. - .35 * uMirror;
@@ -129,25 +131,28 @@ void main() {
   }
 
   function create(o) {
-    var gl = o.gl, rows = [], plates = [], list = [], tex = null, plq = null, ready = 0, shown = 0, busy = false, hover = [0, 0], sheet = document.createElement("canvas"), PW = 800, PH = 600;
+    var gl = o.gl, rows = [], plates = [], list = [], tex = null, plq = null, ready = 0, stock = 0, shown = 0, busy = false, hover = [0, 0], sheet = document.createElement("canvas"), PW = 800, PH = 600, FIRST = 8;
     /* bays: what hangs behind each portal. { front, no, warm, left, right }, and a side is { plate, grid, crop, frame, plaque } */
     function build(bays) {
       list = []; var data = [], i = 0;
       bays.forEach(function (b) { [["left", -1], ["right", 1]].forEach(function (s) { var h = b[s[0]]; if (!h) return; var g = h.grid || [1, 1], c = h.crop || [0, 0, 1, 1]; list.push({ front: b.front, side: s[1], plaque: h.plaque, go: h.go }); data.push([b.front, s[1], h.plaque ? i++ : -1, b.warm || 0, h.plate == null ? -1 : h.plate, g[0], g[1], h.frame || 0].concat(c)); }); });
-      rows = data; o.fill("folds", o.flat(data)); o.fill("lamps", o.flat(data.map(function (r) { return r.slice(0, 4); })));
+      rows = data; frame(); o.fill("lamps", o.flat(data.map(function (r) { return r.slice(0, 4); })));
     }
+    // A plate hangs once it is in stock. The bay that shows the whole collection waits for all of them.
+    function frame() { o.fill("folds", o.flat(rows.map(function (r) { return (r[5] > 1 ? stock && stock === plates.length : r[4] < stock) ? r : r.slice(0, 4).concat(-1, r.slice(5)); }))); }
     // The plates arrive after the page is up: one is decoded off the main thread and uploaded at a time, while the
-    // camera is still if it can be, and the mipmaps are built once at the end.
+    // camera is still if it can be. The first rooms open as soon as theirs are in, the rest when the last one is.
     function hang(srcs) { plates = srcs; load(); }
     function levels() { return Math.floor(Math.log2(Math.max(PW, PH))) + 1; }
     function load() {
-      if (busy || !plates.length || !o.geo() || !window.createImageBitmap) return; busy = true; ready = 0; shown = 0;
+      if (busy || !plates.length || !o.geo() || !window.createImageBitmap) return; busy = true; ready = stock = 0; shown = 0;
       tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + o.units.uArt); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, levels(), gl.RGBA8, PW, PH, plates.length);
       [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR]].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D_ARRAY, k[0], k[1]); });
       if (o.aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY, o.aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
       var mine = tex, i = 0, none = 0;
+      function open() { gl.activeTexture(gl.TEXTURE0 + o.units.uArt); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); stock = i; frame(); if (none < i) { ready = 1; if (o.kick) o.kick(); } }
       function next() {
-        if (mine !== tex) return; if (i >= plates.length) { gl.activeTexture(gl.TEXTURE0 + o.units.uArt); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); busy = false; if (none < plates.length) { ready = 1; if (o.kick) o.kick(); } return; }
+        if (mine !== tex) return; if (i >= plates.length) { open(); busy = false; return; } if (i === FIRST) open();
         fetch(plates[i]).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return createImageBitmap(b, { resizeWidth: PW, resizeHeight: PH }); }).then(function (im) {
           var tries = 0; (function put() { if (mine !== tex) return; if (o.moving() && tries++ < 40) { setTimeout(put, 50); return; } gl.activeTexture(gl.TEXTURE0 + o.units.uArt); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, PW, PH, 1, gl.RGBA, gl.UNSIGNED_BYTE, im); im.close(); i++; setTimeout(next, 16); })();
         }).catch(function () { none++; blank(i); i++; next(); });
@@ -155,7 +160,7 @@ void main() {
       next();
     }
     // a plate that is missing leaves its recess lit and empty
-    function blank(i) { rows.forEach(function (r) { if (r[4] === i && r[5] < 2) r[4] = -1; }); o.fill("folds", o.flat(rows)); }
+    function blank(i) { rows.forEach(function (r) { if (r[4] === i && r[5] < 2) r[4] = -1; }); frame(); }
 
     function label(fonts) {
       var c, W = ATLAS.w, H = ATLAS.h, k = 0; sheet.width = W; sheet.height = H; c = sheet.getContext("2d"); c.fillStyle = "#efe9dd"; c.fillRect(0, 0, W, H); c.textBaseline = "alphabetic";
@@ -188,7 +193,7 @@ void main() {
     return {
       build: build, hang: hang, label: label, update: update, draw: draw, hit: hit,
       hover: function (w) { var a = w ? w.front : 0, b = w ? w.side : 0; if (hover[0] === a && hover[1] === b) return false; hover = [a, b]; return true; },
-      lose: function () { tex = plq = null; busy = false; ready = shown = 0; }, again: function () { stick(); load(); }, get ready() { return ready; }, get count() { return plates.length; }
+      lose: function () { tex = plq = null; busy = false; ready = stock = shown = 0; }, again: function () { stick(); load(); }, get ready() { return ready; }, get count() { return plates.length; }
     };
   }
   window.SNWalls = { shaders: shaders, create: create, face: face, fold: [SIN, COS, LEN, Z0], layers: { folds: ["fold", [4, 4, 4]], lamps: ["lamp", [4]] } };

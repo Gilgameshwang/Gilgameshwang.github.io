@@ -379,7 +379,7 @@ void main() {
       },
       // one lamp per test
       tests: function (o, z, r) {
-        ring(r.count || 163, function (sx, sy, t) { var c = 19, e = 178; o.panels.push(sx ? [sx * (X + e) - c, t - c, z - 4, 2 * c, 0, 0, 0, 2 * c, 0, 0, 0, 1, 1, 2, .95, 1, 0] : [t - c, -Y - e - c, z - 4, 2 * c, 0, 0, 0, 2 * c, 0, 0, 0, 1, 1, 2, .95, 1, 0]); });
+        ring(r.count || 164, function (sx, sy, t) { var c = 19, e = 178; o.panels.push(sx ? [sx * (X + e) - c, t - c, z - 4, 2 * c, 0, 0, 0, 2 * c, 0, 0, 0, 1, 1, 2, .95, 1, 0] : [t - c, -Y - e - c, z - 4, 2 * c, 0, 0, 0, 2 * c, 0, 0, 0, 1, 1, 2, .95, 1, 0]); });
         // nine takes a side, each with its own pause left open
         both(function (x) { for (var i = 0; i < 9; i++) { var y = 690 + i * 54, g = 480 + (i * 7 + (x > 0 ? 4 : 0)) % 9 * 62, p = 46 + (i * 5 + (x > 0 ? 3 : 0)) % 7 * 20; rule(o, x, z, U0, y, g, y, [-9, .5, 0, 0]); rule(o, x, z, g + p, y, U1, y, [-9, .5, 0, 0]); rule(o, x, z, g + p, y - 15, g + p, y + 15, [-7, 1, 1, 0]); } });
       },
@@ -402,15 +402,43 @@ void main() {
       steps: function (o, z, r) {
         var n = r.count || 7, w = (U1 - U0) / n; both(function (x) { for (var i = 0; i < n; i++) { var h = 62 * (i + 1), k = i === n - 1 ? 1 : 0; sign(o, x, z, U0 + i * w, 1180 - h, w - 12, h, [0, 0, 1, 1], [3, .95, k, 1]); } });
       },
-      // six pictures: a tick on the frame for each, and the light of the room behind it does the rest
+      // the collection: a long tick on the frame for each picture, and the light of the room behind it does the rest
       studio: function (o, z, r) { var n = r.count || 6; ring(n * 10, function (sx, sy, t, i) { var on = i % 10 === 5, l = on ? 110 : 34; o.lines.push(sx ? [sx * (X + 118), t, z - 3, sx * (X + 118 + l), t, z - 3, on ? -22 : -6, on ? 1 : .6, 0, 0] : [t, -Y - 118, z - 3, t, -Y - 118 - l, z - 3, on ? -22 : -6, on ? 1 : .6, 0, 0]); }); },
       // the figures themselves, under the pictures you pass on the way in
       figures: function (o, z) {
         ring(90, function (sx, sy, t, i) { var l = i % 9 === 4 ? 96 : i % 3 ? 26 : 50, k = i % 9 === 4 ? 1 : 0; o.lines.push(sx ? [sx * (X + 118), t, z - 3, sx * (X + 118 + l), t, z - 3, -6, .8, k, 0] : [t, -Y - 118, z - 3, t, -Y - 118 - l, z - 3, -6, .8, k, 0]); });
-        (cfg.figures || []).slice(0, 8).forEach(function (s, i) { var x = i % 2 ? 1 : -1, n = i >> 1, u = (i % 4) / 4, v = .75 + (i >> 2) / 8; sign(o, x, z, U0 + (n & 1) * 580, 640 + (n >> 1) * 270, 560, 280, [u, v, u + .25, v + .125], [0, .8, i % 3 ? 0 : 1, z + 520 - F - S]); });
+        (cfg.figures || []).slice(0, 8).forEach(function (s, i) { var x = i % 2 ? 1 : -1, n = i >> 1, u = (i % 4) / 4, v = .75 + (i >> 2) / 16; sign(o, x, z, U0 + (n & 1) * 580, 640 + (n >> 1) * 270, 560, 280, [u, v, u + .25, v + .0625], [0, .8, i % 3 ? 0 : 1, z + 520 - F - S]); });
       },
       // one source, three formats
       formats: function (o, z) { both(function (x) { [[560, 315], [320, 320], [180, 320]].reduce(function (u, b, i) { sign(o, x, z, u, 1150 - b[1], b[0], b[1], [0, 0, 1, 1], [3, .95, i ? 0 : 1, 1]); return u + b[0] + 36; }, U0); }); },
+      // one lamp per stop on the tour, and the route that joins them
+      stations: function (o, z, r) {
+        var n = r.count || 52, c = 13; ring(n, function (sx, sy, t) { var e = 178, d = 17; o.panels.push(sx ? [sx * (X + e) - d, t - d, z - 4, 2 * d, 0, 0, 0, 2 * d, 0, 0, 0, 1, 1, 2, .95, 1, 0] : [t - d, -Y - e - d, z - 4, 2 * d, 0, 0, 0, 2 * d, 0, 0, 0, 1, 1, 2, .95, 1, 0]); });
+        both(function (x) { var g = rng(x < 0 ? 52 : 53), q = 900, a = null; for (var i = 0; i < n; i++) { var u = U0 + (U1 - U0) * (i + .5) / n; q = Math.max(700, Math.min(1120, q + (g() - .5) * 190)); if (a) rule(o, x, z, a[0], a[1], u, q, [-5, .6, 0, 0]); sign(o, x, z, u - c, q - c, 2 * c, 2 * c, [0, 0, 1, 1], [2, .95, 1, 0]); a = [u, q]; } });
+      },
+      // the ground itself: the laser heights along the satellite's track, from south to north
+      strata: function (o, z, r) {
+        var h = r.profile || [], n = h.length; if (!n) return; var lo = Math.min.apply(0, h), k = 330 / (Math.max.apply(0, h) - lo || 1);
+        ring(r.count || 84, function (sx, sy, t, i) { var l = 26 + 90 * (.5 + .5 * Math.sin(i * .37)) * (.5 + .5 * Math.sin(i * .11 + 2)); o.lines.push(sx ? [sx * (X + 118), t, z - 3, sx * (X + 118 + l), t, z - 3, -8, .75, 0, 0] : [t, -Y - 118, z - 3, t, -Y - 118 - l, z - 3, -8, .75, 0, 0]); });
+        both(function (x) { var a = null; for (var i = 0; i < n; i++) { var u = U0 + (U1 - U0) * i / (n - 1), y = 1130 - (h[i] - lo) * k; rule(o, x, z, u, 1170, u, y + 16, [-4, .36, 0, 0]); if (a) rule(o, x, z, a[0], a[1], u, y, [-8, 1, 1, 0]); a = [u, y]; } });
+      },
+      // evening windows, half of them on either wall
+      windows: function (o, z, r) {
+        var n = r.count || 401, half = n >> 1, cols = 25, w = (U1 - U0) / cols; MOTIF.frames(o, z);
+        both(function (x) { var m = x < 0 ? half : n - half, g = rng(x < 0 ? 401 : 402); for (var i = 0; i < m; i++) sign(o, x, z, U0 + (i % cols) * w + 7, 690 + Math.floor(i / cols) * 54, w - 16, 34, [0, 0, 1, 1], [2, .35 + .6 * g(), g() < .3 ? 1 : 0, 0]); });
+      },
+      // a row of cross-stitch round the door, and running stitch under the pictures
+      stitch: function (o, z) {
+        ring(72, function (sx, sy, t, i) { var a = 128, b = 172, l = 22, k = i % 9 === 4 ? 1 : 0; [-l, l].forEach(function (d) { o.lines.push(sx ? [sx * (X + a), t - d, z - 3, sx * (X + b), t + d, z - 3, -6, .85, k, 0] : [t - d, -Y - a, z - 3, t + d, -Y - b, z - 3, -6, .85, k, 0]); }); });
+        both(function (x) { for (var j = 0; j < 7; j++) for (var i = 0; i < 30; i++) { var w = (U1 - U0) / 30, u = U0 + (i + (j % 2) * .5) * w, y = 720 + j * 62; if (u + w * .7 < U1) rule(o, x, z, u, y + 12, u + w * .66, y - 12, [-7, .46 + .08 * ((i + j) % 4), (i * 3 + j * 5) % 17 === 0 ? 1 : 0, 0]); } });
+      },
+      // the hairs of a flat brush, loaded unevenly
+      bristle: function (o, z) {
+        var g = rng(20); ring(150, function (sx, sy, t, i) { var l = 26 + 84 * g() * (.35 + .65 * Math.abs(Math.sin(i * .21))); o.lines.push(sx ? [sx * (X + 118), t, z - 3, sx * (X + 118 + l), t, z - 3, -9, .8, i % 31 === 15 ? 1 : 0, 0] : [t, -Y - 118, z - 3, t, -Y - 118 - l, z - 3, -9, .8, i % 31 === 15 ? 1 : 0, 0]); });
+        both(function (x) { for (var i = 0; i < 120; i++) { var u = U0 + (U1 - U0) * (i + .5) / 120, a = 710 + 60 * g(), l = 150 + 260 * g() * (.4 + .6 * Math.abs(Math.sin(i * .09))); rule(o, x, z, u, a, u + 26 * (g() - .5), a + l, [-5.5, .3 + .5 * g(), i % 40 === 20 ? 1 : 0, 0]); } });
+      },
+      // one square per world
+      squares: function (o, z, r) { var n = r.count || 3; MOTIF.studio(o, z, r); both(function (x) { var w = Math.min(330, (U1 - U0 - (n - 1) * 30) / n); for (var i = 0; i < n; i++) sign(o, x, z, U0 + i * (w + 30), 1170 - w, w, w, [0, 0, 1, 1], [3, .95, i ? 0 : 1, 1]); }); },
       frames: function (o, z) { ring(60, function (sx, sy, t, i) { var l = i % 5 ? 30 : 70; o.lines.push(sx ? [sx * (X + 130), t, z - 3, sx * (X + 130 + l), t, z - 3, -6, .7, 0, 0] : [t, -Y - 130, z - 3, t, -Y - 130 - l, z - 3, -6, .7, 0, 0]); }); },
       none: function () {}
     };
@@ -431,17 +459,19 @@ void main() {
     function setClearings(list) { var n = list.length * 7; if (clr.length !== n) clr = new Float32Array(n); list.forEach(function (c, i) { clr.set([c.x, c.y, c.fixed ? c.soft || 0 : c.z || 0, c.w, c.h, c.fixed ? 1 : 0, c.fixed ? c.a || .92 : c.rest], i * 7); }); fill("clear", clr); }
 
     /* ---------------------------------------------------------------- lettering: portal names, floor numbers, wall figures */
-    var sheet = document.createElement("canvas"); sheet.width = sheet.height = 2048;
+    // Names for 24 rooms in two columns, then floor numbers in four, then the figures.
+    var sheet = document.createElement("canvas"); sheet.width = 2048; sheet.height = 4096;
     function drawLabels(fonts) {
-      var c = sheet.getContext("2d"), W = 2048, out = []; c.clearRect(0, 0, W, W); c.fillStyle = "#fff"; c.textBaseline = "middle"; c.textAlign = "left";
+      var c = sheet.getContext("2d"), W = 2048, H = 4096, out = []; c.clearRect(0, 0, W, H); c.fillStyle = "#fff"; c.textBaseline = "middle"; c.textAlign = "left";
       ROOMS.forEach(function (r, k) {
-        if (k > 11) return; var no = (k < 10 ? "0" : "") + k, lx = (k % 2) * 1024, ly = (k >> 1) * 128, nx = (k % 4) * 512, ny = 768 + (k >> 2) * 256;
-        c.font = "600 64px " + fonts.mono; c.fillText(no, lx + 8, ly + 66); var w0 = c.measureText(no).width; c.font = "600 64px " + fonts.sans; c.fillText(r.label, lx + 8 + w0 + 30, ly + 66, 1024 - w0 - 60);
-        c.font = "700 300px " + fonts.sans; if (ny + 256 <= 1536) c.fillText(no, nx + 40, ny + 140, 440); if (!k) return; var z = roomZ(k) - 520;
-        out.push([-X + 6, -Y - 178, z - 6, 1200, 0, 0, 0, 150, 0, lx / W, ly / W, (lx + 1024) / W, (ly + 128) / W, 0, 1, 0, 0]);
-        if (ny + 256 <= 1536) out.push([-560, Y - 1, z + 300, 1120, 0, 0, 0, 0, -900, nx / W, ny / W, (nx + 512) / W, (ny + 256) / W, 1, .16, 0, 0]);
+        if (k > 23) return; var no = (k < 10 ? "0" : "") + k, lx = (k % 2) * 1024, ly = (k >> 1) * 128, nx = (k % 4) * 512, ny = 1536 + (k >> 2) * 256;
+        c.font = "600 64px " + fonts.mono; c.fillText(no, lx + 8, ly + 66); var w0 = c.measureText(no).width; c.font = "600 64px " + fonts.sans; c.fillText(r.label, lx + 8 + w0 + 30, ly + 66, 1024 - w0 - 60); var w1 = Math.min(1024, 8 + w0 + 30 + c.measureText(r.label).width) * 1200 / 1024;
+        c.font = "700 300px " + fonts.sans; c.fillText(no, nx + 40, ny + 140, 440); if (!k) return; var z = roomZ(k) - 520;
+        // the name hangs over the side the room before it leaves open, so no bench covers it
+        out.push([ROOMS[k - 1].flip ? X - 66 - w1 : -X + 6, -Y - 178, z - 6, 1200, 0, 0, 0, 150, 0, lx / W, ly / H, (lx + 1024) / W, (ly + 128) / H, 0, 1, 0, 0]);
+        out.push([-560, Y - 1, z + 300, 1120, 0, 0, 0, 0, -900, nx / W, ny / H, (nx + 512) / W, (ny + 256) / H, 1, .16, 0, 0]);
       });
-      (cfg.figures || []).slice(0, 8).forEach(function (s, i) { c.font = "650 210px " + fonts.sans; c.fillText(s, (i % 4) * 512 + 14, 1536 + (i >> 2) * 256 + 136, 484); });
+      (cfg.figures || []).slice(0, 8).forEach(function (s, i) { c.font = "650 210px " + fonts.sans; c.fillText(s, (i % 4) * 512 + 14, 3072 + (i >> 2) * 256 + 136, 484); });
       // names and lamps share the lintel, so a name gets a dark plate of its own
       var plates = out.filter(function (p) { return p[13] === 0; }).map(function (p, i) { return [p[0] - 60, p[1] - 6, p[2] + 1, Math.min(1180, 260 + ROOMS[i + 1].label.length * (/[\u4e00-\u9fff]/.test(ROOMS[i + 1].label) ? 96 : 52)), 0, 0, 0, 158, 0, 0, 0, 1, 1, 4, 1, 0, 0]; });
       fill("panels", flat(fixedPanels.concat(plates, out))); texture("uMap", sheet); if (wall) wall.label(fonts);
@@ -484,11 +514,11 @@ void main() {
         var m = y + st.split * 68 * u * sx; put(x + sx * (bw - 8), m, 0, x + sx * (bw - 34), m, 0, 2, a, 1, 1);
       }
     }
-    // Frame times of this visit, measured while the camera moves, standing along the floor of the first room.
+    // Frame times of this visit, measured while the camera moves, standing along the floor of the motion engine's room.
     // The line they reach for is 16.7 ms.
     var TELE = new Float32Array(64), th = 0;
     function telemetry(st) {
-      if (filmAt < 0 || st.narrow || st.z > filmAt + 1900) return; var z0 = filmAt + 330, x = 1690, i, ms;
+      if (filmAt < 0 || st.narrow || st.z > filmAt + 1900 || st.z < filmAt - 9800) return; var z0 = filmAt + 330, x = 1690, i, ms;
       for (i = 0; i < 64; i++) { ms = TELE[(th + i) % 64]; if (!ms) continue; for (var s = -1; s < 2; s += 2) put(s * x, Y, z0 + i * 31, s * x, Y - Math.min(ms, 50) * 14, z0 + i * 31, -13, .75, ms > 20 ? 0 : 1, 0); }
       for (i = -1; i < 2; i += 2) put(i * x, Y - 16.7 * 14, z0, i * x, Y - 16.7 * 14, z0 + 1984, 1.2, .5, 0, 0);
     }

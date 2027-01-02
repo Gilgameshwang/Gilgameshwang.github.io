@@ -7,12 +7,14 @@
      { kind: "video", poster, frames }           the poster as a stack of film frames
      { kind: "image", src }                      one picture, drawn from its own edges and brightness
      { kind: "graph", nodes, links }             blocks on a board joined by conduits
+     { kind: "relief", cells, heights, blocks }  ground heights as stepped columns, with buildings standing on them
+     { kind: "panels", srcs, square }            several pictures as boards standing one behind the other
      { kind: "specimen" }                        type and figures cut from the project's own title and facts
 
    Any of them also takes `ground` (a name from GROUNDS) and `view` (camera overrides: az, el, ta, span, persp).
 
    Without a `window` field a project gets the specimen, so a new project needs no drawing work at all. */
-import { MAX_PARTS } from "./glsl.js?v=20261227v42";
+import { MAX_PARTS } from "./glsl.js?v=20270102v44";
 
 /* lit and shaded colour of each pigment */
 export const PIGMENTS = {
@@ -21,10 +23,12 @@ export const PIGMENTS = {
   sand: ["#f2d08c", "#7d4a5c"], mint: ["#a8dcc0", "#1d5a72"], blush: ["#f6bfae", "#7c3a6a"]
 };
 /* What the board itself is painted with: lit and shaded colour, a second colour it drifts into, and that one's shade.
-   Six drawings on one ground look like six prints of one picture, so every project names its own. */
+   Drawings that share a ground look like prints of one picture, so every project names its own. */
 export const GROUNDS = {
   lagoon: ["#5fa9b4", "#15305f", "#a8dcc0", "#1d5a72"], prussian: ["#2d5fa0", "#101b48", "#5d9cc4", "#1a2f66"], linen: ["#e6cfa2", "#7d5a55", "#f1e4c8", "#8a6a70"],
-  plum: ["#7c4f86", "#2a1740", "#c98aa0", "#4b2354"], moss: ["#6f8f5c", "#1c3a3c", "#b9c98a", "#2f5a4c"], honey: ["#dca13f", "#6b2f33", "#f0cf86", "#85464a"], clay: ["#c9795a", "#5b2440", "#eebb95", "#7a3a4c"]
+  plum: ["#7c4f86", "#2a1740", "#c98aa0", "#4b2354"], moss: ["#6f8f5c", "#1c3a3c", "#b9c98a", "#2f5a4c"], honey: ["#dca13f", "#6b2f33", "#f0cf86", "#85464a"], clay: ["#c9795a", "#5b2440", "#eebb95", "#7a3a4c"],
+  brass: ["#d9a441", "#5c2f1e", "#f0d08a", "#7a4a2c"], meadow: ["#8fae62", "#27432f", "#d9d48c", "#4f5f34"], dusk: ["#3c4a8c", "#15143c", "#e08a5a", "#5c2b3f"], hemp: ["#d8b884", "#6d4a3a", "#efdcb2", "#8a6650"],
+  rice: ["#e9dfca", "#7c6a62", "#f3b9a0", "#8d4a45"], walnut: ["#9a6238", "#3a1f22", "#d9a066", "#5c3328"], lead: ["#8797a5", "#232d3f", "#c8d2d6", "#48566a"]
 };
 const ORDER = Object.keys(PIGMENTS), CYCLE = ["vermilion", "ochre", "cobalt", "viridian", "violet", "rose"];
 const linear = (hex) => [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
@@ -160,6 +164,22 @@ const DRAW = {
     k.box(0, 0, -.1, w * .7, .3, 1.2, "slate"); (env.facts[0] ? k.type(env.facts[0].value, -w / 2, 0, 2.2, .9, .3, "vermilion", { align: "left", face: "top" }) : k.mark(env.title, 0, 2.2, .7));
     return { az: -16, el: 14, ta: [0, h / 2 - .1, 0], span: h / 2 + .95, persp: .3, dist: 26, focal: [.5, .5], gesture: [[-.04, .7], [.2, .74], [.4, .5], [.6, .42], [.8, .6], [1.04, .5]], ...(spec.view || {}) };
   },
+  /* cells: [across, down], north first · heights: metres, one per cell · blocks: [x, z] from 0 to 1 across the sheet */
+  relief(k, spec, env) {
+    const [nx, nz] = spec.cells, H = spec.heights, lo = Math.min(...H), hi = Math.max(...H), c = .72, W = nx * c, D = nz * c, tall = (m) => .16 + (m - lo) / (hi - lo) * 2.5, BAND = ["viridian", "mint", "sand", "ochre", "vermilion"]; k.group({ fact: 0 });
+    k.box(0, 0, 0, W + .5, .12, D + .5, "slate"); k.lift = .12;
+    H.forEach((m, i) => k.box(-W / 2 + (i % nx + .5) * c, 0, -D / 2 + (Math.floor(i / nx) + .5) * c, c * .95, tall(m), c * .95, BAND[Math.min(4, Math.floor((m - lo) / (hi - lo + .01) * 5))]));
+    (spec.blocks || []).forEach(([x, z]) => { const i = Math.min(nx - 1, Math.floor(x * nx)), j = Math.min(nz - 1, Math.floor(z * nz)); k.box((x - .5) * W, tall(H[j * nx + i]), (z - .5) * D, .50, .34, .26, "titanium"); });
+    k.lift = 0; if (env.facts[0]) k.type(env.facts[0].value, -W / 2, 0, D / 2 + 1.25, 1.15, .32, "vermilion", { align: "left", face: "top", solid: true });
+    return { az: -36, el: 37, ta: [.1, .7, .75], span: 5.0, persp: .26, dist: 32, focal: [.46, .5], gesture: [[-.04, .34], [.16, .42], [.32, .64], [.46, .56], [.60, .42], [.74, .58], [.88, .70], [1.04, .62]], ...(spec.view || {}) };
+  },
+  /* srcs: pictures, the first in front */
+  panels(k, spec, env) {
+    const n = spec.srcs.length, sq = spec.square, w = sq ? 3.5 : 5.3, h = sq ? 3.5 : w * 9 / 16, dx = sq ? 2.5 : 2.15, dz = sq ? -1.5 : -1.75, EDGE = ["titanium", "ochre", "vermilion", "cobalt"]; k.group({ fact: 0 });
+    for (let i = n - 1; i >= 0; i--) { const x = (i - (n - 1) / 2) * dx, z = 2.1 + i * dz; k.box(x, 0, z, w * .8, .2, .9, "slate"); k.box(x, .2, z - .09, w + .26, h + .26, .1, EDGE[i % 4]); k.picture(k.box(x, .33, z + .02, w, h, .1, "titanium"), env.images[spec.srcs[i]], "front", { px: sq ? 320 : 470 }); }
+    const f = env.facts[0]; if (f) k.type(f.value, -(n - 1) / 2 * dx - w / 2, 0, 3.9, .98, .30, "vermilion", { align: "left", face: "top", solid: true });
+    return { az: -17, el: 22, ta: [0, h / 2 - .05, .6], span: sq ? 3.55 : 3.95, persp: .34, dist: 26, focal: [.5, .5], gesture: [[-.04, .34], [.18, .42], [.34, .62], [.50, .58], [.64, .50], [.78, .66], [.90, .74], [1.04, .66]], ...(spec.view || {}) };
+  },
   /* nodes: { id, at: [x, z], size: [w, h, d], shape: "block" | "drum" | "screen" | "cluster" | "gate", count, label, fact, pigment } · links: [from, to] */
   graph(k, spec, env) {
     const N = {}, r = rng(env.seed); spec.nodes.forEach((n, i) => {
@@ -190,7 +210,7 @@ const DRAW = {
 
 /* env: { projects, project, lang, T, fmt, load(path) → Promise<image> } */
 export async function buildScene(spec, env) {
-  const p = env.project, want = new Set(); if (spec.poster) want.add(spec.poster); if (spec.src) want.add(spec.src); if (spec.kind === "assembly") env.projects.forEach((q) => { if (q.media && q.media.poster) want.add(q.media.poster); });
+  const p = env.project, want = new Set(); if (spec.poster) want.add(spec.poster); if (spec.src) want.add(spec.src); (spec.srcs || []).forEach((q) => want.add(q)); if (spec.kind === "assembly") env.projects.forEach((q) => { if (q.media && q.media.poster) want.add(q.media.poster); });
   const images = {}; await Promise.all([...want].map((path) => env.load(path).then((im) => { images[path] = im; }, () => { /* the frame is drawn without its picture */ }))); await breathe();
   const reel = env.projects.find((q) => q.media && q.media.waveform), k = new Kit(env), facts = (p && p.facts) || [], id = (p && p.id) || "assembly"; let seed = 7; for (const c of id) seed = seed * 31 + c.charCodeAt(0) | 0;
   k.env = { ...env, ground: spec.ground }; const cam = (DRAW[spec.kind] || DRAW.specimen)(k, spec, { ...env, images, facts, seed, waveform: (p && p.media && p.media.waveform) || (reel && reel.media.waveform) || [20, 60, 40, 90, 30], title: p ? env.T(p.title) : "", name: p ? env.T((p.room && p.room.name) || p.title) : "" });

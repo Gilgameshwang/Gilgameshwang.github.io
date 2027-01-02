@@ -1,6 +1,8 @@
 // node scripts/portfolio.mjs [--check]
 // Generate the public HTML fallback, JSON-LD and a plain text portfolio from the
 // local catalog. No API keys, network, package installs or running server.
+// It also writes data/slots.js, the list of optional films that are already in media/. A project that names one in
+// media.screen.slot shows its stills until then. Drop the file in, run this, and the room plays the film.
 import {readFileSync, writeFileSync, existsSync} from 'node:fs';
 import {resolve, dirname, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -29,7 +31,13 @@ function local(file){
   const path=resolve(root,file);
   assert(path.startsWith(root+sep)&&existsSync(path),'Missing local asset '+file);
 }
-const benches=[...read('benches.js').matchAll(/^  B\.(\w+) = function/gm)].map(m=>m[1]);
+const benches=['benches.js','benches-media.js'].flatMap(f=>[...read(f).matchAll(/^  B\.(\w+) = function/gm)].map(m=>m[1]));
+// every path under media/ that the catalog names, apart from the optional ones
+const slots=[...new Set(list.flatMap(p=>p.media?.screen?.slot||[]))],ready=slots.filter(f=>existsSync(resolve(root,f)));
+const paths=v=>typeof v==='string'?(v.startsWith('media/')&&!slots.includes(v)?[v]:[]):v&&typeof v==='object'?Object.values(v).flatMap(paths):[];
+const wings=SN.wings||[],rooms=list.map(p=>p.wing);
+for(const w of wings)for(const f of ['name','short','line'])both(w[f],'wings.'+w.id+'.'+f);
+assert(rooms.every((w,i)=>wings.some(x=>x.id===w)&&(!i||w===rooms[i-1]||!rooms.slice(0,i).includes(w))),'Every project needs a wing, and the projects of one wing stand together');
 assert(list.length>0);
 for(const p of list){
   assert(/^[a-z0-9-]+$/.test(p.id)&&!ids.has(p.id),'Invalid or duplicate project id '+p.id);ids.add(p.id);
@@ -38,12 +46,13 @@ for(const p of list){
   if(p.room?.tone)assert(['mist','paper','ink'].includes(p.room.tone),p.id+' room tone must be mist, paper or ink');
   for(const f of p.facts||[]){both(f.label,p.id+'.facts');if(f.fig){assert(!figs.has(f.fig),'Two facts use fig '+f.fig);figs.add(f.fig);both(f.means,p.id+'.facts.means');}}
   for(const l of p.links||[])assert.equal(new URL(l.href).protocol,'https:');
+  for(const f of new Set(paths(p)))local(f);
 }
 // each project hangs in the corridor twice, once drawn and once painted. A new one has an empty, lit frame until it is baked
 const bare=list.filter(p=>['line','paint'].some(f=>!existsSync(resolve(root,'media/gallery/'+p.id+'-'+f+'.webp'))));
 if(bare.length)console.log('No wall pictures yet for '+bare.map(p=>p.id).join(', ')+'. Run: node scripts/bake-gallery.mjs '+bare.map(p=>p.id).join(' '));
 const reel=SN.project('motion-engine').media;
-for(const f of ['app.js','benches.js','field.js','take.js','loupe.js','walls.js','folds.js','shader-window/card.js','shader-window/engine.js','shader-window/glsl.js','shader-window/scene.js','perf.js','style.css','gallery.html','resume.html','arsenal/sfx/detent-click.mp3','arsenal/sfx/focus-lock.mp3','arsenal/sfx/paper-settle.mp3','arsenal/sfx/switch-tap.mp3',reel.video,reel.poster,reel.strip,reel.scrub.src,'media/gallery/thumbs.webp','media/social-preview.png'])local(f);
+for(const f of ['app.js','benches.js','benches-media.js','data/survey.js','field.js','take.js','loupe.js','walls.js','folds.js','shader-window/card.js','shader-window/engine.js','shader-window/glsl.js','shader-window/scene.js','perf.js','style.css','gallery.html','resume.html','arsenal/sfx/detent-click.mp3','arsenal/sfx/focus-lock.mp3','arsenal/sfx/paper-settle.mp3','arsenal/sfx/switch-tap.mp3',reel.video,reel.poster,reel.strip,reel.scrub.src,'media/gallery/thumbs.webp','media/social-preview.png'])local(f);
 for(const match of read('resume.html').matchAll(/#work\/([a-z0-9-]+)/g))assert(ids.has(match[1]),'Broken résumé link '+match[1]);
 const person={'@type':'Person','@id':base+'#author',name:'Sun Ning',alternateName:'孙柠',url:base,jobTitle:SN.person.role.en,sameAs:SN.links.map(l=>l.href)};
 const schema={'@context':'https://schema.org','@type':'ProfilePage',url:base,mainEntity:person,
@@ -56,8 +65,8 @@ const text=[
   '- [中文履历]('+base+'resume.html?lang=zh)',
   '- [18-second motion reel, 1080p60]('+base+reel.video+')',
   ...SN.links.map(l=>'- ['+l.label+']('+l.href+')'),
-  '','## Projects','',
-  ...list.flatMap(p=>['### ['+p.title.en+' / '+p.title.zh+']('+target(p.id)+')','',p.summary.en+(p.facts?' ('+facts(p,'en')+'.)':''),'',p.summary.zh+(p.facts?'（'+facts(p,'zh')+'）':''),''])
+  '',
+  ...list.flatMap((p,i)=>[...(p.wing!==list[i-1]?.wing?wings.filter(w=>w.id===p.wing).map(w=>'## '+w.name.en+' / '+w.name.zh+'\n'):[]),'### ['+p.title.en+' / '+p.title.zh+']('+target(p.id)+')','',p.summary.en+(p.facts?' ('+facts(p,'en')+'.)':''),'',p.summary.zh+(p.facts?'（'+facts(p,'zh')+'）':''),''])
 ].join('\n');
 const rows='<section class="fallback">\n<h1>Sun Ning <span lang="zh-Hans">孙柠</span></h1>\n<p>'+html(SN.person.headline.en)+'</p>\n<p lang="zh-Hans">'+html(SN.person.headline.zh)+'</p>\n<p><a href="'+reel.video+'">Watch the reel · 观看样片</a> · <a href="resume.html">Résumé · 履历</a> · '+SN.links.map(l=>'<a href="'+l.href+'">'+html(l.label)+'</a>').join(' · ')+'</p>\n'+
   list.map(p=>'<h2>'+html(p.title.en)+' · <span lang="zh-Hans">'+html(p.title.zh)+'</span></h2><p>'+html(p.summary.en)+'</p><p lang="zh-Hans">'+html(p.summary.zh)+'</p>').join('\n')+'\n</section>';
@@ -70,5 +79,5 @@ function replaceSection(id,body){
 }
 replaceSection('static',rows);
 replaceSection('profile','<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>');
-publish('index.html',home);publish('llms.txt',text);
+publish('index.html',home);publish('llms.txt',text);publish('data/slots.js','/* Written by scripts/portfolio.mjs: optional films that are in media/ now. */\n(window.SN = window.SN || {}).slots = '+JSON.stringify(ready)+';\n');
 console.log('Verified '+list.length+' projects, bilingual text, benches, media and static exports.');

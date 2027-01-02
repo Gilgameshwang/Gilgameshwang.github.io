@@ -8,19 +8,67 @@
 - [GitHub](https://github.com/Gilgameshwang)
 - [LinkedIn](https://www.linkedin.com/in/ning-sun-b05a90454)
 
-## Projects
+## Shipped client work / 客户交付
+
+### [Practice & Feedback Platform / 课后听评平台](https://sunning.dev/#work/voice-edu-platform)
+
+A teaching studio needed to hear practice between lessons. I built three surfaces that share one record: the studio’s brand site, a WeChat Mini Program where students submit takes, and a grading console for teachers. All three are in production over HTTPS: real students submit homework and teachers grade it daily. Each grade is bound to one take, and every recording carries a 9-axis radar that is compared with four weeks earlier. (164/164 automated smoke and contract checks passing; 9 axes on the diagnostic radar for each recording; 54 quick-comment chips across levels S1 to S6; 108 graded exercises in the practice bank; <50 MB resident memory in production; 3 surfaces live: brand site, Mini Program, console.)
+
+一家教育机构想在两节课之间听到学生的练习。我做了共用一份记录的三个端：品牌官网、学生提交练习的微信小程序、老师打分的听评后台，三端都已通过 HTTPS 投入正式使用，真实学员提交作业，老师每天听评。每条评级只绑定一次练习，每条录音都附一张 9 维雷达，并和四周前对比。（164/164 项自动化冒烟与契约检查全部通过；9 个维度的诊断雷达，每条录音一张；54 条结构化快评，覆盖 S1–S6；108 道分级练习组成题库；<50 MB 生产环境常驻内存；3 个端已上线：官网、小程序、后台）
+
+### [China Outreach Tour Promo Film V2 / 中国行宣传片 V2](https://sunning.dev/#work/chinatour-promo-v2)
+
+A promo film for the same education studio’s outreach tour. Real on-site footage from four provinces is set against a 3D relief map of China and a cathedral-like wall of 32 screens. Seven live chants, recorded in different provinces, are aligned to one beat. The client accepted it and runs it on their homepage. (58.0 s finished film, 1080p60 master; 7 live chants aligned to one beat; 32 screens on the video wall; 52 tour stops, shown in the film.)
+
+为同一家教育机构的巡讲活动制作的宣传片。四个省份的现场实拍，放进三维中国地形图和 32 屏环形影像墙。七段在不同省份录下的现场齐诵，全部对齐到同一个节拍。客户已验收，正在官网首页播放。（58.0 s 成片时长，1080p60 母版；7 段现场齐诵对齐同一节拍；32 块屏幕组成影像墙；52 站巡讲足迹，片中呈现）
+
+## Real-time 3D and GIS / 实时三维与地理数据
+
+### [Xinyu University 3D WebGL2 Digital Twin & Multi-Source GIS Calibration (XYU23) / 新余学院三维数字孪生与多源遥感建模校准数据集 (XYU23)](https://sunning.dev/#work/campus-twin)
+
+A digital twin of Xinyu University in WebGL2, taken from V1 to V23 between 25 December 2026 and 2 January 2027. You can walk it in first or third person, or fly over it. The light is baked offline: 85.28 million ambient-occlusion rays packed into 163 KiB. Buildings and terrain are calibrated against five Sentinel-2 scenes, the CMAB, CBRA and GBA footprint sets, the FABDEM terrain model, and ICESat-2 and GEDI laser altimetry, all of it public data. (85.28M light rays baked into 163 KiB; 59.4 fps sustained on a GTX 1050 Ti; 2,940 procedural seasonal trees; 66 doors and plazas you can enter; 84 anisotropic 3D Gaussians.)
+
+用 WebGL2 做的新余学院数字孪生，从 2026 年 12 月 25 日到 2027 年 1 月 2 日迭代了 23 版。可以用第一人称、第三人称行走，也可以飞到空中俯瞰。光照离线烘焙：8528 万条环境光遮蔽光线，压缩成 163 KiB。建筑与地形用五景 Sentinel-2 影像、CMAB / CBRA / GBA 建筑轮廓、FABDEM 地形以及 ICESat-2 和 GEDI 激光测高数据校准，全部来自公开数据。（85.28M 条光线烘焙进 163 KiB；59.4 fps GTX 1050 Ti 上持续帧率；2,940 棵程序化四季树木；66 处可以走进的门与广场；84 个各向异性三维高斯）
+
+## Procedural and path-traced cinema / 程序化与光追影像
+
+### [And Then, Light: Procedural Nightfall Excerpt / 《乃光》 · 暮色点火高光节选](https://sunning.dev/#work/naiguang)
+
+A 12.5-second highlight excerpt of a procedural short, rendered in Three.js r188 on WebGL2. A leaf-burn shader eats through a page and opens onto 1,052 instanced rooftop solar panels. Night falls, and 401 procedural windows light up on 171 note onsets. This room shows the excerpt and three stills. (12.5 s highlight excerpt; 1,052 instanced solar panels; 401 windows lit by 171 notes.)
+
+一支程序化短片的 12.5 秒高光节选，用 Three.js r188 在 WebGL2 上渲染。燃烧着色器烧穿一页纸，露出 1,052 块实例化的屋顶光伏板。入夜后，401 扇程序化的窗随着 171 个音符起点依次点亮。这里只展示节选与三张静帧。（12.5 s 高光节选时长；1,052 块实例化光伏板；401 扇窗，由 171 个音符点亮）
+
+### [HOMESPUN: 690,000-Stitch Procedural Embroidery Cinema / 《手中线》 · 69 万针纯代码刺绣短片](https://sunning.dev/#work/homespun)
+
+A 74.5-second film embroidered entirely in code, 690,000 stitches in all. The live theater is a single 1.14 MB WebGL2 file you can open now. Posted organically, it reached about 15,000 plays, 140 likes and 49 saves within 48 hours. (690,000 stitches, all drawn by shaders; 1.14 MB the whole live film, one file; ~15,000 organic plays in 48 hours; 74.5 s running time.)
+
+一支 74.5 秒的短片，全部用代码绣成，一共 69 万针。实时剧场是一个 1.14 MB 的 WebGL2 单文件，现在就能打开。自然发布 48 小时内约 15,000 次播放、140 个赞、49 次收藏。（690,000 针，全部由着色器绣出；1.14 MB 整支实时短片，一个文件；~15,000 次自然播放，48 小时内；74.5 s 片长）
+
+### [InkBloom: Multi-Pass GLSL Impasto Oil Shader Engine / 《朱砂墨珠》 · 多通道 GLSL 厚涂油彩引擎](https://sunning.dev/#work/inkbloom)
+
+A multi-pass GLSL engine that paints a scene in thick oil. Four passes run in order: graphite edges, a warm paper wash, Kubelka-Munk pigment mixing, and oil bristles lit from a height field. The impasto pass costs 0.20 ms per frame on a GTX 1050 Ti. (0.20 ms impasto pass per frame, GTX 1050 Ti; 4 passes, in a painter’s order.)
+
+一套多通道 GLSL 引擎，把画面画成厚涂油彩。四道工序依次进行：铅笔勾边、暖纸淡彩、Kubelka-Munk 颜料混合，以及由高度场打光的油彩笔触。在 GTX 1050 Ti 上，厚涂这一道每帧只花 0.20 毫秒。（0.20 ms 厚涂通道每帧耗时，GTX 1050 Ti；4 道工序，按画家的顺序）
+
+### [AI Atelier: Four Tactile Path-Traced Worlds / 《四器》 · 物理光追四界微距短片](https://sunning.dev/#work/ai-atelier)
+
+A path-traced micro-film in Blender 5.3 Cycles with OIDN denoising, 30fps. The orb follows one continuous path through four macro worlds: brass clockwork escapement, frosted acrylic optical prism, knitted wool with fiber optics, walnut desk with a cinnabar seal. Each match cut keeps it within 1.2% of the frame width. The full micro-film runs 28.0 s, the match-cut excerpt 12.0 s. (4 macro worlds, one camera path; 1.2% of frame width, largest match-cut offset; 28.0 s full micro-film, 30fps.)
+
+用 Blender 5.3 Cycles 做的物理光追微距短片，OIDN 降噪，30fps。圆珠沿一条连续轨迹穿过四个微距世界：黄铜擒纵机芯、磨砂亚克力光学棱镜、嵌着光纤的针织毛线、盖着朱砂印的胡桃木书桌。每个匹配剪辑点的位置误差都在画面宽度的 1.2% 以内。完整短片 28.0 秒，匹配剪辑节选 12.0 秒。（4 个微距世界，一条镜头轨迹；1.2% 画面宽度，匹配剪辑的最大偏差；28.0 s 完整短片，30fps）
+
+### [ONE SQUARE: Macro Material Triptych (Excerpt) / 《一方》 · 微距物性三联节选](https://sunning.dev/#work/yifang)
+
+Three macro material studies, shown as an excerpt. Inked movable lead type, woven Jiangxi ramie fiber and monocrystalline silicon wafers are built entirely from procedural Python geometry with PIL micro-bump textures, then path-traced in Blender 5.3 Cycles. The macro excerpt runs 15.8 s. (3 square macro studies; 100% procedural geometry, in Python; 15.8 s length of the excerpt.)
+
+三幅微距材质习作，以节选形式展示。上墨的铅活字、江西夏布纤维和单晶硅片，全部由 Python 程序化建模，配合 PIL 生成的微凹凸纹理，再用 Blender 5.3 Cycles 光追。微距节选长 15.8 秒。（3 幅方形微距习作；100% 程序化建模，由 Python 生成；15.8 s 微距节选时长）
+
+## Engineering benches / 可交互的工程
 
 ### [Programmatic Motion & Voice-Sync Engine / 60fps 代码化音视频引擎](https://sunning.dev/#work/motion-engine)
 
 A parametric motion component library built on Remotion: motion blur, spring-timed rhythm and a kit of standard camera moves. A cloud speech pipeline aligns voiceover phrasing to the timeline at millisecond resolution. One source renders to 16:9, 1:1 and 9:16, and the engine powers my own AI and tech videos. (60fps render target for every component; 10+ versions of the motion library; 9,198 organic plays on one early explainer.)
 
 基于 Remotion 的参数化动效组件库，包含动态模糊、弹簧节奏和多套镜头标准件，外加一条云端语音管线，把配音的断句与停顿以毫秒级精度对齐到时间轴。同一份源文件可渲染为 16:9、1:1 与 9:16，我自己的 AI 科技视频也由它驱动。（60fps 所有组件的渲染帧率；10+ 版动效库迭代；9,198 次自然播放，来自早期一条科普视频）
-
-### [Practice & Feedback Platform / 课后听评平台](https://sunning.dev/#work/voice-edu-platform)
-
-A teaching studio needed to hear practice between lessons. I built three surfaces that share one record: the studio’s brand site, a WeChat Mini Program where students submit takes, and a grading console for teachers. All three are live in production over HTTPS. Each grade is bound to one take, so a new submission never hides the feedback on the last one. (163/163 automated smoke tests passing; <50 MB resident memory in production; 3 surfaces live: brand site, Mini Program, console.)
-
-一家教育机构想在两节课之间听到学生的练习。我做了共用一份记录的三个端：品牌官网、学生提交练习的微信小程序、老师打分的听评后台，三端都已通过 HTTPS 上线运行。每条评级绑定到某一次练习，新的提交不会盖住上一次的反馈。（163/163 项自动化冒烟测试全部通过；<50 MB 生产环境常驻内存；3 个端已上线：官网、小程序、后台）
 
 ### [Mandarin Prosody for Synthetic Voice / 普通话韵律 × 合成语音](https://sunning.dev/#work/voice-lab)
 

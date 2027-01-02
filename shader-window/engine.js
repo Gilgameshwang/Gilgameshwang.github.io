@@ -6,14 +6,14 @@
    When nothing moves the loop stops itself and the last picture stays on screen, with its baked layers in memory.
    The corridor always goes first: `cfg.busy()` is true while it is drawing, and then this engine draws nothing, so
    only one WebGL context works in any frame. `cfg.mark()` records every frame for the ?perf readout to check. */
-import { VERT, NOISE, WORLD, PAINT, LAYERS, NEAR, TRAIL, COMPOSITE, MAX_PARTS } from "./glsl.js?v=20261227v42";
-import { PALETTE, PIGMENTS, buildScene, pick, spanFor, depthRange } from "./scene.js?v=20261227v42";
+import { VERT, NOISE, WORLD, PAINT, LAYERS, NEAR, TRAIL, COMPOSITE, MAX_PARTS } from "./glsl.js?v=20270102v44";
+import { PALETTE, PIGMENTS, buildScene, pick, spanFor, depthRange } from "./scene.js?v=20270102v44";
 
 const MARGIN = 20; // css px of drawing beyond every edge, so leaning the layers never runs out of picture
 const LEVELS = [ // sheet pixel ratio, sheet pixel budget, ray traced pixel budget
   { pr: 2, px: 2.6e6, w: 2.6e6 }, { pr: 1.5, px: 1.7e6, w: 1.7e6 }, { pr: 1, px: 1.0e6, w: 1.0e6 }, { pr: .8, px: .5e6, w: .4e6 }
 ];
-const LOOK = { ground: "#2c2723", deep: "#14110f", chalk: "#f0e6d6", mark: "#ffb45e" }, KEEP = (px) => (px > 1.1e6 ? 3 : 6); // baked drawings held at once: all six on a sheet of normal size, about 9 MB each
+const LOOK = { ground: "#2c2723", deep: "#14110f", chalk: "#f0e6d6", mark: "#ffb45e" }, KEEP = (px) => (px > 1.1e6 ? 3 : 6); // baked drawings held at once: six on a sheet of normal size, about 9 MB each
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const linear = (hex) => [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
